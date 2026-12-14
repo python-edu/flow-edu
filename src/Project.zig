@@ -33,6 +33,10 @@ open_time: i64,
 language_servers: std.StringHashMap(*LSPClient),
 diagnostics: std.StringHashMapUnmanaged([]const u8) = .empty,
 file_language_server_name: std.StringHashMap([]const u8),
+secondary_servers: std.StringHashMap([]const u8),
+secondary_names: std.StringHashMapUnmanaged(void) = .empty,
+secondary_diagnostics: std.StringHashMapUnmanaged([]const u8) = .empty,
+diagnostic_policies: std.StringHashMapUnmanaged(file_type_config.DiagnosticPolicy) = .empty,
 lsp_unavailable: std.StringHashMapUnmanaged(void) = .empty,
 lsp_commands: std.StringHashMapUnmanaged(LspCommand) = .empty,
 lsp_settings: std.StringHashMapUnmanaged([]const u8) = .empty,
@@ -124,6 +128,7 @@ pub fn init(allocator: std.mem.Allocator, name: []const u8, parent: tp.pid_ref, 
         .open_time = now.toMilliseconds(),
         .language_servers = std.StringHashMap(*LSPClient).init(allocator),
         .file_language_server_name = std.StringHashMap([]const u8).init(allocator),
+        .secondary_servers = std.StringHashMap([]const u8).init(allocator),
         .tasks = .empty,
         .logger = log.logger("project"),
         .logger_lsp = log.logger("lsp"),
@@ -163,11 +168,31 @@ pub fn deinit(self: *Self) void {
         self.allocator.free(p.key_ptr.*);
         self.allocator.free(p.value_ptr.*);
     }
+    self.file_language_server_name.deinit();
+    var secondary_routes = self.secondary_servers.iterator();
+    while (secondary_routes.next()) |p| {
+        self.allocator.free(p.key_ptr.*);
+        self.allocator.free(p.value_ptr.*);
+    }
+    self.secondary_servers.deinit();
+    var secondary_keys = self.secondary_names.keyIterator();
+    while (secondary_keys.next()) |key| self.allocator.free(key.*);
+    self.secondary_names.deinit(self.allocator);
+    var secondary_diags = self.secondary_diagnostics.iterator();
+    while (secondary_diags.next()) |p| {
+        self.allocator.free(p.key_ptr.*);
+        self.allocator.free(p.value_ptr.*);
+    }
+    self.secondary_diagnostics.deinit(self.allocator);
+    var policies = self.diagnostic_policies.keyIterator();
+    while (policies.next()) |key| self.allocator.free(key.*);
+    self.diagnostic_policies.deinit(self.allocator);
     var i = self.language_servers.iterator();
     while (i.next()) |p| {
         self.allocator.free(p.key_ptr.*);
         p.value_ptr.*.deinit();
     }
+    self.language_servers.deinit();
     var i_diagnostics = self.diagnostics.iterator();
     while (i_diagnostics.next()) |p| {
         self.allocator.free(p.key_ptr.*);
@@ -537,17 +562,24 @@ fn restart_lsp_client_inner(self: *Self, lsp_name: []const u8, mode: RestartMode
 }
 
 pub fn restart_language_server_for_file(self: *Self, file_path: []const u8) StartLspError!void {
-    const lsp_name = self.file_language_server_name.get(file_path) orelse return error.NoLsp;
-    _ = try self.force_restart_lsp_client(lsp_name);
-    self.logger_lsp.print("language server restarted for {s}", .{file_path});
+    const primary = self.file_language_server_name.get(file_path);
+    const secondary = self.secondary_servers.get(file_path);
+    var restarted = false;
+    for ([_]?[]const u8{ primary, secondary }) |maybe_name| if (maybe_name) |name| {
+        _ = self.force_restart_lsp_client(name) catch continue;
+        restarted = true;
+    };
+    if (!restarted) return error.NoLsp;
+    self.logger_lsp.print("language server(s) restarted for {s}", .{file_path});
 }
 
-pub fn get_or_start_lsp_client(self: *Self, from: tp.pid_ref, file_path: []const u8, language_server: []const u8, language_server_options: []const u8, language_server_protocol: file_type_config.ProtocolLevel) StartLspError!*LSPClient {
+pub fn get_or_start_lsp_client(self: *Self, from: tp.pid_ref, file_path: []const u8, language_server: []const u8, language_server_options: []const u8, language_server_protocol: file_type_config.ProtocolLevel, secondary: bool) StartLspError!*LSPClient {
     var lsp_name: []const u8 = "";
     _ = cbor.match(language_server, .{ cbor.extract(&lsp_name), cbor.more }) catch false;
     if (lsp_name.len == 0) return error.LspFailed;
 
-    if (self.file_language_server_name.get(file_path)) |existing|
+    const routes = if (secondary) &self.secondary_servers else &self.file_language_server_name;
+    if (routes.get(file_path)) |existing|
         return self.restart_lsp_client(existing);
     if (self.is_lsp_unavailable(lsp_name)) return error.LspFailed;
 
@@ -557,7 +589,7 @@ pub fn get_or_start_lsp_client(self: *Self, from: tp.pid_ref, file_path: []const
         errdefer self.allocator.free(key);
         const value = try self.allocator.dupe(u8, lsp_name);
         errdefer self.allocator.free(value);
-        try self.file_language_server_name.put(key, value);
+        try routes.put(key, value);
     }
 
     return self.get_existing_lsp_client(lsp_name) orelse blk: {
@@ -1161,39 +1193,79 @@ pub fn did_open(
     version: usize,
     hash: EditSet.Hash,
     text: []const u8,
+    secondary: bool,
+    diagnostic_policy: file_type_config.DiagnosticPolicy,
 ) StartLspError!void {
+    var path_buf: [std.fs.max_path_bytes]u8 = undefined;
+    const path_key = self.diagnostics_key(file_path, &path_buf);
+    if (self.diagnostic_policies.getPtr(path_key)) |policy| {
+        policy.* = diagnostic_policy;
+    } else {
+        const key = try self.allocator.dupe(u8, path_key);
+        errdefer self.allocator.free(key);
+        try self.diagnostic_policies.put(self.allocator, key, diagnostic_policy);
+    }
     self.update_mru(&.{ .src = .{ .path = file_path, .line = 0, .column = 0 } }) catch {};
     var lsp_name: []const u8 = "";
     _ = cbor.match(language_server, .{ cbor.extract(&lsp_name), cbor.more }) catch false;
+    if (secondary and !self.secondary_names.contains(lsp_name)) {
+        const key = try self.allocator.dupe(u8, lsp_name);
+        errdefer self.allocator.free(key);
+        try self.secondary_names.put(self.allocator, key, {});
+    }
     self.lsp_settings_changed(lsp_name, language_server_settings, .if_changed) catch |e| switch (e) {
         error.OutOfMemory => return error.OutOfMemory,
         else => {},
     };
-    const client = try self.get_or_start_lsp_client(from, file_path, language_server, language_server_options, language_server_protocol);
+    const client = try self.get_or_start_lsp_client(from, file_path, language_server, language_server_options, language_server_protocol, secondary);
+    // Reopening after one server restarts must not duplicate didOpen on the other.
+    const uri = try LSPClient.make_URI(self.allocator, self.name, file_path);
+    defer self.allocator.free(uri);
+    if (client.document_hashes.base_hash(uri, null) != null) try client.did_close(file_path);
     return client.did_open(file_path, file_type, version, hash, text);
 }
 
 pub fn did_change(self: *Self, file_path: []const u8, version: usize, hash: EditSet.Hash, edit_set: cbor.Raw) StartLspError!void {
-    const client = try self.get_lsp_client_for_file(file_path);
-    client.did_change(file_path, version, hash, edit_set) catch |e| switch (e) {
-        error.OutOfSync => self.parent.send(.{ "PRJ", "lsp_out_of_sync", file_path }) catch {},
-        else => |e_| return e_,
-    };
+    var out_of_sync = false;
+    for (self.document_clients(file_path)) |maybe_client| {
+        const client = maybe_client orelse continue;
+        client.did_change(file_path, version, hash, edit_set) catch |e| {
+            if (e == error.OutOfSync) out_of_sync = true;
+        };
+    }
+    if (out_of_sync) self.parent.send(.{ "PRJ", "lsp_out_of_sync", file_path }) catch {};
 }
 
 pub fn did_change_full(self: *Self, file_path: []const u8, version: usize, hash: EditSet.Hash, text: []const u8) StartLspError!void {
-    const client = try self.get_lsp_client_for_file(file_path);
-    return client.did_change_full(file_path, version, hash, text);
+    for (self.document_clients(file_path)) |maybe_client| if (maybe_client) |client|
+        client.did_change_full(file_path, version, hash, text) catch {};
 }
 
 pub fn did_save(self: *Self, file_path: []const u8) StartLspError!void {
-    const client = try self.get_lsp_client_for_file(file_path);
-    return client.did_save(file_path);
+    for (self.document_clients(file_path)) |maybe_client| if (maybe_client) |client|
+        client.did_save(file_path) catch {};
 }
 
 pub fn did_close(self: *Self, file_path: []const u8) StartLspError!void {
-    const client = try self.get_lsp_client_for_file(file_path);
-    return client.did_close(file_path);
+    for (self.document_clients(file_path)) |maybe_client| if (maybe_client) |client|
+        client.did_close(file_path) catch {};
+    if (self.secondary_servers.fetchRemove(file_path)) |kv| {
+        self.allocator.free(kv.key);
+        self.allocator.free(kv.value);
+    }
+    var buf: [std.fs.max_path_bytes]u8 = undefined;
+    const key = self.diagnostics_key(file_path, &buf);
+    if (self.secondary_diagnostics.fetchRemove(key)) |kv| {
+        self.allocator.free(kv.key);
+        self.allocator.free(kv.value);
+    }
+    if (self.diagnostic_policies.fetchRemove(key)) |kv| self.allocator.free(kv.key);
+}
+
+fn document_clients(self: *Self, file_path: []const u8) [2]?*LSPClient {
+    const primary = if (self.file_language_server_name.get(file_path)) |name| self.get_existing_lsp_client(name) else null;
+    const secondary = if (self.secondary_servers.get(file_path)) |name| self.get_existing_lsp_client(name) else null;
+    return .{ primary, if (secondary == primary) null else secondary };
 }
 
 pub const SendGotoRequestError = LSPClient.SendGotoRequestError;
@@ -1283,7 +1355,7 @@ pub const DiagnosticError = error{
     InvalidDiagnosticField,
 } || LSPClient.RangeError || cbor.Error;
 
-pub fn publish_diagnostics(self: *Self, to: tp.pid_ref, params_cb: []const u8) DiagnosticError!void {
+pub fn publish_diagnostics(self: *Self, to: tp.pid_ref, server: []const u8, params_cb: []const u8) DiagnosticError!void {
     var uri: ?[]const u8 = null;
     var diagnostics: []const u8 = &.{};
     var iter = params_cb;
@@ -1303,12 +1375,36 @@ pub fn publish_diagnostics(self: *Self, to: tp.pid_ref, params_cb: []const u8) D
     if (uri == null) return error.InvalidDiagnosticField;
     var file_path_buf: [std.fs.max_path_bytes]u8 = undefined;
     const file_path = try LSPClient.file_uri_to_path(uri.?, &file_path_buf);
-    self.set_diagnostics(file_path, diagnostics) catch {};
-    return self.send_diagnostics(to, file_path, diagnostics);
+    // Route by server and document, not by the optional diagnostic source field.
+    const secondary_name = self.route_for_absolute(&self.secondary_servers, file_path);
+    const primary_name = self.route_for_absolute(&self.file_language_server_name, file_path);
+    const is_secondary = if (secondary_name) |name| std.mem.eql(u8, name, server) else false;
+    if (is_secondary) {
+        self.set_diagnostics(&self.secondary_diagnostics, file_path, diagnostics) catch {};
+    } else {
+        if (self.secondary_names.contains(server) and (primary_name == null or !std.mem.eql(u8, primary_name.?, server))) return;
+        self.set_diagnostics(&self.diagnostics, file_path, diagnostics) catch {};
+    }
+    return self.send_all_diagnostics(to, file_path);
+}
+
+fn route_for_absolute(self: *const Self, routes: *const std.StringHashMap([]const u8), file_path: []const u8) ?[]const u8 {
+    if (routes.get(file_path)) |name| return name;
+    if (std.mem.startsWith(u8, file_path, self.name) and file_path.len > self.name.len and std.fs.path.isSep(file_path[self.name.len]))
+        return routes.get(file_path[self.name.len + 1 ..]);
+    return null;
+}
+
+fn send_all_diagnostics(self: *Self, to: tp.pid_ref, file_path: []const u8) DiagnosticError!void {
+    self.send_clear_diagnostics(to, file_path);
+    const policy = self.diagnostic_policies.get(file_path) orelse .all;
+    if (policy == .all or policy == .primary)
+        if (self.diagnostics.get(file_path)) |diagnostics| try self.send_diagnostics(to, file_path, diagnostics);
+    if (policy == .all or policy == .diagnostic)
+        if (self.secondary_diagnostics.get(file_path)) |diagnostics| try self.send_diagnostics(to, file_path, diagnostics);
 }
 
 fn send_diagnostics(self: *Self, to: tp.pid_ref, file_path: []const u8, diagnostics: []const u8) DiagnosticError!void {
-    self.send_clear_diagnostics(to, file_path);
     var iter = diagnostics;
     var len = try cbor.decodeArrayHeader(&iter);
     while (len > 0) : (len -= 1) {
@@ -1322,8 +1418,9 @@ fn send_diagnostics(self: *Self, to: tp.pid_ref, file_path: []const u8, diagnost
 /// send the last published diagnostics of file_path again, for an editor that just opened the file
 pub fn resend_diagnostics(self: *Self, to: tp.pid_ref, file_path: []const u8) DiagnosticError!void {
     var buf: [std.fs.max_path_bytes]u8 = undefined;
-    const entry = self.diagnostics.getEntry(self.diagnostics_key(file_path, &buf)) orelse return;
-    return self.send_diagnostics(to, entry.key_ptr.*, entry.value_ptr.*);
+    const key = self.diagnostics_key(file_path, &buf);
+    if (!self.diagnostics.contains(key) and !self.secondary_diagnostics.contains(key)) return;
+    return self.send_all_diagnostics(to, key);
 }
 
 fn diagnostics_key(self: *const Self, file_path: []const u8, buf: []u8) []const u8 {
@@ -1527,8 +1624,13 @@ pub const CodeActionTrigger = LSPClient.CodeActionTrigger;
 pub const Range = LSPClient.Range;
 pub const CodeActionError = LSPClient.CodeActionError;
 
-pub fn apply_code_action(self: *Self, from: tp.pid_ref, file_path: []const u8, action: []const u8) (StartLspError || LSPClient.CodeActionError)!void {
-    const client = try self.get_lsp_client_for_file(file_path);
+pub fn apply_code_action(self: *Self, from: tp.pid_ref, file_path: []const u8, action: []const u8, server: []const u8, instance: usize) (StartLspError || LSPClient.CodeActionError)!void {
+    // Never send an action to a different server or a restarted process.
+    const primary = self.file_language_server_name.get(file_path) orelse "";
+    const secondary = self.secondary_servers.get(file_path) orelse "";
+    if (server.len == 0 or (!std.mem.eql(u8, server, primary) and !std.mem.eql(u8, server, secondary))) return error.NoLsp;
+    const client = self.get_existing_lsp_client(server) orelse return error.NoLsp;
+    if (client.process_instance_id().toInt() != instance) return error.LspFailed;
     return client.apply_code_action(from, action);
 }
 
@@ -1542,14 +1644,21 @@ pub fn execute_command(self: *Self, language_server: []const u8, command: []cons
     return client.execute_command(command);
 }
 
-pub fn code_actions(self: *Self, from: tp.pid_ref, file_path: []const u8, range: LSPClient.Range, only: []const u8, trigger: CodeActionTrigger, token: u32) StartLspError!void {
-    const client = self.get_lsp_client_for_file(file_path) catch |e| switch (e) {
-        error.NoLsp => return LSPClient.send_code_actions_result(from, file_path, "", token, null) catch error.LspFailed,
-        else => |e_| return e_,
-    };
+pub fn code_actions(self: *Self, from: tp.pid_ref, file_path: []const u8, range: LSPClient.Range, only: []const u8, trigger: CodeActionTrigger, token: u32, policy: file_type_config.CodeActionPolicy) StartLspError!void {
+    const clients = self.document_clients(file_path);
+    const secondary = clients[1];
+    const client = (switch (policy) {
+        .primary => clients[0],
+        .diagnostic => secondary,
+        .prefer_diagnostic => if (secondary) |s| (if (s.server_capabilities.code_action != .none) secondary else clients[0]) else clients[0],
+        .disabled => null,
+    }) orelse return LSPClient.send_code_actions_result(from, file_path, "", token, "", 0, null) catch error.LspFailed;
     var diagnostics: std.Io.Writer.Allocating = .init(self.allocator);
     defer diagnostics.deinit();
-    self.write_diagnostics_in_range(&diagnostics.writer, file_path, range) catch {
+    var buf: [std.fs.max_path_bytes]u8 = undefined;
+    const store = if (client == secondary) &self.secondary_diagnostics else &self.diagnostics;
+    const key = self.diagnostics_key(file_path, &buf);
+    (if (store.get(key)) |data| LSPClient.write_diagnostics_in_range(&diagnostics.writer, data, range) else cbor.writeArrayHeader(&diagnostics.writer, 0)) catch {
         diagnostics.clearRetainingCapacity();
         try cbor.writeArrayHeader(&diagnostics.writer, 0);
     };
@@ -1576,10 +1685,10 @@ pub fn set_lsp_capabilities(self: *Self, lsp_name: []const u8, capabilities: []c
     return client.set_server_capabilities(capabilities);
 }
 
-fn set_diagnostics(self: *Self, file_path: []const u8, diagnostics: []const u8) error{OutOfMemory}!void {
+fn set_diagnostics(self: *Self, store: *std.StringHashMapUnmanaged([]const u8), file_path: []const u8, diagnostics: []const u8) error{OutOfMemory}!void {
     var iter = diagnostics;
     const empty = (cbor.decodeArrayHeader(&iter) catch 0) == 0;
-    if (self.diagnostics.fetchRemove(file_path)) |kv| {
+    if (store.fetchRemove(file_path)) |kv| {
         self.allocator.free(kv.key);
         self.allocator.free(kv.value);
     }
@@ -1588,7 +1697,7 @@ fn set_diagnostics(self: *Self, file_path: []const u8, diagnostics: []const u8) 
     errdefer self.allocator.free(key);
     const value = try self.allocator.dupe(u8, diagnostics);
     errdefer self.allocator.free(value);
-    try self.diagnostics.put(self.allocator, key, value);
+    try store.put(self.allocator, key, value);
 }
 
 /// write the published diagnostics of file_path that overlap or touch range as an array

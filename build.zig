@@ -510,6 +510,8 @@ pub fn build_exe(
         .root_source_file = b.path("src/bin_path.zig"),
     });
 
+    file_type_config_mod.addImport("bin_path", bin_path_mod);
+
     const snippet_mod = b.createModule(.{
         .root_source_file = b.path("src/snippet.zig"),
     });

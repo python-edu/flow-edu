@@ -517,6 +517,8 @@ pub const Editor = struct {
         token: u32 = 0,
         root: usize = 0,
         entries: ?[]const u8 = null,
+        server: []const u8 = &.{},
+        instance: usize = 0,
         only: []const u8 = &.{},
         then: enum { keep, apply_preferred, open_menu, fill_submenu } = .keep,
         menu: ?*CodeActionMenu = null,
@@ -9155,6 +9157,7 @@ pub const Editor = struct {
         if (science_completion.rank(tui.config().completion_sources, .lsp) == science_completion.disabled_rank) return;
         const mv = tui.mainview() orelse return;
         const ft = self.file_type orelse return;
+        if (ft.lsp_completion == .disabled) return;
         const ls = ft.language_server orelse return;
         if (ls.len == 0 or !mv.lsp_info.table.contains(ls[0]) or !bin_path.can_execute(self.allocator, ls[0])) return;
         const cursor = self.get_primary().cursor;
@@ -9179,7 +9182,7 @@ pub const Editor = struct {
         if (tui.config().completion_trigger == .manual) return;
         if (tui.mini_mode() != null or (tui.input_mode_outer() != null and command.get_id("update_completion") == null)) return;
         const eligible = try self.show_local_completion(ctx, tui.config().completion_min_chars);
-        if (eligible or tui.config().completion_trigger == .every_keystroke)
+        if (self.file_type) |ft| if (ft.lsp_completion == .automatic and (eligible or tui.config().completion_trigger == .every_keystroke))
             try self.request_lsp_completion(ctx);
     }
     pub const science_auto_completion_meta: Meta = .{};
@@ -9218,15 +9221,20 @@ pub const Editor = struct {
 
     pub fn apply_code_action(self: *Self, ctx: Context) Result {
         var action: []const u8 = undefined;
-        if (!try ctx.args.match(.{tp.extract_cbor(&action)}))
+        var server: []const u8 = undefined;
+        var instance: usize = 0;
+        if (!try ctx.args.match(.{ tp.extract_cbor(&action), tp.extract(&server), tp.extract(&instance) }))
             return error.InvalidApplyCodeActionArgument;
-        return project_manager.apply_code_action(self.file_path orelse return, .{ .bytes = action });
+        return project_manager.apply_code_action(self.file_path orelse return, .{ .bytes = action }, server, instance);
     }
-    pub const apply_code_action_meta: Meta = .{ .arguments = &.{.object} };
+    pub const apply_code_action_meta: Meta = .{ .arguments = &.{ .object, .string, .integer } };
 
     fn clear_code_actions(self: *Self) void {
         if (self.code_actions.entries) |entries| self.allocator.free(entries);
         self.code_actions.entries = null;
+        self.allocator.free(self.code_actions.server);
+        self.code_actions.server = &.{};
+        self.code_actions.instance = 0;
         self.allocator.free(self.code_actions.only);
         self.code_actions.only = &.{};
     }
@@ -9241,7 +9249,7 @@ pub const Editor = struct {
         };
 
         // preferred actions first, then quick fixes and actions without a kind, then a submenu per other kind
-        fn create(allocator: Allocator, entries: []const u8) !*CodeActionMenu {
+        fn create(allocator: Allocator, entries: []const u8, server: []const u8, instance: usize) !*CodeActionMenu {
             const self = try allocator.create(CodeActionMenu);
             errdefer allocator.destroy(self);
             self.* = .{ .arena = .init(allocator), .menu = .{ .label = "Code actions", .items = &.{} } };
@@ -9269,7 +9277,7 @@ pub const Editor = struct {
                         } else continue,
                     };
                     var args: std.Io.Writer.Allocating = .init(arena);
-                    try cbor.writeValue(&args.writer, .{cbor.Raw{ .bytes = action.action }});
+                    try cbor.writeValue(&args.writer, .{ cbor.Raw{ .bytes = action.action }, server, instance });
                     (try list.addOne(arena)).* = .{ .command = .{
                         .command = "apply_code_action",
                         .args = args.written(),
@@ -9307,7 +9315,7 @@ pub const Editor = struct {
         const then = self.code_actions.then;
         if (then == .open_menu and count == 0)
             return self.logger.print("no code actions available", .{});
-        const menu = try CodeActionMenu.create(self.allocator, self.code_actions.entries orelse return);
+        const menu = try CodeActionMenu.create(self.allocator, self.code_actions.entries orelse return, self.code_actions.server, self.code_actions.instance);
         const old = self.code_actions.menu;
         self.code_actions.menu = menu;
         defer if (old) |old_| old_.destroy(self.allocator);
@@ -9338,7 +9346,7 @@ pub const Editor = struct {
             try root.get_line_width_to_pos(sel.begin.row, sel.begin.col, self.metrics),
             sel.end.row,
             try root.get_line_width_to_pos(sel.end.row, sel.end.col, self.metrics),
-        }, only, trigger, token);
+        }, only, trigger, token, if (self.file_type) |ft| ft.lsp_code_actions else .primary);
     }
 
     fn request_code_actions(self: *Self, only: []const u8, trigger: project_manager.CodeActionTrigger, then: @FieldType(@FieldType(Self, "code_actions"), "then")) Result {
@@ -9354,7 +9362,7 @@ pub const Editor = struct {
 
     pub fn request_code_action_indicator(self: *Self) Result {
         const ft = self.file_type orelse return;
-        if (ft.language_server == null or self.count_cursels() != 1) return;
+        if ((ft.language_server == null and ft.diagnostic_server == null) or self.count_cursels() != 1) return;
         const root = self.buf_root() catch return;
         const sel = self.primary_selection_or_cursor();
         const indicator = &self.code_action_indicator;
@@ -9445,7 +9453,7 @@ pub const Editor = struct {
         }
     };
 
-    pub fn code_actions_result(self: *Self, token: u32, entries: cbor.Raw) Result {
+    pub fn code_actions_result(self: *Self, token: u32, entries: cbor.Raw, server: []const u8, instance: usize) Result {
         if (token & code_action_indicator_token != 0) return self.code_action_indicator_result(token, entries);
         if (token != self.code_actions.token) return;
         if (token_from(self.buf_root() catch return) != self.code_actions.root) return;
@@ -9482,13 +9490,17 @@ pub const Editor = struct {
         try stored.writer.writeAll(matching.written());
         if (self.code_actions.entries) |old| self.allocator.free(old);
         self.code_actions.entries = try stored.toOwnedSlice();
+        const server_copy = try self.allocator.dupe(u8, server);
+        self.allocator.free(self.code_actions.server);
+        self.code_actions.server = server_copy;
+        self.code_actions.instance = instance;
 
         switch (self.code_actions.then) {
             .keep => {},
             .open_menu, .fill_submenu => try self.show_code_action_menu(count),
             .apply_preferred => if (preferred orelse if (enabled == 1) first_enabled else null) |action| {
                 self.logger.print("quick fix: {s}", .{action.title});
-                try project_manager.apply_code_action(self.file_path orelse return, .{ .bytes = action.action });
+                try project_manager.apply_code_action(self.file_path orelse return, .{ .bytes = action.action }, server, instance);
             } else if (enabled > 0)
                 self.logger.print("no preferred quick fix ({d} available)", .{enabled})
             else if (disabled_reason) |reason|

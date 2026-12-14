@@ -333,15 +333,21 @@ pub fn did_open(file_path: []const u8, file_type: file_type_config, version: usi
     const project = tp.env.get().str("project");
     if (project.len == 0)
         return error.NoProject;
-    const language_server = file_type.language_server orelse return;
-    const language_server_protocol = file_type.protocol;
-    const language_server_options = if (file_type.language_server) |lsp| lsp_config.get(project, lsp[0]) orelse &.{} else &.{};
-    defer lsp_config.allocator.free(language_server_options);
-    const settings_file = if (file_type.language_server) |lsp| lsp_config.get_settings(project, lsp[0]) else null;
-    defer if (settings_file) |settings| lsp_config.allocator.free(settings);
-    const language_server_settings = settings_file orelse file_type.language_server_settings orelse &.{};
+    const primary = file_type.language_server orelse &.{};
+    const secondary = file_type.diagnostic_server orelse &.{};
+    if (primary.len > 0) try send_did_open(project, file_path, file_type, primary, false, version, hash, text);
+    if (secondary.len > 0 and (primary.len == 0 or !std.mem.eql(u8, primary[0], secondary[0])))
+        try send_did_open(project, file_path, file_type, secondary, true, version, hash, text);
+}
+
+fn send_did_open(project: []const u8, file_path: []const u8, file_type: file_type_config, language_server: []const []const u8, secondary: bool, version: usize, hash: EditSet.Hash, text: []const u8) ProjectManagerError!void {
+    const options = lsp_config.get(project, language_server[0]);
+    defer if (options) |value| lsp_config.allocator.free(value);
+    const settings_file = lsp_config.get_settings(project, language_server[0]);
+    defer if (settings_file) |value| lsp_config.allocator.free(value);
+    const settings = settings_file orelse (if (secondary) null else file_type.language_server_settings) orelse &.{};
     const language_id = file_type.language_id orelse file_type.name;
-    return send(.{ "did_open", project, file_path, language_id, language_server, language_server_options, language_server_settings, language_server_protocol, version, hash, text });
+    return send(.{ "did_open", project, file_path, language_id, language_server, options orelse &.{}, settings, if (secondary) file_type_config.ProtocolLevel.standard else file_type.protocol, version, hash, text, secondary, file_type.lsp_diagnostics });
 }
 
 pub fn did_change(file_path: []const u8, version: usize, hash: EditSet.Hash, edit_set: cbor.Raw) (ProjectManagerError || ProjectError)!void {
@@ -435,22 +441,22 @@ pub fn completion_resolve(file_path: []const u8, token: u32, item: cbor.Raw) (Pr
     return send(.{ "completion_resolve", project, file_path, token, item });
 }
 
-pub fn code_actions(file_path: []const u8, range: [4]usize, only: []const u8, trigger: CodeActionTrigger, token: u32) (ProjectManagerError || ProjectError)!void {
+pub fn code_actions(file_path: []const u8, range: [4]usize, only: []const u8, trigger: CodeActionTrigger, token: u32, policy: file_type_config.CodeActionPolicy) (ProjectManagerError || ProjectError)!void {
     const project = tp.env.get().str("project");
     if (project.len == 0)
         return error.NoProject;
-    return send(.{ "code_actions", project, file_path, range, only, trigger, token });
+    return send(.{ "code_actions", project, file_path, range, only, trigger, token, policy });
 }
 
 pub fn workspace_edit_done(reply: cbor.Raw, result: ApplyEditResult, reason: []const u8) (ProjectManagerError || ProjectError)!void {
     return send(.{ "workspace_edit_done", reply, result, reason });
 }
 
-pub fn apply_code_action(file_path: []const u8, action: cbor.Raw) (ProjectManagerError || ProjectError)!void {
+pub fn apply_code_action(file_path: []const u8, action: cbor.Raw, server: []const u8, instance: usize) (ProjectManagerError || ProjectError)!void {
     const project = tp.env.get().str("project");
     if (project.len == 0)
         return error.NoProject;
-    return send(.{ "apply_code_action", project, file_path, action });
+    return send(.{ "apply_code_action", project, file_path, action, server, instance });
 }
 
 pub fn resend_diagnostics(file_path: []const u8) (ProjectManagerError || ProjectError)!void {
@@ -724,6 +730,10 @@ const Process = struct {
         var language_server_settings: []const u8 = undefined;
         var send_settings: SendSettings = undefined;
         var language_server_protocol: file_type_config.ProtocolLevel = undefined;
+        var secondary_lsp: bool = false;
+        var code_action_policy: file_type_config.CodeActionPolicy = .primary;
+        var diagnostic_policy: file_type_config.DiagnosticPolicy = .all;
+        var action_instance: usize = 0;
         var method: []const u8 = undefined;
         var cbor_id: []const u8 = undefined;
         var params_cb: []const u8 = undefined;
@@ -896,8 +906,8 @@ const Process = struct {
             self.add_task(project_directory, task) catch |e| return from.forward_error(e, @errorReturnTrace()) catch error.ClientFailed;
         } else if (try cbor.match(m.buf, .{ "delete_task", tp.extract(&project_directory), tp.extract(&task) })) {
             self.delete_task(project_directory, task) catch |e| return from.forward_error(e, @errorReturnTrace()) catch error.ClientFailed;
-        } else if (try cbor.match(m.buf, .{ "did_open", tp.extract(&project_directory), tp.extract(&path), tp.extract(&file_type), tp.extract_cbor(&language_server), tp.extract(&language_server_options), tp.extract(&language_server_settings), tp.extract(&language_server_protocol), tp.extract(&version), tp.extract(&hash), tp.extract(&text) })) {
-            self.did_open(project_directory, path, file_type, language_server, language_server_options, language_server_settings, language_server_protocol, version, hash, text) catch |e| return from.forward_error(e, @errorReturnTrace()) catch error.ClientFailed;
+        } else if (try cbor.match(m.buf, .{ "did_open", tp.extract(&project_directory), tp.extract(&path), tp.extract(&file_type), tp.extract_cbor(&language_server), tp.extract(&language_server_options), tp.extract(&language_server_settings), tp.extract(&language_server_protocol), tp.extract(&version), tp.extract(&hash), tp.extract(&text), tp.extract(&secondary_lsp), tp.extract(&diagnostic_policy) })) {
+            self.did_open(project_directory, path, file_type, language_server, language_server_options, language_server_settings, language_server_protocol, version, hash, text, secondary_lsp, diagnostic_policy) catch |e| return from.forward_error(e, @errorReturnTrace()) catch error.ClientFailed;
         } else if (try cbor.match(m.buf, .{ "did_change", tp.extract(&project_directory), tp.extract(&path), tp.extract(&version), tp.extract(&hash), tp.extract_cbor(&params_cb) })) {
             self.did_change(project_directory, path, version, hash, .{ .bytes = params_cb }) catch |e| return from.forward_error(e, @errorReturnTrace()) catch error.ClientFailed;
         } else if (try cbor.match(m.buf, .{ "did_change_full", tp.extract(&project_directory), tp.extract(&path), tp.extract(&version), tp.extract(&hash), tp.extract(&text) })) {
@@ -926,8 +936,8 @@ const Process = struct {
             self.completion(from, project_directory, &source_location) catch |e| return from.forward_error(e, @errorReturnTrace()) catch error.ClientFailed;
         } else if (try cbor.match(m.buf, .{ "completion_resolve", tp.extract(&project_directory), tp.extract(&path), tp.extract(&token), tp.extract_cbor(&item) })) {
             self.completion_resolve(from, project_directory, path, token, item) catch |e| return from.forward_error(e, @errorReturnTrace()) catch error.ClientFailed;
-        } else if (try cbor.match(m.buf, .{ "code_actions", tp.extract(&project_directory), tp.extract(&path), .{ tp.extract(&range.start.line), tp.extract(&range.start.character), tp.extract(&range.end.line), tp.extract(&range.end.character) }, tp.extract(&text), tp.extract(&code_action_trigger), tp.extract(&token) })) {
-            self.code_actions(from, project_directory, path, range, text, code_action_trigger, token) catch |e| return from.forward_error(e, @errorReturnTrace()) catch error.ClientFailed;
+        } else if (try cbor.match(m.buf, .{ "code_actions", tp.extract(&project_directory), tp.extract(&path), .{ tp.extract(&range.start.line), tp.extract(&range.start.character), tp.extract(&range.end.line), tp.extract(&range.end.character) }, tp.extract(&text), tp.extract(&code_action_trigger), tp.extract(&token), tp.extract(&code_action_policy) })) {
+            self.code_actions(from, project_directory, path, range, text, code_action_trigger, token, code_action_policy) catch |e| return from.forward_error(e, @errorReturnTrace()) catch error.ClientFailed;
         } else if (try cbor.match(m.buf, .{ "resend_diagnostics", tp.extract(&project_directory), tp.extract(&path) })) {
             if (self.projects.get(project_directory)) |project|
                 project.resend_diagnostics(from, path) catch |e| self.logger.err("resend-diagnostics", e);
@@ -950,8 +960,8 @@ const Process = struct {
                 self.execute_command(project_directory, language_server, params_cb) catch |e| return self.logger.err("execute-command", e);
         } else if (try cbor.match(m.buf, .{ "execute_command", tp.extract(&project_directory), tp.extract(&language_server), tp.extract_cbor(&params_cb) })) {
             self.execute_command(project_directory, language_server, params_cb) catch |e| return self.logger.err("execute-command", e);
-        } else if (try cbor.match(m.buf, .{ "apply_code_action", tp.extract(&project_directory), tp.extract(&path), tp.extract_cbor(&item) })) {
-            self.apply_code_action(from, project_directory, path, item) catch |e| return from.forward_error(e, @errorReturnTrace()) catch error.ClientFailed;
+        } else if (try cbor.match(m.buf, .{ "apply_code_action", tp.extract(&project_directory), tp.extract(&path), tp.extract_cbor(&item), tp.extract(&language_server), tp.extract(&action_instance) })) {
+            self.apply_code_action(from, project_directory, path, item, language_server, action_instance) catch |e| return from.forward_error(e, @errorReturnTrace()) catch error.ClientFailed;
         } else if (try cbor.match(m.buf, .{ "rename_symbol", tp.extract(&project_directory), tp.extract(&source_location) })) {
             self.rename_symbol(from, project_directory, &source_location) catch |e| return from.forward_error(e, @errorReturnTrace()) catch error.ClientFailed;
         } else if (try cbor.match(m.buf, .{ "hover", tp.extract(&project_directory), tp.extract(&source_location) })) {
@@ -1674,11 +1684,11 @@ const Process = struct {
         try project.request_vcs_blame(file_path);
     }
 
-    fn did_open(self: *Process, project_directory: []const u8, file_path: []const u8, file_type: []const u8, language_server: []const u8, language_server_options: []const u8, language_server_settings: []const u8, language_server_protocol: file_type_config.ProtocolLevel, version: usize, hash: EditSet.Hash, text: []const u8) (ProjectError || Project.StartLspError || CallError || cbor.Error)!void {
+    fn did_open(self: *Process, project_directory: []const u8, file_path: []const u8, file_type: []const u8, language_server: []const u8, language_server_options: []const u8, language_server_settings: []const u8, language_server_protocol: file_type_config.ProtocolLevel, version: usize, hash: EditSet.Hash, text: []const u8, secondary: bool, diagnostic_policy: file_type_config.DiagnosticPolicy) (ProjectError || Project.StartLspError || CallError || cbor.Error)!void {
         const frame = tracy.initZone(@src(), .{ .name = module_name ++ ".did_open" });
         defer frame.deinit();
         const project = self.projects.get(project_directory) orelse return error.NoProject;
-        return project.did_open(self.parent.ref(), file_path, file_type, language_server, language_server_options, language_server_settings, language_server_protocol, version, hash, text);
+        return project.did_open(self.parent.ref(), file_path, file_type, language_server, language_server_options, language_server_settings, language_server_protocol, version, hash, text, secondary, diagnostic_policy);
     }
 
     fn did_change(self: *Process, project_directory: []const u8, file_path: []const u8, version: usize, hash: EditSet.Hash, edit_set: cbor.Raw) (ProjectError || Project.StartLspError)!void {
@@ -1777,16 +1787,16 @@ const Process = struct {
         return project.completion_resolve(from, file_path, token, item);
     }
 
-    fn code_actions(self: *Process, from: tp.pid_ref, project_directory: []const u8, file_path: []const u8, range: Project.Range, only: []const u8, trigger: CodeActionTrigger, token: u32) (ProjectError || Project.StartLspError)!void {
+    fn code_actions(self: *Process, from: tp.pid_ref, project_directory: []const u8, file_path: []const u8, range: Project.Range, only: []const u8, trigger: CodeActionTrigger, token: u32, policy: file_type_config.CodeActionPolicy) (ProjectError || Project.StartLspError)!void {
         const frame = tracy.initZone(@src(), .{ .name = module_name ++ ".code_actions" });
         defer frame.deinit();
         const project = self.projects.get(project_directory) orelse return error.NoProject;
-        return project.code_actions(from, file_path, range, only, trigger, token);
+        return project.code_actions(from, file_path, range, only, trigger, token, policy);
     }
 
-    fn apply_code_action(self: *Process, from: tp.pid_ref, project_directory: []const u8, file_path: []const u8, action: []const u8) (ProjectError || Project.StartLspError || Project.CodeActionError)!void {
+    fn apply_code_action(self: *Process, from: tp.pid_ref, project_directory: []const u8, file_path: []const u8, action: []const u8, server: []const u8, instance: usize) (ProjectError || Project.StartLspError || Project.CodeActionError)!void {
         const project = self.projects.get(project_directory) orelse return error.NoProject;
-        return project.apply_code_action(from, file_path, action);
+        return project.apply_code_action(from, file_path, action, server, instance);
     }
 
     fn execute_command(self: *Process, project_directory: []const u8, language_server: []const u8, command: []const u8) (ProjectError || Project.LspError)!void {
@@ -1826,10 +1836,9 @@ const Process = struct {
     }
 
     fn dispatch_notify(self: *Process, project_directory: []const u8, language_server: []const u8, method: []const u8, params_cb: []const u8) (ProjectError || Project.DiagnosticError || Project.LogMessageError || cbor.JsonEncodeError)!void {
-        _ = language_server;
         const project = self.projects.get(project_directory) orelse return error.NoProject;
         return if (std.mem.eql(u8, method, "textDocument/publishDiagnostics"))
-            project.publish_diagnostics(self.parent.ref(), params_cb)
+            project.publish_diagnostics(self.parent.ref(), language_server, params_cb)
         else if (std.mem.eql(u8, method, "window/showMessage"))
             project.show_message(params_cb)
         else if (std.mem.eql(u8, method, "window/logMessage"))

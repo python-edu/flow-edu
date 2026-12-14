@@ -253,6 +253,9 @@ pub const purescript = .{};
 
 pub const python = .{
     .language_server = .{ "ty", "server" },
+    .language_server_fallback = .{"jedi-language-server"},
+    .diagnostic_server = .{ "ruff", "server" },
+    .lsp_code_actions = .prefer_diagnostic,
     .formatter = .{ "ruff", "format", "-" },
 };
 

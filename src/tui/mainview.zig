@@ -3365,18 +3365,22 @@ const cmds = struct {
         var file_path: []const u8 = undefined;
         var token: u32 = undefined;
         var entries: []const u8 = undefined;
-        if (!try ctx.args.match(.{ tp.extract(&file_path), tp.extract(&token), tp.extract_cbor(&entries) }))
+        var server: []const u8 = undefined;
+        var instance: usize = 0;
+        if (!try ctx.args.match(.{ tp.extract(&file_path), tp.extract(&token), tp.extract_cbor(&entries), tp.extract(&server), tp.extract(&instance) }))
             return error.InvalidCodeActionsResultArgument;
         var file_path_buf: [std.fs.max_path_bytes]u8 = undefined;
         file_path = project_manager.normalize_file_path(file_path, &file_path_buf);
         if (self.get_editor_for_file(file_path)) |editor|
-            try editor.code_actions_result(token, .{ .bytes = entries });
+            try editor.code_actions_result(token, .{ .bytes = entries }, server, instance);
     }
     pub const code_actions_result_meta: Meta = .{
         .arguments = &.{
             .string, // file_path
             .integer, // token
             .array, // code action entries
+            .string, // originating server
+            .integer, // originating process instance
         },
     };
 
@@ -5880,9 +5884,10 @@ pub fn lsp_restarted(self: *Self, m: tp.message) void {
         if (buffer.is_ephemeral()) continue;
         const ft_name = buffer.file_type_name orelse continue;
         const ft = (file_type_config.get(ft_name) catch continue) orelse continue;
-        const lsp = ft.language_server orelse continue;
-        if (lsp.len == 0) continue;
-        if (!std.mem.eql(u8, lsp[0], lsp_cmd)) continue;
+        const primary = ft.language_server orelse &.{};
+        const secondary = ft.diagnostic_server orelse &.{};
+        if (!(primary.len > 0 and std.mem.eql(u8, primary[0], lsp_cmd)) and
+            !(secondary.len > 0 and std.mem.eql(u8, secondary[0], lsp_cmd))) continue;
         send_buffer_did_open(buffer) catch {};
         count += 1;
     }

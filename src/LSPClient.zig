@@ -213,7 +213,7 @@ pub fn code_actions(
     token: u32,
 ) LspError!void {
     if (self.server_capabilities.code_action == .none)
-        return send_code_actions_result(from, file_path, "", token, null) catch error.LspFailed;
+        return send_code_actions_result(from, file_path, "", token, "", 0, null) catch error.LspFailed;
 
     const uri = try make_URI(self.allocator, self.project_name, file_path);
     defer self.allocator.free(uri);
@@ -223,10 +223,13 @@ pub fn code_actions(
         file_path: []const u8,
         uri: []const u8,
         token: u32,
+        server: []const u8,
+        instance: usize,
 
         pub fn deinit(self_: *@This()) void {
             std.heap.c_allocator.free(self_.file_path);
             std.heap.c_allocator.free(self_.uri);
+            std.heap.c_allocator.free(self_.server);
             self_.from.deinit();
         }
 
@@ -234,15 +237,17 @@ pub fn code_actions(
             var result: []const u8 = undefined;
             if (try cbor.match(response.buf, .{ "child", tp.string, "result", tp.array })) {
                 if (try cbor.match(response.buf, .{ tp.any, tp.any, tp.any, tp.extract_cbor(&result) }))
-                    return send_code_actions_result(self_.from.ref(), self_.file_path, self_.uri, self_.token, result);
+                    return send_code_actions_result(self_.from.ref(), self_.file_path, self_.uri, self_.token, self_.server, self_.instance, result);
             }
-            return send_code_actions_result(self_.from.ref(), self_.file_path, self_.uri, self_.token, null);
+            return send_code_actions_result(self_.from.ref(), self_.file_path, self_.uri, self_.token, self_.server, self_.instance, null);
         }
     } = .{
         .from = from.clone(),
         .file_path = try std.heap.c_allocator.dupe(u8, file_path),
         .uri = try std.heap.c_allocator.dupe(u8, uri),
         .token = token,
+        .server = try std.heap.c_allocator.dupe(u8, self.get_lsp_name()),
+        .instance = self.process_instance_id().toInt(),
     };
 
     const Context = struct {
@@ -396,14 +401,14 @@ pub const CodeActionError = error{
     InvalidCodeActionFieldName,
 } || std.Io.Writer.Error;
 
-pub fn send_code_actions_result(to: tp.pid_ref, file_path: []const u8, uri: []const u8, token: u32, actions: ?[]const u8) CodeActionError!void {
+pub fn send_code_actions_result(to: tp.pid_ref, file_path: []const u8, uri: []const u8, token: u32, server: []const u8, instance: usize, actions: ?[]const u8) CodeActionError!void {
     var entries: std.Io.Writer.Allocating = .init(std.heap.c_allocator);
     defer entries.deinit();
     if (actions) |actions_|
         try write_code_actions(&entries.writer, uri, actions_)
     else
         try cbor.writeArrayHeader(&entries.writer, 0);
-    to.send(.{ "cmd", "code_actions_result", .{ file_path, token, cbor.Raw{ .bytes = entries.written() } } }) catch |e| {
+    to.send(.{ "cmd", "code_actions_result", .{ file_path, token, cbor.Raw{ .bytes = entries.written() }, server, instance } }) catch |e| {
         std.log.err("send code_actions_result failed: {t}", .{e});
     };
 }

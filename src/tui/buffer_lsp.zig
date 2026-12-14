@@ -16,8 +16,9 @@ pub fn file_type(buffer: *Buffer) ?file_type_config {
 pub fn open(buffer: *Buffer) void {
     if (buffer.lsp_state == .open or buffer.ephemeral == .generated) return;
     const ft = file_type(buffer) orelse return;
-    const language_server = ft.language_server orelse return;
-    if (language_server.len == 0) return;
+    const primary = ft.language_server orelse &.{};
+    const secondary = ft.diagnostic_server orelse &.{};
+    if (primary.len == 0 and secondary.len == 0) return;
     const content = buffer.store_to_string_cached(buffer.root, buffer.file_eol_mode);
     project_manager.did_open(buffer.get_file_path(), ft, buffer.lsp_version, buffer.content_hash(), content, false) catch |e|
         return std.log.err("did_open failed: {t}", .{e});

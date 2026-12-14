@@ -7,6 +7,12 @@ comment: ?[]const u8 = null,
 parser: ?[]const u8 = null,
 formatter: ?[]const []const u8 = null,
 language_server: ?[]const []const u8 = null,
+// An optional fallback for interactive features and a separate diagnostics/action server.
+language_server_fallback: ?[]const []const u8 = null,
+diagnostic_server: ?[]const []const u8 = null,
+lsp_completion: CompletionPolicy = .automatic,
+lsp_code_actions: CodeActionPolicy = .primary,
+lsp_diagnostics: DiagnosticPolicy = .all,
 language_id: ?[]const u8 = null,
 language_server_settings: ?[]const u8 = null,
 first_line_matches_prefix: ?[]const u8 = null,
@@ -27,6 +33,10 @@ pub const default = struct {
 
 pub const folder_icon = "";
 
+pub const CompletionPolicy = enum { automatic, manual, disabled };
+pub const CodeActionPolicy = enum { primary, diagnostic, prefer_diagnostic, disabled };
+pub const DiagnosticPolicy = enum { all, primary, diagnostic, disabled };
+
 pub const ProtocolLevel = enum {
     standard,
     simple,
@@ -46,6 +56,9 @@ fn from_file_type(file_type: syntax.FileType) @This() {
         .comment = file_type.comment,
         .formatter = lsp_defaults.formatter,
         .language_server = lsp_defaults.language_server,
+        .language_server_fallback = lsp_defaults.language_server_fallback,
+        .diagnostic_server = lsp_defaults.diagnostic_server,
+        .lsp_code_actions = lsp_defaults.lsp_code_actions,
         .language_id = lsp_defaults.language_id,
         .language_server_settings = lsp_defaults.language_server_settings,
         .protocol = lsp_defaults.protocol,
@@ -82,7 +95,7 @@ pub fn get(file_type_name: []const u8) !?@This() {
     defer cache_mutex.unlock(io);
 
     return if (cache.get(file_type_name)) |self| self else self: {
-        const file_type = file_type: {
+        var file_type = file_type: {
             const file_name = try get_config_file_path(cache_allocator, file_type_name);
             defer cache_allocator.free(file_name);
 
@@ -95,7 +108,7 @@ pub fn get(file_type_name: []const u8) !?@This() {
                 defer cache_allocator.free(buf);
                 const size = try f.readPositionalAll(io, buf, 0);
                 std.debug.assert(size == stat.size);
-                var self: @This() = .{};
+                var self: @This() = if (syntax.FileType.get_by_name_static(file_type_name)) |ft| from_file_type(ft) else .{ .name = try cache_allocator.dupe(u8, file_type_name) };
                 var bufs_: [][]const u8 = &.{}; // cached, no need to free
                 try root.parse_text_config_file(@This(), cache_allocator, &self, &bufs_, file_name, buf);
                 break :file_type self;
@@ -103,6 +116,13 @@ pub fn get(file_type_name: []const u8) !?@This() {
                 break :file_type if (syntax.FileType.get_by_name_static(file_type_name)) |ft| from_file_type(ft) else null;
             }
         };
+        if (file_type) |*ft| {
+            // Resolve once per session, not on every keystroke. Explicit empty argv disables the primary.
+            if (ft.language_server_fallback) |fallback| if (ft.language_server) |primary| {
+                if (primary.len > 0 and fallback.len > 0 and !@import("bin_path").can_execute(cache_allocator, primary[0]) and @import("bin_path").can_execute(cache_allocator, fallback[0]))
+                    ft.language_server = fallback;
+            };
+        }
         try cache.put(cache_allocator, try cache_allocator.dupe(u8, file_type_name), file_type);
         break :self file_type;
     };
@@ -226,6 +246,9 @@ const static_file_type_lsp_defaults = std.StaticStringMap(LspDefaults).initCompt
 const LspDefaults = struct {
     formatter: ?[]const []const u8 = null,
     language_server: ?[]const []const u8 = null,
+    language_server_fallback: ?[]const []const u8 = null,
+    diagnostic_server: ?[]const []const u8 = null,
+    lsp_code_actions: CodeActionPolicy = .primary,
     language_id: ?[]const u8 = null,
     language_server_settings: ?[]const u8 = null,
     protocol: ProtocolLevel = .standard,
@@ -242,6 +265,9 @@ fn load_file_type_lsp_defaults(comptime Namespace: type) []const ListEntry {
                 construct_types[i] = .{ lang, .{
                     .formatter = if (@hasField(@TypeOf(args), "formatter")) vec(args.formatter) else null,
                     .language_server = if (@hasField(@TypeOf(args), "language_server")) vec(args.language_server) else null,
+                    .language_server_fallback = if (@hasField(@TypeOf(args), "language_server_fallback")) vec(args.language_server_fallback) else null,
+                    .diagnostic_server = if (@hasField(@TypeOf(args), "diagnostic_server")) vec(args.diagnostic_server) else null,
+                    .lsp_code_actions = if (@hasField(@TypeOf(args), "lsp_code_actions")) args.lsp_code_actions else .primary,
                     .language_id = if (@hasField(@TypeOf(args), "language_id")) args.language_id else null,
                     .language_server_settings = if (@hasField(@TypeOf(args), "language_server_settings")) args.language_server_settings else null,
                     .protocol = if (@hasField(@TypeOf(args), "protocol")) args.protocol else .standard,

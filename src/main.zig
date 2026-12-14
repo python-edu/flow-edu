@@ -24,8 +24,8 @@ const build_options = @import("build_options");
 const log = @import("log");
 const RcClient = @import("RcClient");
 
-pub const version = "v0.0.6-science";
-pub const version_info = "Flow Science 0.0.6 (development)\nUpstream baseline: 13fa7aff\n\nUpstream build metadata:\n" ++ @embedFile("version_info") ++ "\n";
+pub const version = "v0.0.7-science";
+pub const version_info = "Flow Science 0.0.7 (development)\nUpstream baseline: 13fa7aff\n\nUpstream build metadata:\n" ++ @embedFile("version_info") ++ "\n";
 pub const version_number: []const u8 = if (version.len > 0 and version[0] == 'v') version[1..] else version;
 
 pub const max_diff_lines: usize = 250000;
@@ -1089,10 +1089,12 @@ pub fn write_science_health(a: std.mem.Allocator, w: *std.Io.Writer, language: ?
     }
     try w.print("  Language: {s}\n", .{lang});
     try health_command(a, w, "Configured language server", if (ft) |f| f.language_server else null);
+    try health_command(a, w, "Diagnostics/action server", if (ft) |f| f.diagnostic_server else null);
+    try health_command(a, w, "Fallback language server", if (ft) |f| f.language_server_fallback else null);
+    if (ft) |f| try w.print("  LSP completion: {s}\n  LSP code actions: {s}\n  LSP diagnostics display: {s}\n", .{ @tagName(f.lsp_completion), @tagName(f.lsp_code_actions), @tagName(f.lsp_diagnostics) });
     try health_command(a, w, "Configured formatter", if (ft) |f| f.formatter else null);
     if (std.mem.eql(u8, lang, "python")) {
         try health_command(a, w, "Python", &.{if (builtin.os.tag == .windows) "python" else "python3"});
-        try health_command(a, w, "Alternative server (not automatically selected)", &.{"jedi-language-server"});
     }
     try health_command(a, w, "Git", &.{"git"});
     try w.writeAll("\nMissing optional tools do not prevent editing.\n");
