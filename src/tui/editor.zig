@@ -10465,9 +10465,15 @@ pub const Editor = struct {
                 if (std.mem.eql(u8, label, values.label)) {
                     const existing_rank = science_completion.rank(tui.config().completion_sources, dropdown.value_source(values));
                     const lsp_rank = science_completion.rank(tui.config().completion_sources, .lsp);
+                    const offset = @intFromPtr(entry.ptr) - @intFromPtr(self.completions.data.items.ptr);
                     if (lsp_rank < existing_rank) {
-                        const offset = @intFromPtr(entry.ptr) - @intFromPtr(self.completions.data.items.ptr);
                         try self.completions.data.replaceRange(self.allocator, offset, entry.len, item);
+                    } else if (dropdown.value_source(values) != .lsp) {
+                        // Preserve the local candidate's rank, replacement range, and text.
+                        // A matching current LSP response supplies callable semantics only.
+                        const kind = dropdown.get_values(item).kind;
+                        if (kind == .Function or kind == .Method)
+                            try science_completion.mark_local_callable(self.completions.data.items[offset..][0..entry.len], @backingInt(kind));
                     }
                     duplicate = true;
                     break;

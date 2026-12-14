@@ -1,12 +1,12 @@
 # Flow Science — specification v0.6
 
-Updated 2026-12-14 for evaluation candidate 0.0.13. This is the current requirements baseline, not a declaration that all requirements are implemented. The original v0.4 is preserved in the handoff reference directory. Later explicit decisions below supersede earlier proposals. See PROJECT_STATUS.md for implementation gaps.
+Updated 2026-12-14 for evaluation candidate 0.0.14. This is the current requirements baseline, not a declaration that all requirements are implemented. The original v0.4 is preserved in the handoff reference directory. Later explicit decisions below supersede earlier proposals. See PROJECT_STATUS.md for implementation gaps.
 
 ## Project baseline
 
 - Upstream: https://github.com/neurocyte/flow, exact commit `13fa7affadecadcf60d75a0676509c21196ee155` (nightly v0.7.2-2240-g13fa7aff). MIT; preserve notices. Public redistribution requires complete dependency/theme/dictionary licensing audit.
 - Project name: Flow Science. Editing profile name: Helix2, not Science. Existing config directory remains `flow-science`.
-- Current private evaluation build: 0.0.13, Linux x86-64 musl, baseline CPU, Zig 0.17.0; see BUILD.md. Never use native CPU for a distribution binary.
+- Current private evaluation build: 0.0.14, Linux x86-64 musl, baseline CPU, Zig 0.17.0; see BUILD.md. Never use native CPU for a distribution binary.
 - User repository: `~/flow-science`, branch `science`; test install: `~/flow-science-test/flow-science`. One distribution archive name `flow-science.tar.gz`, overwrite only the existing test install, not the repo. No automatic push.
 
 ## Core principles
@@ -20,7 +20,7 @@ Updated 2026-12-14 for evaluation candidate 0.0.13. This is the current requirem
 ## Modes and editing
 
 - Default non-modal profile based on Flow, aligned with VS Code conventions; separate Vim and Helix compatibility profiles and an enhanced Helix-derived profile named Helix2 (formerly Science).
-- F4 cycles Flow → Helix2 → Helix → Vim → Emacs → Flow; default Flow on fresh state, remember the last selected mode. Migrate legacy `science` to `helix2`; normal status `HX2`. Full editor functionality in each mode, with compatibility of editing, motions, selections, counts and keymaps as the target; no requirement to reproduce Vim's scripting/plugin ecosystem.
+- F4 cycles Flow → Helix2 → Helix → Vim → Emacs → Flow; default Flow on fresh state, remember the last selected mode. Migrate legacy `science` to `helix2`; normal profile labels `FLOW`, `HX2`, `HELIX`, `VIM`, `EMACS`. Full editor functionality in each mode, with compatibility of editing, motions, selections, counts and keymaps as the target; no requirement to reproduce Vim's scripting/plugin ecosystem.
 - Preserve multi-selection, multiple cursors, search/replace, undo/redo, mouse, system clipboard, language-specific indentation and buffer navigation.
 - Helix2: `x` selects the entire current line; `5x` selects five complete lines including current line downward; `5X` similarly upward, independent of cursor column. Clamp at file boundaries. Repeated `x` extends to the next whole line; `X` works upwards. Test both directions, repeated counts and visual cursor/selection agreement.
 - Helix2: `gh`, `gl`, `gs` select to physical beginning, end and first nonblank position respectively; `Home`/`End` navigate without selection in Normal mode. `v` extends selections; do not require it for common range motions. Retire the proposed `g0`, `g9`, `g1` shortcuts in Helix2. Preserve upstream Helix and Vim mappings where practical.
@@ -31,7 +31,7 @@ Updated 2026-12-14 for evaluation candidate 0.0.13. This is the current requirem
 - Helix2 normal-mode `j`/`k` and Up/Down (including counts) land at the physical start of the target row; `G`/`gg` line jumps also use column one. Whole-line selections keep half-open endpoints: on a downward selection ending at the start of the next row, the visible cursor stays there instead of showing the preceding row's last character.
 - `/` searches and highlights all matches, Enter commits the search, `n`/`N` navigate; `s` turns all explicit search results into real selections in Helix2. `r` and `c` act on those selections, including adjacent matches; one undo restores the entire change. With no explicit search, `s` shows a short instruction to use `/` first. `%` continues to select the entire document; it is not required for search-and-replace. Keep identical semantics in CSV/TSV, text and code. A new `/` started from an explicit nonempty selection restricts results to matches fully contained within that original selection (or selected ranges). Without a selection it searches the whole document. `%` followed by `/` covers the whole document. `n`, `N` and `s` use the same search scope; Escape during entry restores the original selection. A previous search result alone does not count as a new explicit scope. After the buffer changes, start a new scoped search instead of silently expanding the old range. The existing matcher scans the document and filters ranges; regex anchors and non-overlap follow document semantics.
 - Single `w`/`W`/`b`/`B` skip intervening whitespace and empty rows before selecting the next actual word/WORD; counts select a continuous range. Preserve the final-word rule and horizontal trailing space in forward motions. Do not select only empty rows or the next indentation on an ordinary single motion.
-- Tab/Shift+Tab wrap at the ends of the completion dropdown in Helix2. Enter accepts the highlighted candidate. For unambiguous semantic LSP functions/methods, add `()` with the cursor inside when the plain insertion is just the name and no opening parenthesis follows; preserve server snippets and do not add parentheses for classes/variables. Local words without semantic metadata remain ordinary text.
+- Tab/Shift+Tab wrap at the ends of the completion dropdown in Helix2. Enter accepts the highlighted candidate. For unambiguous semantic LSP functions/methods, add `()` with the cursor inside when the plain insertion is just the name and no opening parenthesis follows; preserve server snippets and do not add parentheses for classes/variables. Local words without semantic metadata remain ordinary text. A duplicate matching the current LSP function/method candidate receives its semantic kind without changing local-source priority or replacement text.
 
 ## Splits and commands
 
@@ -93,7 +93,7 @@ Updated 2026-12-14 for evaluation candidate 0.0.13. This is the current requirem
 
 ## Acceptance and development priorities
 
-1. Stabilize 0.0.13 on real hardware. Fix observed regressions before adding features. Compare basic editing with installed Helix, not merely return values from unit tests.
+1. Stabilize 0.0.14 on real hardware. Fix observed regressions before adding features. Compare basic editing with installed Helix, not merely return values from unit tests.
 2. Test complete visual output (cell colors, selection and cursor, popup placement, focus), actual saved bytes and real LSP with isolated configs. Test slow/stale server responses, Unicode, keyboard including Num Lock, multi-cursor, EOF, blank lines, split and narrow windows.
 3. Keep all existing tests and source patches; run tests on the exact stripped distribution binary. Commit each accepted change in local repo. No new user folders or manual workaround configurations by default.
 4. Improve incomplete subsystems (TOML, CSV limits, indexing, LSP routing, Markdown) only after basic editing is dependable. Test constrained VMs, Windows and macOS, performance and licenses before calling 0.1.0 stable. See TESTING.md and PROJECT_STATUS.md.

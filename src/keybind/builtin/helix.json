@@ -5,7 +5,7 @@
     },
     "normal": {
         "on_match_failure": "ignore",
-        "name": "NOR",
+        "name": "HELIX",
         "line_numbers": "relative",
         "cursor": "block",
         "selection": "inclusive",

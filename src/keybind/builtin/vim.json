@@ -38,7 +38,7 @@
     "normal": {
         "syntax": "vim",
         "on_match_failure": "ignore",
-        "name": "NORMAL",
+        "name": "VIM",
         "inherit": "project",
         "line_numbers": "relative",
         "cursor": "block",

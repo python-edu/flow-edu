@@ -1,6 +1,6 @@
 # Flow Science — build and offline restoration
 
-Target checkpoint: 0.0.13 (restore 0.0.11 handoff and apply the 0.0.12 and 0.0.13 incremental patches in order), upstream `13fa7aff`, Zig 0.17.0, Linux x86-64 terminal. The distribution build used the exact command below; do not silently substitute a native CPU or a newer compiler. This handoff is an offline source/input bundle, not a precompiled cache or a complete Windows/macOS SDK.
+Target checkpoint: 0.0.14 (restore 0.0.11 handoff and apply the 0.0.12, 0.0.13 and 0.0.14 incremental patches in order), upstream `13fa7aff`, Zig 0.17.0, Linux x86-64 terminal. The distribution build used the exact command below; do not silently substitute a native CPU or a newer compiler. This handoff is an offline source/input bundle, not a precompiled cache or a complete Windows/macOS SDK.
 
 ## Restore inputs (assistant or build machine)
 
@@ -43,7 +43,7 @@ strip --strip-all flow-candidate
 ./flow-candidate --health python
 ```
 
-The 0.0.12 and 0.0.13 clean builds use the same flags and retained cache. The previous native build accidentally emitted AVX-512 and crashed on the user's Debian machine. Always explicitly target baseline CPU for portable distribution; verify generated code when changing toolchains. The 0.0.11 stripped binary is about 190 MiB uncompressed, 24 MiB in its release archive. Small size optimization does not imply a verified low-memory runtime. Actual performance and physical-machine testing remain open.
+The 0.0.12–0.0.14 clean builds use the same flags and retained cache. The previous native build accidentally emitted AVX-512 and crashed on the user's Debian machine. Always explicitly target baseline CPU for portable distribution; verify generated code when changing toolchains. The 0.0.11 stripped binary is about 190 MiB uncompressed, 24 MiB in its release archive. Small size optimization does not imply a verified low-memory runtime. Actual performance and physical-machine testing remain open.
 
 ## Offline language-server test environment
 
@@ -65,3 +65,7 @@ The wheelhouse is Linux x86-64 and pure Python wheels, not a Windows/macOS toolc
 The project bundle includes all eleven incremental patches and the two synchronization patches in `history`. Starting with exact original upstream `flow-source.tar.gz`, the full patch chain 0.0.1–0.0.11 was replayed in a clean temporary Git repo during handoff creation; all 412 tracked files match the released source snapshot byte for byte. Original user commit IDs are not recreated by this replay. For the actual user repo use the patch matching its current HEAD, run `git apply --check` before `git apply --index`, then commit locally. Never push without user request.
 
 The release archive uses root `flow-science/` and the fixed filename `flow-science.tar.gz`. Preserve source snapshot, matching incremental patch, README, release audit, examples, license notices and SHA256SUMS. Test exact stripped binary and extraction over existing installation before delivering it. The user's existing test directory is `~/flow-science-test/flow-science`; update in place. Do not create a new directory for each release. The archive overwrites example files; keep personal edits elsewhere. Public distribution requires licensing review and cross-platform tests.
+
+## Native GitHub runner evaluation
+
+The optional `github-actions.tar.gz` supplies a manual workflow and build script, tested locally for Linux packaging. Native runner compilation for Windows and macOS is not verified. See GITHUB-ACTIONS.md. Do not publish until license and platform acceptance checks pass.

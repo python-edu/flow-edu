@@ -1,6 +1,6 @@
 # Helix2 — editing profile
 
-Flow Science 0.0.13 candidate. Helix2 inherits the Flow implementation of Helix (`src/keybind/builtin/helix.json`) and overrides selected bindings in `helix2.json`. This is not the original Helix codebase. Preserve useful modal semantics and simplify only where there is a clear benefit. Normal status HX2, Insert INS, Select SEL. F4 cycles Flow → Helix2 → Helix → Vim → Emacs; the old `science` setting migrates.
+Flow Science 0.0.14 candidate. Helix2 inherits the Flow implementation of Helix (`src/keybind/builtin/helix.json`) and overrides selected bindings in `helix2.json`. This is not the original Helix codebase. Preserve useful modal semantics and simplify only where there is a clear benefit. Normal status HX2, Insert INS, Select SEL. F4 cycles Flow → Helix2 → Helix → Vim → Emacs; the old `science` setting migrates. Normal-mode profile labels are FLOW, HX2, HELIX, VIM and EMACS.
 
 ## Everyday keys
 
@@ -46,7 +46,7 @@ Flow Science 0.0.13 candidate. Helix2 inherits the Flow implementation of Helix 
 ## Insert and menus
 
 - Tab: manual completion after text; indent when in leading whitespace, preserve snippet tabstops. Ctrl+x/ Ctrl+Space remain inherited completion bindings in Insert.
-- Automatic buffer completion after two characters; dot triggers member completion, prefix filtering starts at one character after dot. Tab / Shift+Tab cycle, Enter accepts, Esc cancels. Plain LSP functions/methods gain parentheses with the cursor inside; classes and untyped words do not. F1 full candidate documentation. Short signature automatically for the active candidate. No unsolicited autoimport.
+- Automatic buffer completion after two characters; dot triggers member completion, prefix filtering starts at one character after dot. Tab / Shift+Tab cycle, Enter accepts, Esc cancels. Plain functions/methods with matching LSP kind gain parentheses with the cursor inside, including local buffer candidates enriched by the current LSP response. Classes and untyped words do not. Before semantic metadata arrives, a local word remains plain text. F1 full candidate documentation. Short signature automatically for the active candidate. No unsolicited autoimport.
 - Spelling menu: 1–9 choose numbered corrections directly, including keypad; arrows/Enter remain available. Esc cancels. `Space+z` targets first misspelling on current marked row in Normal mode.
 - Enter and `o`: four-space indent after supported Python single-line suite headers. In Normal mode, `i` must never replace a range; only `c` does that.
 

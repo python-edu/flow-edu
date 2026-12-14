@@ -172,6 +172,7 @@
         ]
     },
     "normal": {
+        "name": "FLOW",
         "inherit": "project",
         "press": [
             [{"os": "macos"}, "super+c", "copy"],

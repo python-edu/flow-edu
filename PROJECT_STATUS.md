@@ -1,12 +1,12 @@
 # Flow Science — project status
 
-Checkpoint: 2026-12-14, evaluation 0.0.13. Start the next conversation here, then read REQUIREMENTS.md, HELIX2.md, BUILD.md and TESTING.md. Do not restart from upstream or implement already completed features again.
+Checkpoint: 2026-12-14, evaluation 0.0.14. Start the next conversation here, then read REQUIREMENTS.md, HELIX2.md, BUILD.md and TESTING.md. Do not restart from upstream or implement already completed features again.
 
 ## Sources and installations
 
 - Upstream `neurocyte/flow` commit `13fa7affadecadcf60d75a0676509c21196ee155`; restore source snapshot is the `source.tar.gz` from the 0.0.11 release, not the original dependency archive also named `source.tar.gz`. The handoff renames the former `flow-science-source-0.0.11.tar.gz` to avoid ambiguity. It has no Git history and no build cache.
-- User repo `~/flow-science`, branch `science`. Last explicitly pasted HEAD `67de166b`, documentation update for 0.0.11. The user has tested the 0.0.12 binary; the 0.0.12 source+documentation commit was verified in a local replay with 413 identical source files. The actual user HEAD is not confirmed after 67de166b. Apply incremental patches in order; never replace the user Git history. Inspect `git status` and `git log -5 --oneline` before applying patches. Original Git history belongs to user's repo, not temporary assistant replay repo.
-- Existing test installation `~/flow-science-test/flow-science`; distribution file always `flow-science.tar.gz`, overwritten in place after closing editor. User tested 0.0.11 on Debian and reported concrete editing, search, completion and rendering issues. 0.0.12 addressed these; user trial found that separator changes lost alignment and selected search ranges were ignored. 0.0.13 addresses these two issues. No new per-version folders, no automatic push, no mandatory manual configuration.
+- User repo `~/flow-science`, branch `science`. Last explicitly pasted clean HEAD `2c1a881c`, Update Flow Science to 0.0.13. The 0.0.14 patch was replayed against the 0.0.13 snapshot with all 421 tracked source files matching. Apply incremental patches in order; never replace the user Git history. Inspect `git status` and `git log -5 --oneline` before applying patches. Original Git history belongs to user's repo, not temporary assistant replay repo.
+- Existing test installation `~/flow-science-test/flow-science`; distribution file always `flow-science.tar.gz`, overwritten in place after closing editor. User tested 0.0.11 on Debian and reported concrete editing, search, completion and rendering issues. 0.0.12 addressed these; user trial found that separator changes lost alignment and selected search ranges were ignored. 0.0.13 addresses these two issues. 0.0.14 addresses the two remaining reported issues: callable completion from local definitions and profile labels. No new per-version folders, no automatic push, no mandatory manual configuration.
 - Latest build Linux x86-64 musl, CPU baseline. First native CPU preview used AVX-512 and crashed on user Debian; do not repeat.
 
 ## Implemented and bounded
@@ -15,12 +15,12 @@ Checkpoint: 2026-12-14, evaluation 0.0.13. Start the next conversation here, the
 - Completion: current/open buffers and LSP, case-insensitive prefix, number suggestions kept. Limits 128 KiB per buffer, 512 KiB total, 64 local results. No project index. LSP response timing and context still need extensive real tests.
 - Spelling: Hunspell 1.7.2, pl_PL/en_US, visible rows only (128, 2048 bytes per row), first error per line; recognized strings/comments plus text, Markdown and CSV/TSV. No full language/prose or Unicode conformance guarantee. Technical tokens skipped; gutter shares diagnostic priority.
 - CSV: 128 KiB, 2048 rows, 64 fields, 8192 bytes per line; raw fallback on limits/malformed or multiline quoted fields. Virtual padding, visible separators. Automatic separator redetection on edits includes @ and comma; explicit separator is preserved. Numeric right alignment, large-file incremental layout and every overlay are not complete.
-- LSP: one primary plus diagnostic server and one fallback, not an arbitrary fully routed multi-server client. ty/Ruff tested; Jedi fallback tested on 0.0.12; see current RELEASE-AUDIT.md for 0.0.13 results. Autoimport disabled; hidden underscore candidates are a presentation rule, not semantic validity check. `sys.exit()` legitimately creates unreachable code and can suppress inferred class attributes. Ruff format configured as `ruff format -`; 79 column format target still open.
+- LSP: one primary plus diagnostic server and one fallback, not an arbitrary fully routed multi-server client. ty/Ruff tested; see current RELEASE-AUDIT.md for actual test results. Autoimport disabled; hidden underscore candidates are a presentation rule, not semantic validity check. `sys.exit()` legitimately creates unreachable code and can suppress inferred class attributes. Ruff format configured as `ruff format -`; 79 column format target still open.
 - Editing: Helix2 improvements tested, not all Helix operations verified. Pair matching not fully syntax-aware; Python indent supports single-line suite headers. Completion/diagnostic/menu behavior on narrow terminals and slow LSP needs more manual trials.
 
 ## Open work in order
 
-1. User trial of 0.0.13 (scoped search, CSV separator redetection, larger examples, all earlier editing and completion behavior). Fix only concrete issues first. Keep accepted defaults; do not restore Ctrl+r redo, fuzzy search, bright matches, inline diff or disable numerical completion.
+1. User trial of 0.0.14, especially F4 profile labels and callable completion. No new features planned before platform evaluation. Fix only concrete issues first. Keep accepted defaults; do not restore Ctrl+r redo, fuzzy search, bright matches, inline diff or disable numerical completion.
 2. Test remaining regressions and full upstream tests, real Jedi fallback and real multi-server interactions; check f-string expression contexts, stale replies, undo and multi-selection, Unicode and clipping. Clean-build metadata restored in 0.0.12.
 3. Improve Python indentation and Ruff target, full TOML only if needed, bounded large-file CSV/word handling, robust spell checking. Audit licensing and source provenance, test physical hardware/VM and Windows/macOS. No stable 0.1.0 until acceptable.
 
@@ -30,3 +30,5 @@ Before instructing the user, execute and verify in the assistant environment. Ne
 
 - Scoped searches: explicit nonempty selection establishes an immutable original range; whole-document search otherwise. Matcher filters fully contained matches before result limit, using byte coordinates. After edits a scoped search must be restarted. Regex anchors and non-overlap remain document-based.
 - Manual examples are tracked in source and distributed. The valid example runs; diagnostics and syntax-error fixtures deliberately contain errors and must not be executed.
+
+- Native GitHub Actions workflow prepared for Linux x86-64, Windows x86-64, macOS ARM64 and Intel. Local packaging checked; remote build not run. Private evaluation only, no automatic publishing.

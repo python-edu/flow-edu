@@ -82,3 +82,18 @@ pub fn encode(a: std.mem.Allocator, words: []const Word, file: []const u8, row: 
     }
     return .fromOwnedSlice(try result.toOwnedSlice());
 }
+
+// A locally encoded Text item uses a single-byte CBOR kind field. Function
+// and Method also fit in one byte. Preserve every other field, including
+// the null LSP item (source ranking) and the local replacement ranges.
+pub fn mark_local_callable(entry: []u8, kind: u8) !void {
+    if (kind != 2 and kind != 3) return;
+    var field: []const u8 = undefined;
+    if (!try cbor.match(entry, .{
+        cbor.any,                  cbor.any,  cbor.any, cbor.any, cbor.any, cbor.any, cbor.any,
+        cbor.extract_cbor(&field), cbor.more,
+    })) return;
+    if (field.len != 1 or field[0] != 1) return;
+    const offset = @intFromPtr(field.ptr) - @intFromPtr(entry.ptr);
+    entry[offset] = kind;
+}

@@ -73,7 +73,7 @@ pub const max_menu_width: usize = 48;
 pub const max_menu_rows: usize = 8;
 
 fn kind_label(values: Values) []const u8 {
-    if (value_source(values) != .lsp) return "word";
+    if (value_source(values) != .lsp and values.kind != .Function and values.kind != .Method) return "word";
     return switch (values.kind) {
         .Function => "function",
         .Method => "method",
@@ -450,7 +450,7 @@ fn select(list_box: **Type.ListBoxType, button: *Type.ButtonType, _: Type.Pos) v
     const editor = self.value.editor;
     var call_text: ?[]u8 = null;
     defer if (call_text) |buf| self.allocator.free(buf);
-    if (std.mem.eql(u8, tui.config().input_mode, "helix2") and value_source(values) == .lsp and
+    if (std.mem.eql(u8, tui.config().input_mode, "helix2") and
         (values.kind == .Function or values.kind == .Method) and values.insertTextFormat != 2 and
         std.mem.eql(u8, text, values.label) and science_completion.valid_prefix(text) and !editor.has_secondary_cursors() and
         !editor.completion_followed_by_paren(sel))

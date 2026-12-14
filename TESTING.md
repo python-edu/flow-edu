@@ -21,6 +21,7 @@ python test/helix2_010_pty.py /absolute/path/to/flow
 python test/helix2_011_pty.py /absolute/path/to/flow
 python test/helix2_012_pty.py /absolute/path/to/flow
 python test/helix2_013_pty.py /absolute/path/to/flow
+python test/helix2_014_pty.py /absolute/path/to/flow
 ```
 
 Older tests are retained in `test/science_003_pty.py` through `test/science_008_pty.py` and `test/science_007_real.py`. Consult corresponding `.md` files for assumptions. Use `zig build --help` to inspect upstream test targets before running full suite. Do not silently drop old tests; document adaptations and results.
@@ -53,3 +54,9 @@ Build exact candidate with baseline target, strip, run relevant unit + screen + 
 - `5x`, `/`, query, Enter, `s`, `r` or `c`: only the selected lines change, across TXT, CSV and Python. `%` searches the whole document; verify word range, no match, cancellation, Unicode, adjacent separators, and `n`/`N` within the original range.
 - Check actual terminal cells for column alignment after replacing every semicolon by comma or @, and after undo. Quoted and empty fields must survive; saved bytes must contain only requested replacements.
 - Run `examples/example.py`; never run `diagnostics.py` or `syntax_error.py` as ordinary programs. Confirm real ty/Ruff LSP diagnostics, hints and Hunspell markers; no artificial markers. See the release audit for results and limitations.
+
+## 0.0.14 regression targets
+
+- Matching LSP kind enriches local/current-buffer and open-buffer candidates, while untyped text, variable and class candidates remain without parentheses. Test plain callable insertion and cursor position, including real ty completion of a locally declared function.
+- F4 cycles all five profile labels, including returning to Flow and persistence. See test/helix2_014_pty.py and the release logs.
+- Native CI runs Linux automated tests and native CLI smoke checks on all four targets; Windows/macOS interactive tests remain separate acceptance gates.

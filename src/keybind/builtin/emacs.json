@@ -1,5 +1,6 @@
 {
     "normal": {
+        "name": "EMACS",
         "press": [
             ["f4", "toggle_input_mode"],
             ["ctrl+0", "reset_fontsize"],
