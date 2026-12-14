@@ -3,7 +3,7 @@
         "inherit": "helix"
     },
     "normal": {
-        "name": "SCI",
+        "name": "HX2",
         "press": [
             [
                 "x",
@@ -30,20 +30,38 @@
                 "science_long_words_backward"
             ],
             [
-                "g 0",
-                "move_begin"
+                "g h",
+                "science_line_start"
             ],
             [
-                "g 9",
-                "move_end"
+                "g l",
+                "science_line_end"
             ],
             [
-                "g 1",
-                "science_first_nonblank"
+                "g s",
+                "science_line_first_nonblank"
             ],
             [
-                "home",
-                "science_first_nonblank"
+                "f4",
+                "toggle_input_mode"
+            ],
+            [
+                "i",
+                [
+                    "helix2_insert_before"
+                ],
+                [
+                    "enter_mode",
+                    "insert"
+                ]
+            ],
+            [
+                "space z",
+                "spell_suggestions"
+            ],
+            [
+                "space Z",
+                "spell_add_word"
             ]
         ]
     },
@@ -75,20 +93,38 @@
                 "science_extend_long_words_backward"
             ],
             [
-                "g 0",
+                "g h",
                 "science_select_begin"
             ],
             [
-                "g 9",
+                "g l",
                 "science_select_end"
             ],
             [
-                "g 1",
+                "g s",
                 "science_select_first_nonblank"
             ],
             [
-                "home",
-                "science_select_first_nonblank"
+                "f4",
+                "toggle_input_mode"
+            ],
+            [
+                "i",
+                [
+                    "helix2_insert_before"
+                ],
+                [
+                    "enter_mode",
+                    "insert"
+                ]
+            ]
+        ]
+    },
+    "insert": {
+        "press": [
+            [
+                "f4",
+                "toggle_input_mode"
             ]
         ]
     }

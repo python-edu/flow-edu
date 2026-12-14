@@ -10,7 +10,7 @@ input_mode: []const u8 = "flow",
 gutter_line_numbers_mode: ?LineNumberMode = .relative,
 gutter_line_numbers_style: DigitStyle = .ascii,
 gutter_symbols: bool = true,
-gutter_diffs: bool = true,
+gutter_diffs: bool = false,
 gutter_width_mode: GutterWidthMode = .local,
 gutter_width_minimum: usize = 4,
 gutter_width_maximum: usize = 8,
@@ -55,7 +55,7 @@ inline_diagnostics_alignment: Alignment = .right,
 inline_vcs_blame: bool = false,
 inline_vcs_blame_alignment: Alignment = .right,
 inline_vcs_blame_age: AgeFormat = .short,
-inline_vcs_diff: InlineVcsDiff = .words,
+inline_vcs_diff: InlineVcsDiff = .none,
 inline_vcs_diff_show_deletions: bool = true,
 animation_min_lag: usize = 0, //milliseconds
 animation_max_lag: usize = 0, //milliseconds
@@ -82,11 +82,11 @@ auto_save_mode: AutoSaveMode = .on_focus_change,
 limit_auto_save_file_types: ?[]const []const u8 = null, // null means *all*
 new_file_default_file_type: ?[]const u8 = null, // null means ask
 enable_prefix_keyhints: bool = true,
-enable_minimode_keyhints: bool = true,
+enable_minimode_keyhints: bool = false,
 enable_overlay_keyhints: bool = true,
 enable_panel_keyhints: bool = false,
 keyhints_details: KeyhintsDetails = .auto,
-enable_auto_find: bool = true,
+enable_auto_find: bool = false,
 find_mode: FindMode = .auto,
 find_in_files_mode: FindMode = .auto,
 find_in_files_filter: FindInFilesFilter = .default,
@@ -239,9 +239,10 @@ pub const MouseHover = enum { none, shift, alt, ctrl, super, always };
 pub const ScrollMotion = enum { pixels, cells };
 pub const ScrollAnimationCurve = enum { linear, ease_out_quad, ease_out_cubic, ease_in_out_cubic };
 
-const default_actions = [_]IdleAction{ .highlight_references, .code_actions };
+const default_actions = [_]IdleAction{ .code_actions, .line_diagnostics };
 pub const IdleAction = enum {
     hover,
+    line_diagnostics,
     highlight_references,
     code_actions,
 };

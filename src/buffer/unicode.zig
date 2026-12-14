@@ -185,6 +185,32 @@ pub fn to_lower(allocator: std.mem.Allocator, text: []const u8) TransformError![
     return utf8_transform(.simple_lowercase_mapping, allocator, text);
 }
 
+/// Compare whole Unicode code points, without fuzzy matching or allocating.
+pub fn starts_with_folded(text: []const u8, prefix: []const u8) bool {
+    const text_view = std.unicode.Utf8View.init(text) catch return false;
+    const prefix_view = std.unicode.Utf8View.init(prefix) catch return false;
+    var t = text_view.iterator();
+    var p = prefix_view.iterator();
+    while (p.nextCodepoint()) |pc| {
+        const tc = t.nextCodepoint() orelse return false;
+        if (uucode.get(.case_folding_simple, tc) != uucode.get(.case_folding_simple, pc)) return false;
+    }
+    return true;
+}
+
+/// Match a contiguous sequence of Unicode code points, ignoring case.
+pub fn contains_folded(text: []const u8, query: []const u8) bool {
+    if (query.len == 0) return true;
+    const view = std.unicode.Utf8View.init(text) catch return false;
+    var iter = view.iterator();
+    var offset: usize = 0;
+    while (iter.nextCodepointSlice()) |cp| {
+        if (starts_with_folded(text[offset..], query)) return true;
+        offset += cp.len;
+    }
+    return false;
+}
+
 pub fn case_fold(allocator: std.mem.Allocator, text: []const u8) TransformError![]u8 {
     return utf8_transform(.case_folding_simple, allocator, text);
 }

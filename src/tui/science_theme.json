@@ -103,11 +103,11 @@
   },
   "editor_match": {
     "fg": {
-      "color": "#20242B",
+      "color": "#C2C9D4",
       "alpha": 255
     },
     "bg": {
-      "color": "#C5D4EA",
+      "color": "#405266",
       "alpha": 255
     },
     "fs": null
@@ -118,7 +118,7 @@
       "alpha": 255
     },
     "bg": {
-      "color": "#2C3846",
+      "color": "#405266",
       "alpha": 255
     },
     "fs": null

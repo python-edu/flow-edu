@@ -347,7 +347,7 @@ fn send_did_open(project: []const u8, file_path: []const u8, file_type: file_typ
     defer if (settings_file) |value| lsp_config.allocator.free(value);
     const settings = settings_file orelse (if (secondary) null else file_type.language_server_settings) orelse &.{};
     const language_id = file_type.language_id orelse file_type.name;
-    return send(.{ "did_open", project, file_path, language_id, language_server, options orelse &.{}, settings, if (secondary) file_type_config.ProtocolLevel.standard else file_type.protocol, version, hash, text, secondary, file_type.lsp_diagnostics });
+    return send(.{ "did_open", project, file_path, language_id, language_server, options orelse (if (std.mem.eql(u8, language_server[0], "ty")) "{\"completions\":{\"autoImport\":false}}" else ""), settings, if (secondary) file_type_config.ProtocolLevel.standard else file_type.protocol, version, hash, text, secondary, file_type.lsp_diagnostics });
 }
 
 pub fn did_change(file_path: []const u8, version: usize, hash: EditSet.Hash, edit_set: cbor.Raw) (ProjectManagerError || ProjectError)!void {

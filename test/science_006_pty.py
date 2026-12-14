@@ -51,7 +51,7 @@ if __name__ == '__main__':
     tests = [
         ('Polish and English', lambda: check_marks('.txt', 'environmental monitoring\nśrodowisko przyrodnicze\nenviromental\nśrodowisok\nhttps://exampel.zzz flowz_variable\n', 2)),
         ('Markdown prose, inline code and fences', lambda: check_marks('.md', '# Environmental monitoring\nśrodowisok\n`unrecognizzed`\n```python\nwrongg = "badwordz"\n```\n[valid link](https://baddzz.zzz)\n', 1)),
-        ('Python comments and code', lambda: check_marks('.py', 'wrongg = "badwordz"\n# enviromental\n', 1)),
+        ('Python comments and strings', lambda: check_marks('.py', 'wrongg = "badwordz"\n# enviromental\n', 2)),
         ('Disabled', lambda: check_marks('.txt', 'enviromental\n', 0, 'spellcheck_enable = false\n')),
         ('Suggestions and persistent user dictionary', actions),
         ('Additional dictionary', custom_dictionary),

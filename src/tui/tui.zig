@@ -3673,6 +3673,10 @@ pub fn open_overlay(mode: type, ctx: command.Context) command.Result {
     return current().enter_overlay_mode(mode, ctx);
 }
 
+pub fn open_overlay_with_args(mode: type, ctx: command.Context) command.Result {
+    return current().enter_overlay_mode_with_args(mode, ctx);
+}
+
 pub fn open_overlay_create(mode: type, ctx: command.Context, args: anytype) command.Result {
     return current().enter_overlay_mode_create(mode, ctx, args);
 }

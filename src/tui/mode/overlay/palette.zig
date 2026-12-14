@@ -2,7 +2,7 @@ const std = @import("std");
 const tp = @import("thespian");
 const log = @import("log");
 const cbor = @import("cbor");
-const fuzzig = @import("fuzzig");
+const unicode = @import("Buffer").unicode;
 
 const Plane = @import("renderer").Plane;
 const input = @import("input");
@@ -571,14 +571,6 @@ pub fn Create(options: type) type {
         }
 
         fn query_entries(self: *Self, query: []const u8) error{ OutOfMemory, WriteFailed }!void {
-            var searcher = try fuzzig.Ascii.init(
-                self.allocator,
-                self.longest, // haystack max size
-                self.longest, // needle max size
-                .{ .case_sensitive = false },
-            );
-            defer searcher.deinit();
-
             const Scored = struct { match: Match, score: i32 };
             var scored: std.ArrayList(Scored) = .empty;
             defer scored.deinit(self.allocator);
@@ -586,16 +578,15 @@ pub fn Create(options: type) type {
 
             for (self.entries.items) |*entry| {
                 if (has_skip_entry and options.skip_entry(entry)) continue;
-                const match = searcher.scoreMatches(entry.label, query);
                 const bonus: i32 = if (has_score_bonus) options.score_bonus(entry, query) else 0;
-                if (match.score) |score| {
-                    const match_positions = try self.allocator.dupe(usize, match.matches);
-                    errdefer self.allocator.free(match_positions);
-                    (try scored.addOne(self.allocator)).* = .{
-                        .match = .{ .entry = entry, .positions = match_positions },
-                        .score = score + bonus,
-                    };
-                }
+                const exact = unicode.starts_with_folded(entry.label, query);
+                if (!unicode.contains_folded(entry.label, query) and bonus <= 0) continue;
+                // No individually highlighted letters. Retain the existing exact
+                // command-name bonus, even when its description is different.
+                (try scored.addOne(self.allocator)).* = .{
+                    .match = .{ .entry = entry, .positions = null },
+                    .score = bonus + @as(i32, if (exact) 100 else 0),
+                };
             }
             const less_fn = struct {
                 fn less_fn(_: void, lhs: Scored, rhs: Scored) bool {

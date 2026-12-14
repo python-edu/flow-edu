@@ -37,7 +37,7 @@ pub fn valid_prefix(text: []const u8) bool {
 
 // All slices refer to the caller's text, which remains valid for the query.
 pub fn collect(text: []const u8, prefix: []const u8, source: Source, words: *std.ArrayList(Word), a: std.mem.Allocator) !void {
-    if (words.items.len >= max_results or prefix.len == 0) return;
+    if (words.items.len >= max_results or !valid_prefix(prefix)) return;
     var start: ?usize = null;
     var i: usize = 0;
     while (i < text.len) {
@@ -57,7 +57,7 @@ pub fn collect(text: []const u8, prefix: []const u8, source: Source, words: *std
 }
 
 fn add(word: []const u8, prefix: []const u8, source: Source, words: *std.ArrayList(Word), a: std.mem.Allocator) !void {
-    if (word.len <= prefix.len or word.len > max_word_bytes or !std.mem.startsWith(u8, word, prefix)) return;
+    if (!valid_prefix(word) or std.mem.eql(u8, word, prefix) or word.len > max_word_bytes or !Buffer.unicode.starts_with_folded(word, prefix)) return;
     for (words.items) |w| if (std.mem.eql(u8, w.text, word)) return;
     try words.append(a, .{ .text = word, .source = source });
 }

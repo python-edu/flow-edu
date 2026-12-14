@@ -101,8 +101,8 @@ fn wordChar(bytes: []const u8) bool {
     return Buffer.unicode.science_word_class(bytes) == .word;
 }
 
-fn badWord(dicts: []const spell.Dictionary, token: []const u8) bool {
-    if (token.len < 2 or technicalToken(token)) return false;
+fn badWord(dicts: []const spell.Dictionary, token: []const u8) ?[]const u8 {
+    if (token.len < 2 or technicalToken(token)) return null;
     var start: ?usize = null;
     var i: usize = 0;
     while (i < token.len) {
@@ -113,26 +113,30 @@ fn badWord(dicts: []const spell.Dictionary, token: []const u8) bool {
         if (wordChar(bytes) or apostrophe) {
             if (start == null) start = i;
         } else if (start) |s| {
-            if (i - s >= 2 and spell.check(dicts, token[s..i]) == .misspelled) return true;
+            if (i - s >= 2 and spell.check(dicts, token[s..i]) == .misspelled) return token[s..i];
             start = null;
         }
         i = end;
     }
-    if (start) |s| if (token.len - s >= 2 and spell.check(dicts, token[s..]) == .misspelled) return true;
-    return false;
+    if (start) |s| if (token.len - s >= 2 and spell.check(dicts, token[s..]) == .misspelled) return token[s..];
+    return null;
 }
 
-fn checkLine(dicts: []const spell.Dictionary, line: []const u8) bool {
-    var tokens = std.mem.tokenizeAny(u8, line, " \t\r\n");
-    while (tokens.next()) |token| if (badWord(dicts, token)) return true;
-    return false;
+// Return the first misspelled word as a byte range in the original line.
+pub const Issue = struct { start: usize = 0, len: usize = 0 };
+fn checkLine(dicts: []const spell.Dictionary, line: []const u8) Issue {
+    var tokens = std.mem.tokenizeAny(u8, line, " \t\r\n;,|");
+    while (tokens.next()) |token| if (badWord(dicts, token)) |word| {
+        return .{ .start = @intFromPtr(word.ptr) - @intFromPtr(line.ptr), .len = word.len };
+    };
+    return .{};
 }
 
 const Process = struct {
     receiver: tp.Receiver(*Process),
     dicts: std.ArrayList(spell.Dictionary) = .empty,
     languages: ?[]u8 = null,
-    line_cache: std.StringHashMapUnmanaged(bool) = .empty,
+    line_cache: std.StringHashMapUnmanaged(Issue) = .empty,
     cache_bytes: usize = 0,
 
     fn create() !tp.pid {
@@ -156,7 +160,7 @@ const Process = struct {
         self.line_cache.clearRetainingCapacity();
         self.cache_bytes = 0;
     }
-    fn cachedCheck(self: *Process, text: []const u8) bool {
+    fn cachedCheck(self: *Process, text: []const u8) Issue {
         if (self.line_cache.get(text)) |bad| return bad;
         const bad = checkLine(self.dicts.items, text);
         if (self.line_cache.count() >= 1024 or self.cache_bytes + text.len > 1024 * 1024) self.clearCache();
@@ -229,15 +233,17 @@ const Process = struct {
         if (!try m.match(.{ "spell", tp.extract(&id), tp.extract(&operation), tp.extract(&languages), tp.extract(&text) })) return;
         self.load(languages) catch {};
         if (std.mem.eql(u8, operation, "check")) {
-            var flags: [max_rows]u8 = undefined;
+            var result: std.Io.Writer.Allocating = .init(a);
+            defer result.deinit();
             var count: usize = 0;
             var lines = std.mem.splitScalar(u8, text, '\n');
             while (lines.next()) |line| {
                 if (count == max_rows) break;
-                flags[count] = if (self.cachedCheck(line)) '1' else '0';
+                const issue = self.cachedCheck(line);
+                result.writer.print("{d}:{d}\n", .{ issue.start, issue.len }) catch return;
                 count += 1;
             }
-            return from.send(.{ "SCIENCE_SPELL", id, "check", flags[0..count] });
+            return from.send(.{ "SCIENCE_SPELL", id, "check", result.written() });
         }
         if (std.mem.eql(u8, operation, "suggest")) {
             var result = spell.suggest(a, self.dicts.items, text) catch return from.send(.{ "SCIENCE_SPELL", id, "suggest", "No suggestions" });

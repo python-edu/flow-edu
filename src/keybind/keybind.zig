@@ -22,7 +22,8 @@ const builtin_keybinds = std.StaticStringMap([]const u8).initComptime(.{
     .{ "flow", @embedFile("builtin/flow.json") },
     .{ "vim", @embedFile("builtin/vim.json") },
     .{ "helix", @embedFile("builtin/helix.json") },
-    .{ "science", @embedFile("builtin/science.json") },
+    .{ "helix2", @embedFile("builtin/helix2.json") },
+    .{ "science", @embedFile("builtin/helix2.json") },
     .{ "emacs", @embedFile("builtin/emacs.json") },
 });
 
@@ -223,11 +224,12 @@ pub fn get_namespaces(allocator: std.mem.Allocator) ![]const []const u8 {
     }
     var result: std.ArrayList([]const u8) = .empty;
     try result.append(allocator, try allocator.dupe(u8, "flow"));
-    try result.append(allocator, try allocator.dupe(u8, "emacs"));
-    try result.append(allocator, try allocator.dupe(u8, "vim"));
+    try result.append(allocator, try allocator.dupe(u8, "helix2"));
     try result.append(allocator, try allocator.dupe(u8, "helix"));
-    try result.append(allocator, try allocator.dupe(u8, "science"));
+    try result.append(allocator, try allocator.dupe(u8, "vim"));
+    try result.append(allocator, try allocator.dupe(u8, "emacs"));
     for (namespaces) |namespace| {
+        if (std.mem.eql(u8, namespace, "science")) continue;
         var exists = false;
         for (result.items) |existing|
             if (std.mem.eql(u8, namespace, existing)) {

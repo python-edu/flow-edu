@@ -482,8 +482,10 @@ pub const Editor = struct {
     syntax_job: ?SyntaxJob = null,
     spell_job: ?SpellJob = null,
     spell_key: ?SpellKey = null,
-    spell_flags: [spell_worker.max_rows]u8 = @splat('0'),
-    spell_action: ?usize = null,
+    spell_issues: [spell_worker.max_rows]spell_worker.Issue = @splat(.{}),
+    spell_action: ?struct { id: usize, root: Buffer.Root, sel: Selection } = null,
+    spell_replace_root: ?Buffer.Root = null,
+    spell_replace_sel: Selection = .{},
     csv_layout: ?science_csv.Layout = null,
     csv_root: ?Buffer.Root = null,
     csv_enabled: ?bool = null,
@@ -509,6 +511,7 @@ pub const Editor = struct {
     info_box_state: ?struct {
         range: Match,
         visible: bool,
+        line_diagnostics: bool = false,
     } = null,
     hover_request: ?Cursor = null,
     diagnostic_hover_pending: ?Cursor = null,
@@ -1673,6 +1676,10 @@ pub const Editor = struct {
             self.diagnostic_hover_pending = null;
             tp.self_pid().send(.{ "cmd", "show_diagnostic_hover", .{ pos.row, pos.col } }) catch {};
         };
+        if (self.info_box_state) |state| if (state.line_diagnostics) {
+            const mode = tui.input_mode();
+            if (mode == null or (!std.mem.eql(u8, mode.?.name, "HX2") and !std.mem.eql(u8, mode.?.name, "NOR")) or self.get_primary().selection != null or tui.get_active_editor() != self) self.clear_info_box();
+        };
         if (self.info_box_layer) |layer| layer.widget().update();
     }
 
@@ -2072,15 +2079,30 @@ pub const Editor = struct {
         self.render_jump_labels(theme);
     }
 
+    // The logical end of a selection is exclusive. A block cursor on that
+    // position visually suggests the next character belongs to the selection.
+    // Keep the underlying range unchanged and move only the rendered cursor.
+    fn helix2_display_cursor(self: *Self, cursel: *const CurSel) Cursor {
+        var cursor = cursel.cursor;
+        if (!std.mem.eql(u8, tui.config().input_mode, "helix2")) return cursor;
+        if (tui.get_selection_style() != .inclusive) return cursor;
+        const sel = cursel.selection orelse return cursor;
+        if (sel.empty() or sel.is_reversed() or !cursor.eql(sel.end)) return cursor;
+        const root = self.buf_root() catch return cursor;
+        cursor.move_left(root, self.metrics) catch {};
+        return cursor;
+    }
+
     fn render_cursors(self: *Self, cell_map: CellMap, focused: bool) !void {
         const frame = tracy.initZone(@src(), .{ .name = "editor render cursors" });
         defer frame.deinit();
         self.plane.clear_multi_cursors(self.allocator);
         for (self.cursels.items[0 .. self.cursels.items.len - 1]) |*cursel_| if (cursel_.*) |*cursel| {
-            const cursor = cursel.cursor;
+            const cursor = self.helix2_display_cursor(cursel);
             try self.render_cursor_secondary(&cursor, cell_map);
         };
-        try self.render_cursor_primary(&self.get_primary().cursor, cell_map, focused);
+        const cursor = self.helix2_display_cursor(self.get_primary());
+        try self.render_cursor_primary(&cursor, cell_map, focused);
     }
 
     fn render_cursor_primary(self: *Self, cursor: *const Cursor, cell_map: CellMap, focused_: bool) !void {
@@ -2625,6 +2647,8 @@ pub const Editor = struct {
                 var cell = ctx.self.plane.cell_init();
                 _ = ctx.self.plane.at_cursor_cell(&cell) catch return;
                 cell.set_style(style);
+                if (ctx.self.is_point_in_any_selection(@intCast(y), @intCast(x)))
+                    ctx.self.render_selection_cell(ctx.theme, &cell);
                 _ = ctx.self.plane.putc(&cell) catch {};
             }
             fn clamp_to_view(ctx: *const @This(), cursor: *Cursor) void {
@@ -3156,8 +3180,9 @@ pub const Editor = struct {
         if (self.info_box_layer) |layer| {
             layer.deinit(self.allocator);
             self.info_box_layer = null;
+            const line_diagnostics = if (self.info_box_state) |state| state.line_diagnostics else false;
             self.info_box_state = null;
-            self.clear_matches();
+            if (!line_diagnostics) self.clear_matches();
         }
     }
 
@@ -3280,6 +3305,51 @@ pub const Editor = struct {
             .panel => self.set_hover_panel_content(.plaintext, "") catch return false,
         }
         return true;
+    }
+
+    fn show_line_diagnostics(self: *Self) !void {
+        if (tui.get_active_editor() != self or tui.input_mode_outer() != null or tui.mini_mode() != null) return;
+        const mode = tui.input_mode() orelse return;
+        // Do not open an automatic diagnostic popup during typing or selection.
+        if (!std.mem.eql(u8, mode.name, "HX2") and !std.mem.eql(u8, mode.name, "NOR")) return;
+        if (self.get_primary().selection != null) return;
+        const row = self.get_primary().cursor.row;
+        if (self.info_box_state) |state| if (!state.line_diagnostics) return;
+        var first = true;
+        for (self.diagnostics.items) |*diag| {
+            var sel = diag.sel;
+            sel.normalize();
+            const end_row = if (sel.end.col == 0 and sel.end.row > sel.begin.row) sel.end.row - 1 else sel.end.row;
+            if (row < sel.begin.row or row > end_row) continue;
+            const info = try self.get_info_box();
+            if (first) {
+                info.clear();
+                info.scroller.jump_left_to(0);
+                first = false;
+            } else try info.append_content(.markdown, "---");
+            try self.append_diagnostic_info(info, diag);
+        }
+        if (self.spelling_issue_at_row(row)) |issue| {
+            const word = try self.get_selection(issue, self.allocator);
+            defer self.allocator.free(word);
+            const info = try self.get_info_box();
+            if (first) {
+                info.clear();
+                info.scroller.jump_left_to(0);
+                first = false;
+            } else try info.append_content(.markdown, "---");
+            const msg = try std.fmt.allocPrint(self.allocator, "Spelling: {s}  (Space z: suggestions)", .{word});
+            defer self.allocator.free(msg);
+            try info.append_content(.plaintext, msg);
+        }
+        if (first) {
+            if (self.info_box_state) |state| if (state.line_diagnostics) self.clear_info_box();
+            return;
+        }
+        const root = try self.buf_root();
+        const range: Match = .{ .begin = .{ .row = row }, .end = .{ .row = row, .col = root.line_width(row, self.metrics) catch 0 } };
+        self.info_box_state = .{ .range = range, .visible = self.place_info_box(range), .line_diagnostics = true };
+        self.need_render();
     }
 
     fn first_diagnostic_at(self: *const Self, pos: Cursor) ?Selection {
@@ -5191,8 +5261,21 @@ pub const Editor = struct {
         const count = science_count(ctx);
         for (self.cursels.items) |*item| if (item.*) |*cursel| {
             const row = @min(cursel.cursor.row, root.lines() - 1);
-            const first = if (backward) row -| (count - 1) else row;
-            const last = if (backward) row else @min(row +| (count - 1), root.lines() - 1);
+            var first = if (backward) row -| (count - 1) else row;
+            var last = if (backward) row else @min(row +| (count - 1), root.lines() - 1);
+            // Repeated x/X extends an existing complete-line selection, rather
+            // than silently replacing it with the next line. Ranges stay half-open.
+            if (cursel.selection) |previous| {
+                var sel = previous;
+                sel.normalize();
+                const next_line = sel.end.row > sel.begin.row and sel.end.col == 0;
+                const eof = sel.end.row == root.lines() - 1 and sel.end.col == (root.line_width(sel.end.row, self.metrics) catch 0);
+                if (!sel.empty() and sel.begin.col == 0 and (next_line or eof)) {
+                    const selected_last = if (next_line) sel.end.row - 1 else sel.end.row;
+                    first = if (backward) sel.begin.row -| count else sel.begin.row;
+                    last = if (backward) selected_last else @min(selected_last +| count, root.lines() - 1);
+                }
+            }
             const start: Cursor = .{ .row = first };
             var finish: Cursor = .{ .row = last };
             finish.move_end(root, self.metrics);
@@ -5232,12 +5315,20 @@ pub const Editor = struct {
                 cursor.* = previous;
             }
         } else {
-            while (science_class(root, cursor.*, metrics, long) == .space)
+            // The final word may include trailing horizontal whitespace, never
+            // the newline or indentation on the following line. A new motion
+            // at EOL can still advance to the next nonempty line.
+            while (cursor.col >= (root.line_width(cursor.row, metrics) catch return))
                 cursor.move_right(root, metrics) catch return;
+            const row = cursor.row;
+            const width = root.line_width(row, metrics) catch return;
+            while (cursor.col < width and science_class(root, cursor.*, metrics, long) == .space)
+                cursor.move_right(root, metrics) catch return;
+            if (cursor.col >= width) return;
             const class = science_class(root, cursor.*, metrics, long);
-            while (science_class(root, cursor.*, metrics, long) == class)
+            while (cursor.col < width and science_class(root, cursor.*, metrics, long) == class)
                 cursor.move_right(root, metrics) catch return;
-            while (science_class(root, cursor.*, metrics, long) == .space)
+            while (cursor.col < width and science_class(root, cursor.*, metrics, long) == .space)
                 cursor.move_right(root, metrics) catch return;
         }
     }
@@ -5269,6 +5360,22 @@ pub const Editor = struct {
         self.collapse_cursors();
         self.clamp(ctx.now);
     }
+
+    // Insert at the start of the selected range, without replacing it.
+    // Keep every cursor; cancel_all_selections would discard secondary cursors.
+    pub fn helix2_insert_before(self: *Self, ctx: Context) Result {
+        for (self.cursels.items) |*item| if (item.*) |*cursel| {
+            if (cursel.selection) |previous| {
+                var sel = previous;
+                sel.normalize();
+                cursel.cursor = sel.begin;
+                cursel.selection = null;
+            }
+        };
+        self.collapse_cursors();
+        self.clamp(ctx.now);
+    }
+    pub const helix2_insert_before_meta: Meta = .{ .description = "Helix2: insert before selection without replacing it" };
 
     pub fn science_words_forward(self: *Self, ctx: Context) Result {
         try self.science_words(ctx, false, false, false);
@@ -5310,7 +5417,7 @@ pub const Editor = struct {
     }
     pub const science_extend_long_words_backward_meta: Meta = .{ .description = "Science: extend long words backward", .arguments = &.{.integer} };
 
-    fn science_line_boundary(self: *Self, ctx: Context, boundary: enum { begin, end, first_nonblank }, extend: bool) Result {
+    fn science_line_boundary(self: *Self, ctx: Context, boundary: enum { begin, end, first_nonblank }, mode: enum { move, replace, extend }) Result {
         const root = try self.buf_root();
         for (self.cursels.items) |*item| if (item.*) |*cursel| {
             var end = cursel.cursor;
@@ -5322,9 +5429,13 @@ pub const Editor = struct {
                     end.move_to(root, end.row, col, self.metrics) catch {};
                 },
             }
-            if (extend) science_extend_range(cursel, end) else {
-                cursel.cursor = end;
-                cursel.selection = null;
+            switch (mode) {
+                .extend => science_extend_range(cursel, end),
+                .replace => science_set_selection(cursel, cursel.cursor, end),
+                .move => {
+                    cursel.cursor = end;
+                    cursel.selection = null;
+                },
             }
         };
         self.collapse_cursors();
@@ -5332,22 +5443,37 @@ pub const Editor = struct {
     }
 
     pub fn science_first_nonblank(self: *Self, ctx: Context) Result {
-        try self.science_line_boundary(ctx, .first_nonblank, false);
+        try self.science_line_boundary(ctx, .first_nonblank, .move);
     }
     pub const science_first_nonblank_meta: Meta = .{ .description = "Science: first nonblank character", .arguments = &.{.integer} };
 
+    pub fn science_line_start(self: *Self, ctx: Context) Result {
+        try self.science_line_boundary(ctx, .begin, .replace);
+    }
+    pub const science_line_start_meta: Meta = .{ .description = "Helix2: select from cursor to line start" };
+
+    pub fn science_line_end(self: *Self, ctx: Context) Result {
+        try self.science_line_boundary(ctx, .end, .replace);
+    }
+    pub const science_line_end_meta: Meta = .{ .description = "Helix2: select from cursor to line end" };
+
+    pub fn science_line_first_nonblank(self: *Self, ctx: Context) Result {
+        try self.science_line_boundary(ctx, .first_nonblank, .replace);
+    }
+    pub const science_line_first_nonblank_meta: Meta = .{ .description = "Helix2: select from cursor to first nonblank" };
+
     pub fn science_select_begin(self: *Self, ctx: Context) Result {
-        try self.science_line_boundary(ctx, .begin, true);
+        try self.science_line_boundary(ctx, .begin, .extend);
     }
     pub const science_select_begin_meta: Meta = .{ .description = "Science: select to begin", .arguments = &.{.integer} };
 
     pub fn science_select_end(self: *Self, ctx: Context) Result {
-        try self.science_line_boundary(ctx, .end, true);
+        try self.science_line_boundary(ctx, .end, .extend);
     }
     pub const science_select_end_meta: Meta = .{ .description = "Science: select to end", .arguments = &.{.integer} };
 
     pub fn science_select_first_nonblank(self: *Self, ctx: Context) Result {
-        try self.science_line_boundary(ctx, .first_nonblank, true);
+        try self.science_line_boundary(ctx, .first_nonblank, .extend);
     }
     pub const science_select_first_nonblank_meta: Meta = .{ .description = "Science: select to first nonblank", .arguments = &.{.integer} };
 
@@ -7691,11 +7817,22 @@ pub const Editor = struct {
         };
     }
 
+    fn python_suite_extra_indent(self: *Self, root: Buffer.Root, cursor: Cursor) usize {
+        const ft = self.file_type orelse return 0;
+        if (!std.mem.eql(u8, ft.name, "python") or cursor.col == 0 or cursor.col > 4096) return 0;
+        var end = cursor;
+        end.move_end(root, self.metrics);
+        if (!end.eql(cursor)) return 0;
+        const text = copy_selection(root, .{ .begin = .{ .row = cursor.row, .col = 0 }, .end = cursor }, self.allocator, self.metrics) catch return 0;
+        defer self.allocator.free(text);
+        return if (@import("python_indent.zig").opensSuite(text)) self.indent_size else 0;
+    }
+
     const WSCollapseMode = enum { leave_ws, collapse_ws };
 
     fn cursel_smart_insert_line(self: *Self, root: Buffer.Root, cursel: *CurSel, b_allocator: std.mem.Allocator, mode: WSCollapseMode) !Buffer.Root {
         const row = cursel.cursor.row;
-        const leading_ws = find_first_non_ws(root, row, self.metrics);
+        const leading_ws = find_first_non_ws(root, row, self.metrics) + self.python_suite_extra_indent(root, cursel.cursor);
         var sfa_buf: [512]u8 = undefined;
         var sfa: std.heap.BufferFirstAllocator = .init(&sfa_buf, self.allocator);
         const sfa_allocator = sfa.allocator();
@@ -7810,7 +7947,7 @@ pub const Editor = struct {
         const b = try self.buf_for_update();
         var root = b.root;
         for (self.cursels.items) |*cursel_| if (cursel_.*) |*cursel| {
-            const leading_ws = @min(find_first_non_ws(root, cursel.cursor.row, self.metrics), cursel.cursor.col);
+            const leading_ws = find_first_non_ws(root, cursel.cursor.row, self.metrics);
             const row = cursel.cursor.row;
             try move_cursor_end(root, &cursel.cursor, self.metrics);
             var sfa_buf: [512]u8 = undefined;
@@ -7819,7 +7956,7 @@ pub const Editor = struct {
             var stream: std.Io.Writer.Allocating = .init(sfa_allocator);
             defer stream.deinit();
             try stream.writer.writeAll("\n");
-            try self.generate_leading_ws(&stream.writer, leading_ws);
+            try self.generate_leading_ws(&stream.writer, leading_ws + self.python_suite_extra_indent(root, cursel.cursor));
             if (stream.written().len > 0)
                 root = try self.insert(root, cursel, stream.written(), b.allocator);
             root = self.collapse_trailing_ws_line(root, row, b.allocator);
@@ -7947,11 +8084,11 @@ pub const Editor = struct {
     const SpellLine = struct { text: []u8, mask: []u8 };
 
     fn spellKey(self: *const Self) ?SpellKey {
-        if (self.isCsv() or !tui.config().spellcheck_enable or tui.config().spellcheck_languages.len == 0) return null;
+        if (!tui.config().spellcheck_enable or tui.config().spellcheck_languages.len == 0) return null;
         const buffer = self.buffer orelse return null;
         if (buffer.is_ephemeral()) return null;
         const name = if (self.file_type) |ft| ft.name else "text";
-        const plain = std.mem.eql(u8, name, "text");
+        const plain = self.isCsv() or self.isCsvPath() or std.mem.eql(u8, name, "text") or self.syntax == null;
         if (!plain and (self.syntax == null or self.syntax_last_rendered_root != buffer.root)) return null;
         const count = @min(@min(self.view.rows, spell_worker.max_rows), buffer.root.lines() -| self.view.row);
         if (count == 0) return null;
@@ -7976,7 +8113,7 @@ pub const Editor = struct {
         defer arena.deinit();
         const a = arena.allocator();
         const name = if (self.file_type) |ft| ft.name else "text";
-        const plain = std.mem.eql(u8, name, "text");
+        const plain = self.isCsv() or self.isCsvPath() or std.mem.eql(u8, name, "text") or self.syntax == null;
         const markdown = std.mem.eql(u8, name, "markdown") or std.mem.eql(u8, name, "markdown-inline");
         const lines = try a.alloc(SpellLine, key.count);
         var raw: [spell_worker.max_line_bytes]u8 = undefined;
@@ -7997,12 +8134,15 @@ pub const Editor = struct {
                 first: usize,
                 lines: []SpellLine,
                 markdown: bool,
+                python: bool,
                 fn cb(ctx: *@This(), range: syntax.Range, scope: []const u8, _: u32, _: usize, _: i32, _: u32, node: *const syntax.Node) error{Stop}!void {
                     const node_type = node.getType();
                     // Flow uses the upstream Markdown grammar's older text.* scopes.
                     const deny = std.mem.eql(u8, scope, "nospell") or
+                        (ctx.python and (std.mem.eql(u8, node_type, "interpolation") or std.mem.startsWith(u8, scope, "string.escape"))) or
                         (ctx.markdown and (std.mem.startsWith(u8, scope, "markup.raw") or std.mem.eql(u8, scope, "markup.link.url") or std.mem.eql(u8, scope, "text.uri") or std.mem.eql(u8, scope, "label") or std.mem.eql(u8, node_type, "fenced_code_block") or std.mem.eql(u8, node_type, "indented_code_block") or std.mem.eql(u8, node_type, "code_span") or std.mem.eql(u8, node_type, "code_fence_content") or std.mem.eql(u8, node_type, "link_destination") or std.mem.eql(u8, node_type, "uri_autolink")));
-                    const allow = std.mem.eql(u8, scope, "spell") or std.mem.startsWith(u8, scope, "comment") or std.mem.startsWith(u8, scope, "string.documentation");
+                    const allow = std.mem.eql(u8, scope, "spell") or std.mem.startsWith(u8, scope, "comment") or std.mem.startsWith(u8, scope, "string.documentation") or
+                        (!ctx.markdown and std.mem.startsWith(u8, scope, "string") and !std.mem.startsWith(u8, scope, "string.escape"));
                     if (!deny and !allow) return;
                     const start = @max(ctx.first, range.start_point.row);
                     const end = @min(ctx.first + ctx.lines.len, @as(usize, range.end_point.row) + 1);
@@ -8016,7 +8156,7 @@ pub const Editor = struct {
                     }
                 }
             };
-            var ctx: Ctx = .{ .first = key.first, .lines = lines, .markdown = markdown };
+            var ctx: Ctx = .{ .first = key.first, .lines = lines, .markdown = markdown, .python = std.mem.eql(u8, name, "python") };
             const range: syntax.Range = .{
                 .start_point = .{ .row = @intCast(key.first), .column = 0 },
                 .end_point = .{ .row = @intCast(key.first + key.count), .column = 0 },
@@ -8041,11 +8181,17 @@ pub const Editor = struct {
         self.spell_job = .{ .id = try worker.request("check", langs, text.written()), .key = key };
     }
 
+    fn spelling_issue_at_row(self: *const Self, row: usize) ?Selection {
+        const current = self.spellKey() orelse return null;
+        const key = self.spell_key orelse return null;
+        if (!std.meta.eql(current, key) or row < key.first or row >= key.first + key.count) return null;
+        const issue = self.spell_issues[row - key.first];
+        if (issue.len == 0) return null;
+        return Selection.from_pos(.{ .begin = .{ .row = row, .col = issue.start }, .end = .{ .row = row, .col = issue.start + issue.len } }, current.root, self.metrics);
+    }
+
     pub fn spelling_error_at_row(self: *const Self, row: usize) bool {
-        const current = self.spellKey() orelse return false;
-        const key = self.spell_key orelse return false;
-        if (!std.meta.eql(current, key) or row < key.first or row >= key.first + key.count) return false;
-        return self.spell_flags[row - key.first] == '1';
+        return self.spelling_issue_at_row(row) != null;
     }
 
     pub fn spell_suggestions(self: *Self, _: Context) Result {
@@ -8060,14 +8206,37 @@ pub const Editor = struct {
 
     fn spellAction(self: *Self, operation: []const u8) Result {
         if (self.spell_action != null or !tui.config().spellcheck_enable) return;
-        const word = try self.get_word_at_cursor(self.allocator);
-        if (word.len == 0) return;
+        const root = try self.buf_root();
+        const cursor = self.get_primary().cursor;
+        const sel = self.spelling_issue_at_row(cursor.row) orelse blk: {
+            if (!is_word_char_at_cursor(root, &cursor, self.metrics)) return;
+            var word_sel: Selection = .{ .begin = cursor, .end = cursor };
+            try move_cursor_word_begin(root, &word_sel.begin, self.metrics);
+            try move_cursor_word_end(root, &word_sel.end, self.metrics);
+            break :blk word_sel;
+        };
+        const word = try self.get_selection(sel, self.allocator);
         defer self.allocator.free(word);
+        if (word.len == 0) return;
         const langs = try self.spellLanguages();
         defer self.allocator.free(langs);
         const worker = try tui.spell_worker();
-        self.spell_action = try worker.request(operation, langs, word);
+        self.spell_action = .{ .id = try worker.request(operation, langs, word), .root = root, .sel = sel };
     }
+
+    pub fn spell_replace_word(self: *Self, ctx: Context) Result {
+        const root = try self.buf_root();
+        if (self.spell_replace_root != root) return;
+        self.spell_replace_root = null;
+        var replacement: []const u8 = undefined;
+        if (!try ctx.args.match(.{tp.extract(&replacement)})) return;
+        self.cancel_all_selections();
+        const primary = self.get_primary();
+        primary.selection = self.spell_replace_sel;
+        primary.cursor = self.spell_replace_sel.end;
+        try self.insert_cursels(replacement, ctx.now);
+    }
+    pub const spell_replace_word_meta: Meta = .{ .arguments = &.{.string}, .description = "Apply spelling correction" };
 
     pub fn spell_job_filter(self: *Self, _: tp.pid_ref, m: tp.message) MessageFilter.Error!bool {
         var id: usize = 0;
@@ -8076,26 +8245,42 @@ pub const Editor = struct {
         if (!try cbor.match(m.buf, .{ "SCIENCE_SPELL", cbor.extract(&id), cbor.extract(&operation), cbor.extract(&text) })) return false;
         if (self.spell_job) |job| if (job.id == id) {
             self.spell_job = null;
-            if (text.len == job.key.count and text.len <= self.spell_flags.len) {
+            var issues: [spell_worker.max_rows]spell_worker.Issue = @splat(.{});
+            var rows = std.mem.tokenizeScalar(u8, text, '\n');
+            var count: usize = 0;
+            while (rows.next()) |line| {
+                if (count >= issues.len) break;
+                const colon = std.mem.indexOfScalar(u8, line, ':') orelse break;
+                const pos = std.fmt.parseInt(usize, line[0..colon], 10) catch break;
+                const len = std.fmt.parseInt(usize, line[colon + 1 ..], 10) catch break;
+                if (pos > spell_worker.max_line_bytes or len > spell_worker.max_line_bytes - pos) break;
+                issues[count] = .{ .start = pos, .len = len };
+                count += 1;
+            }
+            if (count == job.key.count) {
                 self.spell_key = job.key;
-                @memcpy(self.spell_flags[0..text.len], text);
+                self.spell_issues = issues;
             }
             self.need_render();
             return true;
         };
-        if (self.spell_action == id) {
+        if (self.spell_action) |action| if (action.id == id) {
             self.spell_action = null;
             if (std.mem.eql(u8, operation, "add")) {
                 spell_generation +%= 1;
                 self.logger.print("{s}", .{text});
-            } else if (tui.mainview()) |mv| {
-                const info = mv.show_info_panel() catch return true;
-                info.clear();
-                info.append_content(.plaintext, text) catch {};
+            } else if (tui.get_active_editor() == self and (self.buf_root() catch return true) == action.root and tui.input_mode_outer() == null and tui.mini_mode() == null) {
+                if (std.mem.eql(u8, text, "No suggestions")) {
+                    self.logger.print("{s}", .{text});
+                } else {
+                    self.spell_replace_root = action.root;
+                    self.spell_replace_sel = action.sel;
+                    tui.open_overlay_with_args(@import("mode/overlay/spell_palette.zig").Type, Context.fmt(.{text})) catch {};
+                }
             }
             self.need_render();
             return true;
-        }
+        };
         return false;
     }
 
@@ -9252,6 +9437,19 @@ pub const Editor = struct {
         eligible: bool = false,
     };
 
+    fn member_completion_context(self: *Self) bool {
+        const root = self.buf_root() catch return false;
+        var pos = self.get_primary().cursor;
+        var n: usize = 0;
+        while (pos.col > 0 and n < science_completion.max_word_bytes) : (n += 1) {
+            pos.move_left(root, self.metrics) catch return false;
+            const egc, _, _ = pos.egc_at(root, self.metrics) catch return false;
+            if (std.mem.eql(u8, egc, ".")) return true;
+            if (!science_completion.is_word(egc)) return false;
+        }
+        return false;
+    }
+
     fn local_completion(self: *Self, min_chars: usize) !LocalCompletion {
         const buffer = self.buffer orelse return .{};
         const root = buffer.root;
@@ -9272,7 +9470,7 @@ pub const Editor = struct {
         if (n < @max(1, min_chars) or n == science_completion.max_word_bytes) return .{};
         const prefix = try self.get_selection(.{ .begin = begin, .end = cursor }, self.allocator);
         defer self.allocator.free(prefix);
-        if (prefix.len > science_completion.max_word_bytes) return .{};
+        if (!science_completion.valid_prefix(prefix)) return .{};
         var suffix_count: usize = 0;
         while (suffix_count < science_completion.max_word_bytes) : (suffix_count += 1) {
             const egc, _, _ = end.egc_at(root, self.metrics) catch break;
@@ -9360,6 +9558,10 @@ pub const Editor = struct {
     pub fn science_auto_completion(self: *Self, ctx: Context) Result {
         if (tui.config().completion_trigger == .manual) return;
         if (tui.mini_mode() != null or (tui.input_mode_outer() != null and command.get_id("update_completion") == null)) return;
+        if (self.member_completion_context()) {
+            if (self.file_type) |ft| if (ft.lsp_completion == .automatic) try self.request_lsp_completion(ctx);
+            return;
+        }
         const eligible = try self.show_local_completion(ctx, tui.config().completion_min_chars);
         if (self.file_type) |ft| if (ft.lsp_completion == .automatic and (eligible or tui.config().completion_trigger == .every_keystroke))
             try self.request_lsp_completion(ctx);
@@ -9368,7 +9570,7 @@ pub const Editor = struct {
 
     pub fn completion(self: *Self, ctx: Context) Result {
         if (tui.mini_mode() != null or (tui.input_mode_outer() != null and command.get_id("update_completion") == null)) return;
-        _ = try self.show_local_completion(ctx, 1);
+        if (!self.member_completion_context()) _ = try self.show_local_completion(ctx, 1);
         try self.request_lsp_completion(ctx);
     }
     pub const completion_meta: Meta = .{ .description = "Language: Show completions at cursor" };
@@ -10041,11 +10243,17 @@ pub const Editor = struct {
         const refresh = self.completions_refresh_pending;
         self.completions_refresh_pending = false;
         if (!active or !current or (self.completion_request_local_visible and !updating)) {
-            if (refresh and updating) try self.request_lsp_completion(ctx);
+            if (refresh and active and (updating or (!current and self.member_completion_context() and tui.input_mode_outer() == null))) try self.request_lsp_completion(ctx);
             return false;
         }
         if (tui.mini_mode() != null or (tui.input_mode_outer() != null and !updating)) return false;
         const dropdown = @import("mode/overlay/completion_dropdown.zig");
+        if (self.member_completion_context()) {
+            // Member results describe the object, not unrelated buffer words.
+            self.completions.deinit(self.allocator);
+            const cursor = self.get_primary().cursor;
+            self.completions = .{ .row = cursor.row, .col = cursor.col };
+        }
         var iter: []const u8 = request.data.items;
         while (iter.len > 0) {
             var item: []const u8 = undefined;
@@ -10870,6 +11078,7 @@ pub const EditorWidget = struct {
                     try self.editor.hover(.{ .io = io, .now = now });
                 },
                 .code_actions => self.editor.request_code_action_indicator() catch {},
+                .line_diagnostics => self.editor.show_line_diagnostics() catch {},
                 .highlight_references => {
                     const primary = self.editor.get_primary();
                     switch (self.editor.match_type) {

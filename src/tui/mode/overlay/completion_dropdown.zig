@@ -61,7 +61,30 @@ pub fn entry_is_local(entry: *const Entry) bool {
 }
 
 pub fn entry_matches(entry: *const Entry, query: []const u8) bool {
-    return !entry_is_local(entry) or (query.len > 0 and entry.label.len > query.len and std.mem.startsWith(u8, entry.label, query));
+    return Buffer.unicode.starts_with_folded(entry.label, query);
+}
+
+pub const prefix_only = true;
+
+pub const max_menu_width: usize = 48;
+
+pub const max_menu_rows: usize = 8;
+
+fn kind_label(values: Values) []const u8 {
+    if (value_source(values) != .lsp) return "word";
+    return switch (values.kind) {
+        .Function => "function",
+        .Method => "method",
+        .Class => "class",
+        .Constructor => "constructor",
+        .Variable => "variable",
+        .Module => "module",
+        .Property => "property",
+        .Field => "field",
+        .Keyword => "keyword",
+        .Constant => "constant",
+        else => "",
+    };
 }
 
 var max_description: usize = 0;
@@ -97,11 +120,8 @@ pub fn load_entries(self: *Type) !usize {
             .sort_text = values.sort_text,
         };
 
-        var lines = std.mem.splitScalar(u8, values.label_description, '\n');
-        const label_description_len: usize = if (lines.next()) |desc| desc.len else values.label_description.len;
-
         max_label_len = @max(max_label_len, item.label.len);
-        max_description = @max(max_description, @min(label_description_len, description_limit) + @min(values.label_detail.len, detail_limit) + 2);
+        max_description = @max(max_description, kind_label(values).len + 2);
     }
 
     const less_fn = struct {
@@ -186,14 +206,8 @@ fn maybe_update_query(self: *Type, cursor: Buffer.Cursor) error{OutOfMemory}!voi
 
     // A separator terminates a word. A fresh letter will refresh the menu via
     // science_auto_completion, so do not queue a stale cancel for zero matches.
-    if (!science_completion.valid_prefix(query)) {
-        for (self.entries.items) |*entry| {
-            if (entry_is_local(entry)) {
-                tp.self_pid().send(.{ "cmd", "palette_menu_cancel" }) catch |e| self.logger.err(module_name, e);
-                break;
-            }
-        }
-    }
+    if (self.total_items == 0 or (query.len != 0 and !science_completion.valid_prefix(query)))
+        tp.self_pid().send(.{ "cmd", "completion_cancel_if_empty" }) catch |e| self.logger.err(module_name, e);
 }
 
 fn update_query_text(self: *Type, cursor: ed.Cursor) error{OutOfMemory}!void {
@@ -236,9 +250,8 @@ pub fn on_render_list_box(self: *Type, button: *Type.ButtonType, theme: *const W
 
     const lead_cols: usize = if (tui.config().show_fileicons) 5 else 2;
     const hint_cols = @as(usize, button.plane.dim_x()) -| (lead_cols + values.label.len);
-    const detail = clip_hint(values.label_detail, detail_limit, hint_cols);
-    var description_lines = std.mem.splitScalar(u8, values.label_description, '\n');
-    const desc = clip_hint(description_lines.first(), description_limit, hint_cols -| detail.cols() -| 2);
+    const detail = clip_hint("", 0, hint_cols);
+    const desc = clip_hint(kind_label(values), description_limit, hint_cols -| 2);
 
     const more = tui.render_symbol(
         &button.plane,
@@ -439,7 +452,10 @@ fn select(list_box: **Type.ListBoxType, button: *Type.ButtonType, _: Type.Pos) v
 }
 
 pub fn updated(self: *Type, button_: ?*Type.ButtonType) !void {
-    const button = button_ orelse return cancel(self, .empty());
+    const button = button_ orelse {
+        tp.self_pid().send(.{ "cmd", "completion_cancel_if_empty" }) catch {};
+        return cancel(self, .empty());
+    };
     const mv = tui.mainview() orelse return;
     const values = get_values(button.opts.label);
     self.value.editor.resolve_completion(values.item, values.additionalTextEdits);
@@ -501,12 +517,18 @@ fn show_info_box(self: *Type, button: *Type.ButtonType, values: Values) !void {
 
     var content: std.Io.Writer.Allocating = .init(self.allocator);
     defer content.deinit();
-    try write_info_markdown(&content.writer, values);
-    try info.set_content(.markdown, content.written());
-    if (has_plaintext_documentation(values)) {
-        try info.append_content(.plaintext, " "); // blank line
-        try info.append_content(.plaintext, values.documentation);
+    // The automatic box is for a signature/type only. Full docs remain on demand.
+    const detail = if (values.detail.len > 0) values.detail else values.label_detail;
+    const line_end = std.mem.indexOfScalar(u8, detail, '\n') orelse detail.len;
+    var end = @min(line_end, 160);
+    while (end > 0 and end < detail.len and (detail[end] & 0xc0) == 0x80) : (end -= 1) {}
+    if (end > 0) {
+        try content.writer.writeAll(detail[0..end]);
+        if (end < line_end) try content.writer.writeAll("…");
+    } else {
+        try content.writer.writeAll(values.label);
     }
+    try info.set_content(.plaintext, content.written());
 
     const screen_h = tui.screen().h;
     const list = self.list_box_layer.box;
@@ -557,6 +579,23 @@ const cmds = struct {
     }
     pub const update_completion_meta: Meta = .{};
 
+    pub fn completion_cancel_if_empty(self: *Type, ctx: Ctx) Result {
+        const query = self.value.last_query orelse "";
+        if (self.total_items != 0 and (query.len == 0 or science_completion.valid_prefix(query))) return;
+        try completion_overlay_cancel(self, ctx);
+    }
+    pub const completion_cancel_if_empty_meta: Meta = .{};
+
+    pub fn completion_accept_or_newline(self: *Type, ctx: Ctx) Result {
+        const query = self.value.last_query orelse "";
+        if (self.total_items == 0 or (query.len != 0 and !science_completion.valid_prefix(query))) {
+            try completion_overlay_cancel(self, ctx);
+            return command.executeName("smart_insert_line", ctx);
+        }
+        try command.executeName("palette_menu_activate", ctx);
+    }
+    pub const completion_accept_or_newline_meta: Meta = .{ .description = "Accept completion or insert newline" };
+
     pub fn completion_overlay_cancel(self: *Type, ctx: Ctx) Result {
         try cancel(self, ctx);
         try command.executeName("exit_overlay_mode", ctx);
@@ -568,7 +607,16 @@ const cmds = struct {
         const info = info_view.from_layer(layer) orelse return;
         const button = self.selected_button() orelse return;
         const mv = tui.mainview() orelse return;
-        try mv.open_info_copy(info, get_values(button.opts.label).label);
+        const values = get_values(button.opts.label);
+        var content: std.Io.Writer.Allocating = .init(self.allocator);
+        defer content.deinit();
+        try write_info_markdown(&content.writer, values);
+        try info.set_content(.markdown, content.written());
+        if (has_plaintext_documentation(values)) {
+            try info.append_content(.plaintext, " ");
+            try info.append_content(.plaintext, values.documentation);
+        }
+        try mv.open_info_copy(info, values.label);
     }
     pub const completion_info_to_panel_meta: Meta = .{ .description = "Open the completion info box in a panel" };
 

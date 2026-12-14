@@ -97,7 +97,7 @@ pub fn Create(options: type) type {
                 .query = .empty,
                 .view_rows = @min(
                     get_view_rows(tui.screen()),
-                    tui.config().dropdown_limit + self.list_box.header_count,
+                    @min(tui.config().dropdown_limit, if (@hasDecl(options, "max_menu_rows")) options.max_menu_rows else tui.config().dropdown_limit) + self.list_box.header_count,
                 ),
                 .entries = .empty,
                 .mode = try keybind.mode(switch (tui.config().dropdown_keybinds) {
@@ -197,13 +197,14 @@ pub fn Create(options: type) type {
         }
 
         fn prepare_width(self: *Self, screen: Widget.Box) usize {
-            return @min(screen.w -| 2, @max(@min(self.longest + 3, max_list_box_width) + 2 + self.longest_hint, options.label.len + 2));
+            const width_limit = if (@hasDecl(options, "max_menu_width")) options.max_menu_width else screen.w;
+            return @min(width_limit, @min(screen.w -| 2, @max(@min(self.longest + 3, max_list_box_width) + 2 + self.longest_hint, options.label.len + 2)));
         }
 
         fn prepare_resize_at_y_x(self: *Self, screen: Widget.Box, w: usize, y: usize, x: usize) Widget.Box {
             self.view_rows = @min(
                 get_view_rows(screen) -| y,
-                tui.config().dropdown_limit + self.list_box.header_count,
+                @min(tui.config().dropdown_limit, if (@hasDecl(options, "max_menu_rows")) options.max_menu_rows else tui.config().dropdown_limit) + self.list_box.header_count,
             );
             const h = @min(self.items + self.list_box.header_count, self.view_rows + self.list_box.header_count);
             return .{ .y = y, .x = x, .w = w, .h = h };
@@ -320,6 +321,13 @@ pub fn Create(options: type) type {
         }
 
         fn query_entries(self: *Self, query: []const u8) error{ OutOfMemory, WriteFailed }!usize {
+            if (@hasDecl(options, "prefix_only") and options.prefix_only) {
+                try self.matches.ensureTotalCapacity(self.allocator, self.entries.items.len);
+                for (self.entries.items) |*entry| {
+                    if (options.entry_matches(entry, query)) self.matches.appendAssumeCapacity(.{ .entry = entry, .positions = null });
+                }
+                return self.matches.items.len;
+            }
             var searcher = try fuzzig.Ascii.init(
                 self.allocator,
                 self.longest, // haystack max size

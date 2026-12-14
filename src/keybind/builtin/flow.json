@@ -566,6 +566,7 @@
         "press": [
             ["ctrl+space", "toggle_completion_info"],
             ["ctrl+k ctrl+o", "completion_info_to_panel"],
+            ["f1", "completion_info_to_panel"],
             ["alt+f9", "dropdown_next_widget_style"],
             ["shift+alt+f9", "info_box_next_widget_style"],
             ["ctrl+p", "palette_menu_up"],
@@ -582,6 +583,7 @@
         "press": [
             ["ctrl+space", "toggle_completion_info"],
             ["ctrl+k ctrl+o", "completion_info_to_panel"],
+            ["f1", "completion_info_to_panel"],
             ["alt+shift+page_down", "completion_info_scroll_down"],
             ["alt+shift+page_up", "completion_info_scroll_up"],
             ["alt+f9", "dropdown_next_widget_style"],
@@ -591,7 +593,7 @@
             ["escape", "palette_menu_cancel"],
             ["up", "palette_menu_up"],
             ["down", "palette_menu_down"],
-            ["enter", "palette_menu_activate"],
+            ["enter", "completion_accept_or_newline"],
             ["tab", "palette_menu_complete"],
             ["shift+tab", "palette_menu_up"]
         ]

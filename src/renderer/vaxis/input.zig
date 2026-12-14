@@ -113,17 +113,19 @@ pub const KeyEvent = struct {
             key.left_shift, key.right_shift => 0,
             key.left_super, key.right_super => 0,
             key.iso_level_3_shift, key.iso_level_5_shift => 0,
-            else => modifiers,
+            else => modifiers & ~mod.num_lock,
         };
 
-        const keypress, const mods = if (keypress_shifted == keypress_)
-            map_key_to_unshifed_legacy(keypress_shifted, mods_)
+        const shifted = keypad_digit(keypress_shifted);
+        const unshifted = keypad_digit(keypress_);
+        const keypress, const mods = if (shifted == unshifted)
+            map_key_to_unshifed_legacy(shifted, mods_)
         else
-            .{ keypress_, mods_ };
+            .{ unshifted, mods_ };
 
         return .{
             .event = event_,
-            .key = keypress_shifted,
+            .key = shifted,
             .key_unshifted = keypress,
             .modifiers = mods,
             .text = text,
@@ -430,6 +432,10 @@ fn map_key_to_unshifed_legacy(keypress_shifted: Key, mods: Mods) struct { Key, M
         '?' => .{ '/', mods | mod.shift },
         else => .{ keypress_shifted, mods },
     };
+}
+
+fn keypad_digit(cp: Key) Key {
+    return if (cp >= key.kp_0 and cp <= key.kp_9) '0' + (cp - key.kp_0) else cp;
 }
 
 pub fn map_non_input_kp_key_to_regular_key(key_: Key) ?Key {

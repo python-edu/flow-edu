@@ -648,12 +648,75 @@ fn textobject_for(scope: TextobjectScope, action: []const u8) ?CurselOperatorCon
 fn select_textobject(ctx: command.Context, scope: TextobjectScope) command.Result {
     var action: []const u8 = "";
     if (!try ctx.args.match(.{tp.extract(&action)})) return error.Stop;
-    const op = textobject_for(scope, action) orelse return;
     const mv = tui.mainview() orelse return;
     const ed = mv.get_active_editor() orelse return;
     const root = ed.buf_root() catch return;
-    try ed.with_cursels_const(root, op, ed.metrics);
+    if (textobject_for(scope, action)) |op| {
+        try ed.with_cursels_const(root, op, ed.metrics);
+    } else {
+        // Flow's original text-object dispatcher handles words only.
+        try ed.with_cursels_const_once_arg(root, switch (scope) {
+            .inside => &select_inside_pair,
+            .around => &select_around_pair,
+        }, ctx);
+    }
     ed.clamp(ctx.now);
+    ed.need_render();
+}
+
+const PairReader = struct {
+    root: Buffer.Root,
+    metrics: Buffer.Metrics,
+    pub const Pos = Cursor;
+    pub fn token(self: @This(), pos: Pos) []const u8 {
+        const egc, _, _ = self.root.egc_at(pos.row, pos.col, self.metrics) catch return "";
+        return egc;
+    }
+    pub fn left(self: @This(), pos: *Pos) bool {
+        pos.move_left(self.root, self.metrics) catch return false;
+        return true;
+    }
+    pub fn right(self: @This(), pos: *Pos) bool {
+        pos.move_right(self.root, self.metrics) catch return false;
+        return true;
+    }
+    pub fn after(_: @This(), a: Pos, b: Pos) bool {
+        return a.right_of(b);
+    }
+};
+
+fn select_inside_pair(root: Buffer.Root, cursel: *CurSel, ctx: command.Context, metrics: Buffer.Metrics) error{Stop}!void {
+    try select_delimiter_pair_from_args(root, cursel, ctx, metrics, .inside);
+}
+
+fn select_around_pair(root: Buffer.Root, cursel: *CurSel, ctx: command.Context, metrics: Buffer.Metrics) error{Stop}!void {
+    try select_delimiter_pair_from_args(root, cursel, ctx, metrics, .around);
+}
+
+fn select_delimiter_pair_from_args(root: Buffer.Root, cursel: *CurSel, ctx: command.Context, metrics: Buffer.Metrics, scope: TextobjectScope) error{Stop}!void {
+    var action: []const u8 = "";
+    if (!(ctx.args.match(.{tp.extract(&action)}) catch return error.Stop)) return error.Stop;
+    for (Buffer.unicode.char_pairs) |pair| {
+        if (!std.mem.eql(u8, action, pair[0]) and !std.mem.eql(u8, action, pair[1])) continue;
+        select_delimiter_pair(root, cursel, metrics, pair[0], pair[1], scope);
+        return;
+    }
+}
+
+fn select_delimiter_pair(root: Buffer.Root, cursel: *CurSel, metrics: Buffer.Metrics, open: []const u8, close: []const u8, scope: TextobjectScope) void {
+    const reader: PairReader = .{ .root = root, .metrics = metrics };
+    const pair = @import("../textobject_pair.zig").find(reader, cursel.cursor, open, close, 8192) orelse return;
+    var begin = pair.left;
+    var end = pair.right;
+    switch (scope) {
+        .inside => begin.move_right(root, metrics) catch return,
+        .around => end.move_right(root, metrics) catch return,
+    }
+    // An empty inner object must not create an empty "inclusive" selection
+    // which a later delete could interpret as a neighbouring character.
+    if (!end.right_of(begin)) return;
+    cursel.selection = .{ .begin = begin, .end = end };
+    cursel.cursor = end;
 }
 
 fn is_tab_or_space(c: []const u8) bool {

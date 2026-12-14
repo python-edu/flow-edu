@@ -24,8 +24,8 @@ const build_options = @import("build_options");
 const log = @import("log");
 const RcClient = @import("RcClient");
 
-pub const version = "v0.0.8-science";
-pub const version_info = "Flow Science 0.0.8 (development)\nUpstream baseline: 13fa7aff\n\nUpstream build metadata:\n" ++ @embedFile("version_info") ++ "\n";
+pub const version = "v0.0.10-science-dev";
+pub const version_info = "Flow Science 0.0.10 (development)\nUpstream baseline: 13fa7aff\n\nUpstream build metadata:\n" ++ @embedFile("version_info") ++ "\n";
 pub const version_number: []const u8 = if (version.len > 0 and version[0] == 'v') version[1..] else version;
 
 pub const max_diff_lines: usize = 250000;
@@ -1005,6 +1005,8 @@ fn read_config_internal(T: type, allocator: std.mem.Allocator, track_overrides: 
     if (T == ScienceConfig) {
         var mask: science_toml.Mask(ScienceConfig) = @splat(false);
         const status = load_science_toml(arena.allocator(), &conf, &mask);
+        // Migrate the former name without rewriting user TOML.
+        if (std.mem.eql(u8, conf.input_mode, "science")) conf.input_mode = "helix2";
         if (track_overrides) science_override_mask = mask;
         if (status_out) |p| p.* = status;
     }
