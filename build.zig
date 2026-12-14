@@ -1685,6 +1685,18 @@ pub fn build_exe(
         },
     });
 
+    // Hunspell is built from the vendored, unmodified library sources.
+    tui_mod.link_libcpp = true;
+    tui_mod.addCSourceFiles(.{
+        .root = b.path("src/vendor/hunspell"),
+        .files = &.{
+            "affentry.cxx", "affixmgr.cxx",   "csutil.cxx", "filemgr.cxx",
+            "hashmgr.cxx",  "hunspell.cxx",   "hunzip.cxx", "phonet.cxx",
+            "replist.cxx",  "suggestmgr.cxx",
+        },
+        .flags = &.{ "-std=c++11", "-DHUNSPELL_STATIC", "-O1" },
+    });
+
     const c_step: Translator = .init(translate_c, .{
         .c_source_file = b.path("src/c.h"),
         .target = target,

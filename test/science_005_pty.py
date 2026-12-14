@@ -90,7 +90,7 @@ def cli_defaults():
         assert 'Completion minimum: 2' in report
         assert 'Configured language server: ty' in report
         assert 'Configured formatter: ruff' in report
-        assert 'Spell checking: not implemented yet' in report
+        assert 'Spell checking: built-in Hunspell (enabled)' in report
         assert not s.toml.exists()
         assert s.cli('--config-path').stdout.decode().strip() == str(s.toml)
         defaults = s.cli('--default-config').stdout

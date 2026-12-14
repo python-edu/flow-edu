@@ -1,1 +1,6 @@
 * -text
+
+# Preserve vendored dictionary data byte-for-byte in binary patches.
+src/tui/spell_assets/*.dic -diff
+src/tui/spell_assets/*.aff -diff
+src/vendor/hunspell/utf_info.hxx -diff

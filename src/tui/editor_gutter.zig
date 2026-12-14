@@ -219,6 +219,7 @@ pub fn render(self: *Self, theme: *const Widget.Theme) bool {
     }
     self.render_diff_line_backgrounds(theme);
     if (self.symbols) {
+        self.render_spelling_errors();
         self.render_diagnostics(theme);
         self.render_code_action_indicator(theme);
     }
@@ -430,6 +431,20 @@ inline fn render_diff(self: *Self, sym: Diff, pos: usize, linenum: usize, theme:
             .delete => theme.editor_gutter_deleted,
         });
         _ = self.plane.cell_load(&cell, char) catch {};
+        _ = self.plane.putc(&cell) catch {};
+    }
+}
+
+fn render_spelling_errors(self: *Self) void {
+    const color = std.fmt.parseInt(u24, std.mem.trimStart(u8, tui.config().spellcheck_color, "#"), 16) catch 0xB77B65;
+    const style_: Widget.Theme.Style = .{ .fg = .{ .color = color } };
+    for (0..self.view_rows()) |y| {
+        if (!self.editor.spelling_error_at_row(self.view_top + y)) continue;
+        self.plane.cursor_move_yx(@intCast(y), 0);
+        var cell = self.plane.cell_init();
+        _ = self.plane.at_cursor_cell(&cell) catch return;
+        cell.set_style_fg(style_);
+        _ = self.plane.cell_load(&cell, "•") catch {};
         _ = self.plane.putc(&cell) catch {};
     }
 }

@@ -24,8 +24,8 @@ const build_options = @import("build_options");
 const log = @import("log");
 const RcClient = @import("RcClient");
 
-pub const version = "v0.0.5-science";
-pub const version_info = "Flow Science 0.0.5 (development)\nUpstream baseline: 13fa7aff\n\nUpstream build metadata:\n" ++ @embedFile("version_info") ++ "\n";
+pub const version = "v0.0.6-science";
+pub const version_info = "Flow Science 0.0.6 (development)\nUpstream baseline: 13fa7aff\n\nUpstream build metadata:\n" ++ @embedFile("version_info") ++ "\n";
 pub const version_number: []const u8 = if (version.len > 0 and version[0] == 'v') version[1..] else version;
 
 pub const max_diff_lines: usize = 250000;
@@ -1078,7 +1078,9 @@ pub fn write_science_health(a: std.mem.Allocator, w: *std.Io.Writer, language: ?
         .invalid => "invalid or unreadable (ignored)",
     }, conf.input_mode, conf.theme, conf.completion_min_chars });
     for (conf.completion_sources) |source| try w.print(" {s}", .{source});
-    try w.writeAll("\n\nBuilt-in features\n  Text completion: built in\n  Syntax highlighting: Tree-sitter\n  Spell checking: not implemented yet\n\nTools (presence check only; no server is started)\n");
+    try w.print("\n\nBuilt-in features\n  Text completion: built in\n  Syntax highlighting: Tree-sitter\n  Spell checking: built-in Hunspell ({s})\n  Dictionaries:", .{if (conf.spellcheck_enable) "enabled" else "disabled"});
+    for (conf.spellcheck_languages) |name| try w.print(" {s}", .{name});
+    try w.writeAll("\n  Bundled dictionaries: pl_PL, en_US\n\nTools (presence check only; no server is started)\n");
     const lang = language orelse "python";
     const ft = try @import("file_type_config").get(lang);
     if (ft == null and !std.mem.eql(u8, lang, "text")) {

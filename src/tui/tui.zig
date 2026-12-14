@@ -121,6 +121,7 @@ input_is_idle: bool = false,
 enable_input_idle_timer: bool = true,
 enable_mouse_idle_timer: bool = false,
 query_cache_: *syntax.QueryCache,
+spell_worker_: ?@import("science_spell_worker.zig").Worker = null,
 frames_rendered_: usize = 0,
 clipboard: ?std.ArrayList(ClipboardEntry) = null,
 clipboard_current_group_number: usize = 0,
@@ -478,6 +479,7 @@ fn deinit_stdio_capture(self: *Self) void {
 }
 
 fn deinit(self: *Self) void {
+    if (self.spell_worker_) |*w| w.deinit();
     log.unsubscribe() catch {};
     if (self.rc_server) |*rcs| rcs.shutdown();
     if (@TypeOf(self.dbus_client) != void) if (self.dbus_client) |*dbc| {
@@ -954,6 +956,8 @@ fn receive_safe(self: *Self, from: tp.pid_ref, m: tp.message) !void {
 
     if (try m.match(.{ "DIFF", tp.more })) // drop late diff responses
         return;
+
+    if (try m.match(.{ "SCIENCE_SPELL", tp.more })) return; // late worker reply
 
     if (@import("syntax_worker.zig").drop_result(m)) // destroy late syntax worker results
         return;
@@ -3709,6 +3713,12 @@ pub fn open_menu(menu: *const Menu, anchor: MenuPopup.Anchor, owner: ?MenuPopup.
 
 pub fn get_frame_time() u64 {
     return current().frame_time;
+}
+
+pub fn spell_worker() !@import("science_spell_worker.zig").Worker {
+    const self = current();
+    if (self.spell_worker_ == null) self.spell_worker_ = try @import("science_spell_worker.zig").Worker.create();
+    return self.spell_worker_.?;
 }
 
 pub fn query_cache() *syntax.QueryCache {

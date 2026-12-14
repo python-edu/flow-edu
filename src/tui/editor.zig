@@ -40,6 +40,8 @@ const MessageFilter = @import("MessageFilter.zig");
 const Menu = @import("Menu.zig");
 const buffer_lsp = @import("buffer_lsp.zig");
 const syntax_worker = @import("syntax_worker.zig");
+const spell_worker = @import("science_spell_worker.zig");
+var spell_generation: usize = 0;
 const WidgetList = @import("WidgetList.zig");
 const tui = @import("tui.zig");
 const IndentMode = @import("config").IndentMode;
@@ -477,6 +479,10 @@ pub const Editor = struct {
     syntax_incremental_reparse: bool = false,
     syntax_worker: ?syntax_worker.Worker = null,
     syntax_job: ?SyntaxJob = null,
+    spell_job: ?SpellJob = null,
+    spell_key: ?SpellKey = null,
+    spell_flags: [spell_worker.max_rows]u8 = @splat('0'),
+    spell_action: ?usize = null,
 
     insert_triggers: std.ArrayList(TriggerSymbol) = .empty,
     delete_triggers: std.ArrayList(TriggerSymbol) = .empty,
@@ -1668,6 +1674,7 @@ pub const Editor = struct {
             error.Stop => {},
             else => self.logger.err("update_syntax", e),
         };
+        self.updateSpellcheck() catch {};
         if (self.style_cache) |*cache| {
             if (self.style_cache_theme.ptr != theme.name.ptr) {
                 cache.deinit();
@@ -7747,6 +7754,170 @@ pub const Editor = struct {
         return root_;
     }
 
+    const SpellKey = struct {
+        root: Buffer.Root,
+        id: Buffer.Id,
+        first: usize,
+        count: usize,
+        config_hash: u64,
+        generation: usize,
+    };
+    const SpellJob = struct { id: usize, key: SpellKey };
+    const SpellLine = struct { text: []u8, mask: []u8 };
+
+    fn spellKey(self: *const Self) ?SpellKey {
+        if (!tui.config().spellcheck_enable or tui.config().spellcheck_languages.len == 0) return null;
+        const buffer = self.buffer orelse return null;
+        if (buffer.is_ephemeral()) return null;
+        const name = if (self.file_type) |ft| ft.name else "text";
+        const plain = std.mem.eql(u8, name, "text");
+        if (!plain and (self.syntax == null or self.syntax_last_rendered_root != buffer.root)) return null;
+        const count = @min(@min(self.view.rows, spell_worker.max_rows), buffer.root.lines() -| self.view.row);
+        if (count == 0) return null;
+        var hash = std.hash.Wyhash.init(0);
+        hash.update(name);
+        for (tui.config().spellcheck_languages) |lang| {
+            hash.update("\x00");
+            hash.update(lang);
+        }
+        return .{ .root = buffer.root, .id = buffer.id, .first = self.view.row, .count = count, .config_hash = hash.final(), .generation = spell_generation };
+    }
+
+    fn spellLanguages(self: *Self) ![]u8 {
+        return std.mem.join(self.allocator, ",", tui.config().spellcheck_languages);
+    }
+
+    fn updateSpellcheck(self: *Self) !void {
+        const key = self.spellKey() orelse return;
+        if (self.spell_job != null) return;
+        if (self.spell_key) |old| if (std.meta.eql(old, key)) return;
+        var arena = std.heap.ArenaAllocator.init(self.allocator);
+        defer arena.deinit();
+        const a = arena.allocator();
+        const name = if (self.file_type) |ft| ft.name else "text";
+        const plain = std.mem.eql(u8, name, "text");
+        const markdown = std.mem.eql(u8, name, "markdown") or std.mem.eql(u8, name, "markdown-inline");
+        const lines = try a.alloc(SpellLine, key.count);
+        var raw: [spell_worker.max_line_bytes]u8 = undefined;
+        for (lines, 0..) |*line, i| {
+            var writer = std.Io.Writer.fixed(&raw);
+            key.root.get_line(key.first + i, &writer, self.metrics) catch {
+                line.* = .{ .text = &.{}, .mask = &.{} };
+                continue;
+            };
+            const bytes = std.mem.trimEnd(u8, writer.buffered(), "\r\n");
+            line.text = try a.dupe(u8, bytes);
+            line.mask = try a.alloc(u8, bytes.len);
+            @memset(line.mask, if (plain or markdown) 1 else 0);
+        }
+        if (!plain) {
+            const syn = self.syntax orelse return;
+            const Ctx = struct {
+                first: usize,
+                lines: []SpellLine,
+                markdown: bool,
+                fn cb(ctx: *@This(), range: syntax.Range, scope: []const u8, _: u32, _: usize, _: i32, _: u32, node: *const syntax.Node) error{Stop}!void {
+                    const node_type = node.getType();
+                    // Flow uses the upstream Markdown grammar's older text.* scopes.
+                    const deny = std.mem.eql(u8, scope, "nospell") or
+                        (ctx.markdown and (std.mem.startsWith(u8, scope, "markup.raw") or std.mem.eql(u8, scope, "markup.link.url") or std.mem.eql(u8, scope, "text.uri") or std.mem.eql(u8, scope, "label") or std.mem.eql(u8, node_type, "fenced_code_block") or std.mem.eql(u8, node_type, "indented_code_block") or std.mem.eql(u8, node_type, "code_span") or std.mem.eql(u8, node_type, "code_fence_content") or std.mem.eql(u8, node_type, "link_destination") or std.mem.eql(u8, node_type, "uri_autolink")));
+                    const allow = std.mem.eql(u8, scope, "spell") or std.mem.startsWith(u8, scope, "comment") or std.mem.startsWith(u8, scope, "string.documentation");
+                    if (!deny and !allow) return;
+                    const start = @max(ctx.first, range.start_point.row);
+                    const end = @min(ctx.first + ctx.lines.len, @as(usize, range.end_point.row) + 1);
+                    if (start >= end) return;
+                    for (start..end) |row| {
+                        const mask = ctx.lines[row - ctx.first].mask;
+                        const begin_col = if (row == range.start_point.row) @min(mask.len, range.start_point.column) else 0;
+                        const end_col = if (row == range.end_point.row) @min(mask.len, range.end_point.column) else mask.len;
+                        if (begin_col >= end_col) continue;
+                        for (mask[begin_col..end_col]) |*v| v.* = @max(v.*, if (deny) @as(u8, 2) else 1);
+                    }
+                }
+            };
+            var ctx: Ctx = .{ .first = key.first, .lines = lines, .markdown = markdown };
+            const range: syntax.Range = .{
+                .start_point = .{ .row = @intCast(key.first), .column = 0 },
+                .end_point = .{ .row = @intCast(key.first + key.count), .column = 0 },
+                .start_byte = 0,
+                .end_byte = 0,
+            };
+            // No checking of code injections within prose/code blocks.
+            syn.render(&ctx, Ctx.cb, syntax_validator.Validator(*Ctx), range, if (markdown) 1 else 0) catch return;
+        }
+        var text: std.Io.Writer.Allocating = .init(a);
+        defer text.deinit();
+        for (lines, 0..) |line, i| {
+            for (line.text, line.mask) |*ch, mask| if (mask != 1) {
+                ch.* = ' ';
+            };
+            if (i > 0) try text.writer.writeByte('\n');
+            if (std.unicode.utf8ValidateSlice(line.text)) try text.writer.writeAll(line.text);
+        }
+        const langs = try self.spellLanguages();
+        defer self.allocator.free(langs);
+        const worker = try tui.spell_worker();
+        self.spell_job = .{ .id = try worker.request("check", langs, text.written()), .key = key };
+    }
+
+    pub fn spelling_error_at_row(self: *const Self, row: usize) bool {
+        const current = self.spellKey() orelse return false;
+        const key = self.spell_key orelse return false;
+        if (!std.meta.eql(current, key) or row < key.first or row >= key.first + key.count) return false;
+        return self.spell_flags[row - key.first] == '1';
+    }
+
+    pub fn spell_suggestions(self: *Self, _: Context) Result {
+        return self.spellAction("suggest");
+    }
+    pub const spell_suggestions_meta: Meta = .{ .description = "Spelling suggestions for word at cursor" };
+
+    pub fn spell_add_word(self: *Self, _: Context) Result {
+        return self.spellAction("add");
+    }
+    pub const spell_add_word_meta: Meta = .{ .description = "Add word at cursor to spelling dictionary" };
+
+    fn spellAction(self: *Self, operation: []const u8) Result {
+        if (self.spell_action != null or !tui.config().spellcheck_enable) return;
+        const word = try self.get_word_at_cursor(self.allocator);
+        if (word.len == 0) return;
+        defer self.allocator.free(word);
+        const langs = try self.spellLanguages();
+        defer self.allocator.free(langs);
+        const worker = try tui.spell_worker();
+        self.spell_action = try worker.request(operation, langs, word);
+    }
+
+    pub fn spell_job_filter(self: *Self, _: tp.pid_ref, m: tp.message) MessageFilter.Error!bool {
+        var id: usize = 0;
+        var operation: []const u8 = undefined;
+        var text: []const u8 = undefined;
+        if (!try cbor.match(m.buf, .{ "SCIENCE_SPELL", cbor.extract(&id), cbor.extract(&operation), cbor.extract(&text) })) return false;
+        if (self.spell_job) |job| if (job.id == id) {
+            self.spell_job = null;
+            if (text.len == job.key.count and text.len <= self.spell_flags.len) {
+                self.spell_key = job.key;
+                @memcpy(self.spell_flags[0..text.len], text);
+            }
+            self.need_render();
+            return true;
+        };
+        if (self.spell_action == id) {
+            self.spell_action = null;
+            if (std.mem.eql(u8, operation, "add")) {
+                spell_generation +%= 1;
+                self.logger.print("{s}", .{text});
+            } else if (tui.mainview()) |mv| {
+                const info = mv.show_info_panel() catch return true;
+                info.clear();
+                info.append_content(.plaintext, text) catch {};
+            }
+            self.need_render();
+            return true;
+        }
+        return false;
+    }
+
     fn update_syntax(self: *Self, now: std.Io.Timestamp) !void {
         const buffer = self.buffer orelse return error.Stop;
         const root = buffer.root;
@@ -7872,7 +8043,8 @@ pub const Editor = struct {
         return true;
     }
 
-    pub fn syntax_job_filter(self: *Self, _: tp.pid_ref, m: tp.message) MessageFilter.Error!bool {
+    pub fn syntax_job_filter(self: *Self, from: tp.pid_ref, m: tp.message) MessageFilter.Error!bool {
+        if (try self.spell_job_filter(from, m)) return true;
         var id: syntax_worker.Job = 0;
         const result = syntax_worker.match_result(m, &id) orelse return false;
         const job = self.syntax_job orelse return false;

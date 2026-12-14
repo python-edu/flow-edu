@@ -135,6 +135,12 @@ start_debugger_on_crash: bool = false,
 // Local completion is independent of the language server.
 completion_sources: []const []const u8 = &.{ "buffer", "open_buffers", "lsp" },
 completion_min_chars: usize = 2,
+
+// Independent, offline spell checking. Language names are safe dictionary basenames.
+spellcheck_enable: bool = true,
+spellcheck_languages: []const []const u8 = &.{ "pl_PL", "en_US" },
+spellcheck_color: []const u8 = "#B77B65",
+
 completion_trigger: CompletionTrigger = .automatic,
 completion_style: CompletionStyle = .dropdown,
 completion_insert_mode: CompletionInsertMode = .insert,
