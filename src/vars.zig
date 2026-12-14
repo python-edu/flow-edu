@@ -1,8 +1,8 @@
 const std = @import("std");
 const get_init = @import("root").get_init;
 
-const application_variable_prefix = "FLOW";
-const application_domain_prefix = "DEV_FLOW_CONTROL";
+const application_variable_prefix = "FLOW_SCIENCE";
+const application_domain_prefix = "DEV_FLOW_SCIENCE";
 
 var export_long_form_names: bool = false;
 

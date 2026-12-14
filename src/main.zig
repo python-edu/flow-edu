@@ -22,14 +22,14 @@ const build_options = @import("build_options");
 const log = @import("log");
 const RcClient = @import("RcClient");
 
-pub const version = @embedFile("version");
-pub const version_info = @embedFile("version_info");
+pub const version = "v0.0.1-science";
+pub const version_info = "Flow Science 0.0.1 (development)\nUpstream baseline: 13fa7aff\n\nUpstream build metadata:\n" ++ @embedFile("version_info") ++ "\n";
 pub const version_number: []const u8 = if (version.len > 0 and version[0] == 'v') version[1..] else version;
 
 pub const max_diff_lines: usize = 250000;
 
-pub const application_name = "flow";
-pub const application_title = "Flow Control";
+pub const application_name = "flow-science";
+pub const application_title = "Flow Science";
 pub const application_subtext = "a programmer's text editor";
 pub const application_description = application_title ++ ": " ++ application_subtext;
 
@@ -210,7 +210,7 @@ pub fn main(init: std.process.Init) anyerror!u8 {
 
     const args_alloc = try init.minimal.args.toSlice(init.arena.allocator());
     @setEvalBranchQuota(2000);
-    var args = flags.parse(io, init.environ_map, args_alloc, "flow", Flags, .{});
+    var args = flags.parse(io, init.environ_map, args_alloc, application_name, Flags, .{});
 
     if (args.wait and args.no_wait) {
         std.debug.print("--wait and --no-wait cannot be used together\n", .{});

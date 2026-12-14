@@ -4,10 +4,10 @@ const build_options = @import("build_options");
 const cbor = @import("cbor");
 
 frame_rate: usize = 60,
-theme: []const u8 = "ayu-mirage-bordered",
+theme: []const u8 = "onedark-science",
 light_theme: []const u8 = "ayu-light",
 input_mode: []const u8 = "flow",
-gutter_line_numbers_mode: ?LineNumberMode = null,
+gutter_line_numbers_mode: ?LineNumberMode = .relative,
 gutter_line_numbers_style: DigitStyle = .ascii,
 gutter_symbols: bool = true,
 gutter_diffs: bool = true,
@@ -44,11 +44,13 @@ emulate_primary_selection: bool = true,
 enable_modal_dim: bool = true,
 highlight_current_line: bool = true,
 highlight_current_line_gutter: bool = true,
-highlight_columns: []const u16 = &.{ 80, 100, 120 },
-highlight_columns_alpha: u8 = 240,
-highlight_columns_enabled: bool = false,
-whitespace_mode: WhitespaceMode = .indent,
-inline_diagnostics: InlineDiagnostics = .all,
+highlight_columns: []const u16 = &.{100},
+// When enabled, file-type defaults replace the global fallback.
+highlight_columns_by_language: bool = true,
+highlight_columns_alpha: u8 = 185,
+highlight_columns_enabled: bool = true,
+whitespace_mode: WhitespaceMode = .tabs,
+inline_diagnostics: InlineDiagnostics = .indicator,
 inline_diagnostics_alignment: Alignment = .right,
 inline_vcs_blame: bool = false,
 inline_vcs_blame_alignment: Alignment = .right,
@@ -56,14 +58,14 @@ inline_vcs_blame_age: AgeFormat = .short,
 inline_vcs_diff: InlineVcsDiff = .words,
 inline_vcs_diff_show_deletions: bool = true,
 animation_min_lag: usize = 0, //milliseconds
-animation_max_lag: usize = 300, //milliseconds
+animation_max_lag: usize = 0, //milliseconds
 scroll_motion: ScrollMotion = .pixels,
 scroll_animation_curve: ScrollAnimationCurve = .ease_out_cubic,
 hover_time_ms: usize = 150, //milliseconds
 hover_info_mode: HoverInfoMode = .box,
 input_idle_time_ms: usize = 100, //milliseconds
 idle_actions: []const IdleAction = &default_actions,
-code_action_indicator_mode: CodeActionIndicatorMode = CodeActionIndicatorMode.default,
+code_action_indicator_mode: CodeActionIndicatorMode = .none,
 idle_commands: ?[]const []const u8 = &.{"markdown_preview_sync"}, // a list of simple commands
 on_disk_change_commands: ?[]const []const u8 = &.{"markdown_preview_sync_disk"}, // a list of simple commands
 enable_format_on_save: bool = false,
@@ -96,7 +98,7 @@ auto_run_time_seconds: usize = 120, //seconds
 auto_run_commands: ?[]const []const u8 = &.{"save_session_quiet"}, // a list of simple commands
 
 indent_size: usize = 4,
-tab_width: usize = 8,
+tab_width: usize = 4,
 indent_mode: IndentMode = .auto,
 reflow_width: usize = 76,
 background_syntax: BackgroundSyntax = .auto,
@@ -109,9 +111,9 @@ bottom_bar: []const u8 = "mode file log selection diagnostics keybind branch lsp
 bottom_bar_enabled: bool = true,
 show_bottom_bar_grip: bool = true,
 show_scrollbars: bool = true,
-show_fileicons: bool = true,
+show_fileicons: bool = false,
 show_local_diagnostics_in_panel: bool = false,
-auto_open_panel_for_diagnostics: bool = true,
+auto_open_panel_for_diagnostics: bool = false,
 panel_height_ratio: f32 = 1.0 / 3.0,
 scrollbar_auto_hide: bool = true,
 scrollbar_marks: bool = false,
@@ -137,8 +139,8 @@ completion_info_mode: CompletionInfoMode = .box,
 
 widget_style: WidgetStyle = .compact,
 palette_style: WidgetStyle = .bars_top_bottom,
-dropdown_style: WidgetStyle = .compact,
-menu_style: WidgetStyle = .compact,
+dropdown_style: WidgetStyle = .boxed,
+menu_style: WidgetStyle = .boxed,
 dialog_style: WidgetStyle = .thick_boxed,
 panel_style: WidgetStyle = .compact,
 panel_centered_view: bool = false,
@@ -398,7 +400,7 @@ pub const InlineDiagnostics = enum {
     all,
 
     pub fn show_undercurl(self: @This()) bool {
-        return self != .none;
+        return self == .undercurl or self == .all;
     }
 
     pub fn show_indicator(self: @This()) bool {

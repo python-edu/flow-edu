@@ -1874,7 +1874,7 @@ pub const Editor = struct {
             self.render_word_deletions(theme);
         self.render_cursors(ctx_.cell_map, focused) catch {};
         self.render_whitespace_map(theme, ctx_.cell_map) catch {};
-        const pc_row_diag = if (tui.config().inline_diagnostics.show_undercurl())
+        const pc_row_diag = if (tui.config().inline_diagnostics.show_undercurl() or tui.config().inline_diagnostics.show_text())
             self.render_diagnostics(theme, pc_row, hl_row, ctx_.cell_map)
         else
             false;
@@ -1964,7 +1964,20 @@ pub const Editor = struct {
     fn render_column_highlights(self: *Self) !void {
         const frame = tracy.initZone(@src(), .{ .name = "column highlights" });
         defer frame.deinit();
-        const hl_cols: []const u16 = tui.highlight_columns();
+        const global_cols = tui.highlight_columns();
+        if (global_cols.len == 0) return;
+        const hl_cols: []const u16 = if (tui.config().highlight_columns_by_language) blk: {
+            if (self.file_type) |ft| {
+                break :blk ft.highlight_columns orelse @import("science_defaults.zig").columns(ft.name, global_cols);
+            }
+            // Upstream has no CSV/TSV parser; recognize those extensions even
+            // when the buffer is otherwise treated as plain text.
+            if (self.file_path) |path| {
+                const ext = std.fs.path.extension(path);
+                if (std.ascii.eqlIgnoreCase(ext, ".csv") or std.ascii.eqlIgnoreCase(ext, ".tsv")) break :blk &.{};
+            }
+            break :blk @import("science_defaults.zig").columns(file_type_config.default.name, global_cols);
+        } else global_cols;
         const alpha: u8 = tui.config().highlight_columns_alpha;
         const offset = self.view.col;
         for (hl_cols) |hl_col| {
@@ -2173,13 +2186,15 @@ pub const Editor = struct {
             style = .{ .fg = style.fg, .bg = theme.editor_line_highlight.bg };
         };
 
-        self.plane.cursor_move_yx(@intCast(pos.row), @intCast(pos.col));
-        self.render_diagnostic_cell(style);
-        if (diag.sel.begin.row == diag.sel.end.row) {
-            var col = pos.col;
-            while (col < diag.sel.end.col) : (col += 1) {
-                self.plane.cursor_move_yx(@intCast(pos.row), @intCast(col));
-                self.render_diagnostic_cell(style);
+        if (tui.config().inline_diagnostics.show_undercurl()) {
+            self.plane.cursor_move_yx(@intCast(pos.row), @intCast(pos.col));
+            self.render_diagnostic_cell(style);
+            if (diag.sel.begin.row == diag.sel.end.row) {
+                var col = pos.col;
+                while (col < diag.sel.end.col) : (col += 1) {
+                    self.plane.cursor_move_yx(@intCast(pos.row), @intCast(col));
+                    self.render_diagnostic_cell(style);
+                }
             }
         }
         if (!tui.config().inline_diagnostics.show_text()) return;

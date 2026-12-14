@@ -1,0 +1,1367 @@
+{
+  "name": "onedark-science",
+  "description": "Helix Science revision 7 adapted for Flow nightly",
+  "type": "dark",
+  "editor": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "editor_cursor": {
+    "fg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#8993A3",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "editor_cursor_primary": {
+    "fg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#8993A3",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "editor_cursor_secondary": {
+    "fg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#8993A3",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "editor_line_highlight": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#171B20",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "editor_error": {
+    "fg": {
+      "color": "#FF5252",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "editor_warning": {
+    "fg": {
+      "color": "#E5C07B",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "editor_information": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "editor_hint": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "editor_match": {
+    "fg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#C5D4EA",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "editor_selection": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#2C3846",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "terminal_selection": {
+    "fg": null,
+    "bg": null,
+    "fs": null
+  },
+  "editor_whitespace": {
+    "fg": {
+      "color": "#848D88",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "editor_gutter": {
+    "fg": {
+      "color": "#8993A3",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "editor_gutter_active": {
+    "fg": {
+      "color": "#E5C07B",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#171B20",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "editor_gutter_modified": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "editor_gutter_added": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "editor_gutter_deleted": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "diff_editor_inserted_line": {
+    "fg": null,
+    "bg": {
+      "color": "#9BB955",
+      "alpha": 51
+    },
+    "fs": null
+  },
+  "diff_editor_removed_line": {
+    "fg": null,
+    "bg": {
+      "color": "#FF0000",
+      "alpha": 51
+    },
+    "fs": null
+  },
+  "diff_editor_inserted_text": {
+    "fg": null,
+    "bg": {
+      "color": "#87D96C",
+      "alpha": 31
+    },
+    "fs": null
+  },
+  "diff_editor_removed_text": {
+    "fg": null,
+    "bg": {
+      "color": "#F27983",
+      "alpha": 31
+    },
+    "fs": null
+  },
+  "diff_editor_gutter_inserted_line": {
+    "fg": null,
+    "bg": null,
+    "fs": null
+  },
+  "diff_editor_gutter_removed_line": {
+    "fg": null,
+    "bg": null,
+    "fs": null
+  },
+  "editor_widget": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#303640",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "editor_widget_border": {
+    "fg": {
+      "color": "#4B5565",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#303640",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "statusbar": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#303640",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "statusbar_hover": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "scrollbar": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "scrollbar_hover": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "scrollbar_active": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "sidebar": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "panel": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "input": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "input_border": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "input_placeholder": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "input_option_active": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "input_option_hover": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "tab_active": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#2B313C",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "tab_inactive": {
+    "fg": {
+      "color": "#8993A3",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#303640",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "tab_selected": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "tab_unfocused_active": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "tab_unfocused_inactive": {
+    "fg": {
+      "color": "#C2C9D4",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#20242B",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "tab_bar": {
+    "fg": {
+      "color": "#8993A3",
+      "alpha": 255
+    },
+    "bg": {
+      "color": "#303640",
+      "alpha": 255
+    },
+    "fs": null
+  },
+  "ansi_black": {
+    "color": "#171B24",
+    "alpha": 255
+  },
+  "ansi_red": {
+    "color": "#ED8274",
+    "alpha": 255
+  },
+  "ansi_green": {
+    "color": "#87D96C",
+    "alpha": 255
+  },
+  "ansi_yellow": {
+    "color": "#FACC6E",
+    "alpha": 255
+  },
+  "ansi_blue": {
+    "color": "#6DCBFA",
+    "alpha": 255
+  },
+  "ansi_magenta": {
+    "color": "#DABAFA",
+    "alpha": 255
+  },
+  "ansi_cyan": {
+    "color": "#90E1C6",
+    "alpha": 255
+  },
+  "ansi_white": {
+    "color": "#C7C7C7",
+    "alpha": 255
+  },
+  "ansi_bright_black": {
+    "color": "#686868",
+    "alpha": 255
+  },
+  "ansi_bright_red": {
+    "color": "#F28779",
+    "alpha": 255
+  },
+  "ansi_bright_green": {
+    "color": "#D5FF80",
+    "alpha": 255
+  },
+  "ansi_bright_yellow": {
+    "color": "#FFD173",
+    "alpha": 255
+  },
+  "ansi_bright_blue": {
+    "color": "#73D0FF",
+    "alpha": 255
+  },
+  "ansi_bright_magenta": {
+    "color": "#DFBFFF",
+    "alpha": 255
+  },
+  "ansi_bright_cyan": {
+    "color": "#95E6CB",
+    "alpha": 255
+  },
+  "ansi_bright_white": {
+    "color": "#FFFFFF",
+    "alpha": 255
+  },
+  "ansi_palette": [
+    [
+      23,
+      27,
+      32
+    ],
+    [
+      255,
+      82,
+      82
+    ],
+    [
+      152,
+      195,
+      121
+    ],
+    [
+      229,
+      192,
+      123
+    ],
+    [
+      97,
+      175,
+      239
+    ],
+    [
+      182,
+      148,
+      204
+    ],
+    [
+      128,
+      165,
+      176
+    ],
+    [
+      194,
+      201,
+      212
+    ],
+    [
+      137,
+      147,
+      163
+    ],
+    [
+      255,
+      82,
+      82
+    ],
+    [
+      144,
+      176,
+      132
+    ],
+    [
+      209,
+      154,
+      102
+    ],
+    [
+      97,
+      175,
+      239
+    ],
+    [
+      182,
+      148,
+      204
+    ],
+    [
+      165,
+      180,
+      252
+    ],
+    [
+      197,
+      212,
+      234
+    ]
+  ],
+  "scope_type": "tree_sitter",
+  "tokens": [
+    {
+      "scope": "comment",
+      "style": {
+        "fg": {
+          "color": "#848D88",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "keyword",
+      "style": {
+        "fg": {
+          "color": "#B694CC",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "keyword.control",
+      "style": {
+        "fg": {
+          "color": "#B694CC",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "keyword.control.import",
+      "style": {
+        "fg": {
+          "color": "#B694CC",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "keyword.operator",
+      "style": {
+        "fg": {
+          "color": "#A5B4FC",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "operator",
+      "style": {
+        "fg": {
+          "color": "#A5B4FC",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "string",
+      "style": {
+        "fg": {
+          "color": "#90B084",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "number",
+      "style": {
+        "fg": {
+          "color": "#D19A66",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "constant",
+      "style": {
+        "fg": {
+          "color": "#D19A66",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "constant.numeric",
+      "style": {
+        "fg": {
+          "color": "#D19A66",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "constant.builtin",
+      "style": {
+        "fg": {
+          "color": "#D19A66",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "function",
+      "style": {
+        "fg": {
+          "color": "#61AFEF",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "function.call",
+      "style": {
+        "fg": {
+          "color": "#61AFEF",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "function.method",
+      "style": {
+        "fg": {
+          "color": "#61AFEF",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "function.method.call",
+      "style": {
+        "fg": {
+          "color": "#61AFEF",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "function.builtin",
+      "style": {
+        "fg": {
+          "color": "#61AFEF",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "function.macro",
+      "style": {
+        "fg": {
+          "color": "#6EA9D0",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "type",
+      "style": {
+        "fg": {
+          "color": "#E5C07B",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "type.builtin",
+      "style": {
+        "fg": {
+          "color": "#E5C07B",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "type.definition",
+      "style": {
+        "fg": {
+          "color": "#E5C07B",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "constructor",
+      "style": {
+        "fg": {
+          "color": "#61AFEF",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "module",
+      "style": {
+        "fg": {
+          "color": "#80A5B0",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "namespace",
+      "style": {
+        "fg": {
+          "color": "#80A5B0",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "variable",
+      "style": {
+        "fg": {
+          "color": "#C2C9D4",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "variable.parameter",
+      "style": {
+        "fg": {
+          "color": "#C2C9D4",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "variable.member",
+      "style": {
+        "fg": {
+          "color": "#C2C9D4",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "variable.other.member",
+      "style": {
+        "fg": {
+          "color": "#C2C9D4",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "attribute",
+      "style": {
+        "fg": {
+          "color": "#80A5B0",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "punctuation",
+      "style": {
+        "fg": {
+          "color": "#C2C9D4",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "punctuation.bracket",
+      "style": {
+        "fg": {
+          "color": "#C5D4EA",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "punctuation.delimiter",
+      "style": {
+        "fg": {
+          "color": "#C2C9D4",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "punctuation.special",
+      "style": {
+        "fg": {
+          "color": "#C5D4EA",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "boolean",
+      "style": {
+        "fg": {
+          "color": "#D19A66",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "property",
+      "style": {
+        "fg": {
+          "color": "#C2C9D4",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "label",
+      "style": {
+        "fg": {
+          "color": "#80A5B0",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "decorator",
+      "style": {
+        "fg": {
+          "color": "#6EA9D0",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "function.special",
+      "style": {
+        "fg": {
+          "color": "#C2C9D4",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "method",
+      "style": {
+        "fg": {
+          "color": "#61AFEF",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "parameter",
+      "style": {
+        "fg": {
+          "color": "#C2C9D4",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "string.special",
+      "style": {
+        "fg": {
+          "color": "#90B084",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "function.definition",
+      "style": {
+        "fg": {
+          "color": "#61AFEF",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "constant.character.escape",
+      "style": {
+        "fg": {
+          "color": "#A5B4FC",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "string.regexp",
+      "style": {
+        "fg": {
+          "color": "#90B084",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "variable.builtin",
+      "style": {
+        "fg": {
+          "color": "#C2C9D4",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "keyword.directive",
+      "style": {
+        "fg": {
+          "color": "#B694CC",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "keyword.storage",
+      "style": {
+        "fg": {
+          "color": "#B694CC",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "tag",
+      "style": {
+        "fg": {
+          "color": "#61AFEF",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "special",
+      "style": {
+        "fg": {
+          "color": "#80A5B0",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "markup.heading",
+      "style": {
+        "fg": {
+          "color": "#61AFEF",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "markup.heading.marker",
+      "style": {
+        "fg": {
+          "color": "#80A5B0",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "markup.heading.1",
+      "style": {
+        "fg": {
+          "color": "#61AFEF",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "markup.heading.2",
+      "style": {
+        "fg": {
+          "color": "#61AFEF",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "markup.heading.3",
+      "style": {
+        "fg": {
+          "color": "#80A5B0",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "markup.heading.4",
+      "style": {
+        "fg": {
+          "color": "#80A5B0",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "markup.heading.5",
+      "style": {
+        "fg": {
+          "color": "#80A5B0",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "markup.heading.6",
+      "style": {
+        "fg": {
+          "color": "#80A5B0",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "markup.list",
+      "style": {
+        "fg": {
+          "color": "#80A5B0",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "markup.list.checked",
+      "style": {
+        "fg": {
+          "color": "#98C379",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "markup.list.unchecked",
+      "style": {
+        "fg": {
+          "color": "#80A5B0",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "markup.link.text",
+      "style": {
+        "fg": {
+          "color": "#61AFEF",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "markup.link.label",
+      "style": {
+        "fg": {
+          "color": "#80A5B0",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "markup.quote",
+      "style": {
+        "fg": {
+          "color": "#80A5B0",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "markup.raw.inline",
+      "style": {
+        "fg": {
+          "color": "#98C379",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "markup.raw.block",
+      "style": {
+        "fg": {
+          "color": "#C2C9D4",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "markup.normal",
+      "style": {
+        "fg": {
+          "color": "#C2C9D4",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "error",
+      "style": {
+        "fg": {
+          "color": "#FF5252",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "warning",
+      "style": {
+        "fg": {
+          "color": "#E5C07B",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "info",
+      "style": {
+        "fg": {
+          "color": "#61AFEF",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    },
+    {
+      "scope": "hint",
+      "style": {
+        "fg": {
+          "color": "#80A5B0",
+          "alpha": 255
+        },
+        "bg": null,
+        "fs": null
+      }
+    }
+  ]
+}

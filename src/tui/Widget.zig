@@ -82,7 +82,10 @@ pub const ThemeInfo = struct {
         };
     }
     fn load_theme_file_internal(self: *@This(), allocator: std.mem.Allocator) !?Theme {
-        const json_str = root.read_theme(allocator, self.name) orelse return null;
+        const json_str = root.read_theme(allocator, self.name) orelse if (std.mem.eql(u8, self.name, science_theme_name))
+            try allocator.dupe(u8, @embedFile("science_theme.json"))
+        else
+            return null;
         defer allocator.free(json_str);
         const hash = std.hash.Wyhash.hash(0, json_str);
         if (self.storage) |storage| if (self.storage_hash == hash) return storage;
@@ -103,6 +106,7 @@ var themes_: ?std.StringHashMap(*ThemeInfo) = null;
 var retired_themes: std.ArrayList(Theme) = .empty;
 var theme_names_: ?[]const []const u8 = null;
 const static_themes = @import("themes").themes;
+const science_theme_name = "onedark-science";
 
 fn get_themes(allocator: std.mem.Allocator) *std.StringHashMap(*ThemeInfo) {
     if (themes_) |*themes__| return themes__;
@@ -118,6 +122,12 @@ fn get_themes(allocator: std.mem.Allocator) *std.StringHashMap(*ThemeInfo) {
         theme_info.* = .{
             .name = file,
         };
+        themes.put(theme_info.name, theme_info) catch @panic("OOM get_themes");
+    }
+
+    if (!themes.contains(science_theme_name)) {
+        const theme_info = allocator.create(ThemeInfo) catch @panic("OOM get_themes");
+        theme_info.* = .{ .name = allocator.dupe(u8, science_theme_name) catch @panic("OOM get_themes") };
         themes.put(theme_info.name, theme_info) catch @panic("OOM get_themes");
     }
 

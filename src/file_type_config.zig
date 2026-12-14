@@ -13,6 +13,8 @@ first_line_matches_prefix: ?[]const u8 = null,
 first_line_matches_content: ?[]const u8 = null,
 first_line_matches: ?[]const u8 = null,
 protocol: ProtocolLevel = .standard,
+// null uses the Science default; an empty list disables overflow shading.
+highlight_columns: ?[]const u16 = null,
 
 include_files: []const u8 = "",
 
