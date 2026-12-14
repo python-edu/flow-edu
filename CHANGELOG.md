@@ -20,5 +20,6 @@ Private evaluation history, exact upstream baseline `13fa7aff`. Each version is 
 | 0.0.14 | Enrich buffer completion with matching LSP callable metadata, preserve priority; distinct profile labels FLOW/HX2/HELIX/VIM/EMACS. |
 | 0.0.15 | Fix last-edit and viewport jumps, system clipboard after/before with stale-reply guard, References focus/close; clarify project find/tree and explicitly disable unsupported/redundant HX2 bindings. |
 | 0.0.16 | Diagnostics focus, navigation and dismissal; multiline clipboard with optional local adapters and OSC52 fallback; stable prefix menus, clearer tree, contiguous project filename matching, muted palette colors, explicit project search modes and missing ripgrep message. |
+| 0.0.17 | Terminal shortcut and environment inheritance, read-only Git information views, gf file picker fallback, conservative unusual CSV delimiter detection. |
 
-0.0.16 is the current local Linux evaluation build. No claim of stable 0.1.0 or full upstream parity. See RELEASE-AUDIT.md retained in project bundle for original release record and TESTING.md for exact test evidence.
+0.0.17 is the current local Linux evaluation build. No claim of stable 0.1.0 or full upstream parity. See RELEASE-AUDIT.md retained in project bundle for original release record and TESTING.md for exact test evidence.

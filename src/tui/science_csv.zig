@@ -58,10 +58,19 @@ fn record(line: []const u8) []const u8 {
 
 pub fn detect(text: []const u8) ?u8 {
     if (text.len > max_bytes) return null;
+    const common = detectCandidates(text, &candidates, false);
+    if (common.found) return common.separator;
+    // Only try unusual punctuation if no conventional delimiter is plausible.
+    // Require at least two records to avoid guessing from a single text line.
+    return detectCandidates(text, "!#$%&'()*+-./<=>?[]\\^_`{}~", true).separator;
+}
+
+const Detection = struct { separator: ?u8, found: bool };
+fn detectCandidates(text: []const u8, choices: []const u8, unusual: bool) Detection {
     var best: ?u8 = null;
     var best_score: usize = 0;
     var tie = false;
-    for (candidates) |sep| {
+    for (choices) |sep| {
         var lines = std.mem.splitScalar(u8, text, '\n');
         var count: usize = 0;
         var expected: usize = 0;
@@ -75,11 +84,15 @@ pub fn detect(text: []const u8) ?u8 {
                 break;
             };
             if (count == 0) expected = fields.count;
+            if (expected < 2 or fields.count != expected) {
+                failed = true;
+                break;
+            }
             count += 1;
-            if (fields.count == expected) matching += 1;
+            matching += 1;
             if (count >= 32) break;
         }
-        if (failed or expected < 2 or count == 0 or matching != count) continue;
+        if (failed or expected < 2 or count < @as(usize, if (unusual) 2 else 1) or matching != count) continue;
         const score = matching * (expected - 1);
         if (score > best_score) {
             best = sep;
@@ -87,7 +100,7 @@ pub fn detect(text: []const u8) ?u8 {
             tie = false;
         } else if (score == best_score) tie = true;
     }
-    return if (tie) null else best;
+    return .{ .separator = if (tie) null else best, .found = best != null };
 }
 
 const Pad = struct { col: usize, amount: usize, separator: bool = false };
@@ -241,4 +254,12 @@ test "custom separator, CRLF and incomplete data fallback" {
     try std.testing.expectEqual(@as(usize, 4), l.visualCol(0, 1));
     try std.testing.expect((try Layout.build(std.testing.allocator, "\"x\ny\",z", ',', {}, testWidth, 4)) == null);
     try std.testing.expect((try Layout.build(std.testing.allocator, "abc", ',', {}, testWidth, 4)) == null);
+}
+
+test "unusual punctuation and conservative fallback" {
+    try std.testing.expectEqual(@as(?u8, '&'), detect("id&city&value\n1&Kraków&2.5\n2&\"A&B\"&3.2\n3&&4.0\n"));
+    try std.testing.expectEqual(@as(?u8, '#'), detect("id#city#value\n1#Kraków#2.5\n2##3.2\n"));
+    try std.testing.expectEqual(@as(?u8, null), detect("a&b#c\n1&2#3\n"));
+    try std.testing.expectEqual(@as(?u8, null), detect("a&b"));
+    try std.testing.expectEqual(@as(?u8, ';'), detect("id;value\n1;2.5\n2;3.5\n"));
 }

@@ -251,6 +251,10 @@ pub const go: Menu = .{ .label = "Go", .items = &.{
 
 pub const vcs: Menu = .{ .label = "Git", .items = &.{
     .{ .command = .{ .command = "show_vcs_status" } },
+    .{ .command = .{ .command = "helix2_git_info", .label = "Git log --oneline", .args = Menu.args(.{"oneline"}) } },
+    .{ .command = .{ .command = "helix2_git_info", .label = "Git log", .args = Menu.args(.{"log"}) } },
+    .{ .command = .{ .command = "helix2_git_info", .label = "Git diff", .args = Menu.args(.{"diff"}) } },
+    .{ .command = .{ .command = "helix2_git_info", .label = "Git branches", .args = Menu.args(.{"branch"}) } },
     .separator,
     .{ .command = .{ .command = "vcs_commit" } },
     .{ .command = .{ .command = "vcs_commit_all" } },

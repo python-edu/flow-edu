@@ -80,6 +80,8 @@ pub const Command = struct {
 
     pub fn is_visible(self: *const Command) bool {
         const id_ = self.id() orelse return false;
+        if (@import("vcs_repo.zig").hide_in_helix2(self.command)) return false;
+        if (std.mem.eql(u8, self.command, "helix2_git_info") and !std.mem.eql(u8, @import("tui.zig").config().input_mode, "helix2")) return false;
         if (self.label.len > 0) return true;
         const description = command.get_description(id_) orelse return false;
         return description.len > 0;

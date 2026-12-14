@@ -2248,6 +2248,7 @@ fn toggle_idle_action(self: *Self, action: IdleAction) !bool {
 
 /// run action the current file's repo dir
 fn request_vcs_terminal(self: *Self, action: vcs_repo.TerminalAction) !void {
+    if (std.mem.eql(u8, self.config_.input_mode, "helix2")) return self.logger.print("Use the terminal for Git changes", .{});
     const path = try vcs_repo.current_path(self.allocator);
     errdefer self.allocator.free(path);
     try project_manager.request_vcs_repo(path, false);
@@ -3000,12 +3001,18 @@ const cmds = struct {
         const ctx: command.Context = .{ .io = palette.ctx.io, .now = palette.ctx.now, .args = args };
         switch (palette.type_) {
             .open_recent => return self.enter_overlay_mode_with_args(@import("mode/overlay/open_recent.zig").Type, ctx),
-            .vcs_status => return self.enter_overlay_mode_with_args(@import("mode/overlay/vcs_status.zig").Type, ctx),
+            .vcs_status => return show_vcs_status(self, ctx),
         }
     }
     pub const last_palette_meta: Meta = .{ .description = "Open last used palette" };
 
+    pub fn helix2_git_info(self: *Self, ctx: Ctx) Result {
+        return self.enter_overlay_mode_with_args(@import("mode/overlay/science_git_palette.zig").Type, ctx);
+    }
+    pub const helix2_git_info_meta: Meta = .{ .description = "Read-only Git information", .arguments = &.{.string} };
+
     pub fn show_vcs_status(self: *Self, ctx: Ctx) Result {
+        if (std.mem.eql(u8, self.config_.input_mode, "helix2")) return helix2_git_info(self, .empty_from(ctx));
         var file_path: []const u8 = undefined;
         var line: usize = undefined;
         if (try ctx.args.match(.{ tp.extract(&file_path), tp.extract(&line) }))
@@ -3040,6 +3047,7 @@ const cmds = struct {
     pub const vcs_push_meta: Meta = .{ .description = "Git push" };
 
     pub fn vcs_revert(self: *Self, ctx: Ctx) Result {
+        if (std.mem.eql(u8, self.config_.input_mode, "helix2")) return self.logger.print("Use the terminal for Git changes", .{});
         var kind: VcsRevert = undefined;
         var arg: []const u8 = undefined;
         var repo_root: []const u8 = undefined;
@@ -3352,6 +3360,7 @@ const cmds = struct {
                 }
             }
         }
+        if (std.mem.eql(u8, self.config_.input_mode, "helix2")) return find_file(self, ctx);
         return enter_mini_mode(self, @import("mode/mini/open_file.zig"), ctx);
     }
     pub const open_file_meta: Meta = .{ .description = "Open file" };
@@ -3913,7 +3922,7 @@ fn probe_file_link(file_path: []const u8, link_text: []const u8) void {
     var buf: [std.fs.max_path_bytes + 64]u8 = undefined;
     probe(file_path, .{
         .file = .{ .bytes = cbor.fmt(&buf, .{ "cmd", "navigate_file_link", .{link_text} }) },
-        .other = .{ .bytes = tp.message.fmt(.{ "cmd", "open_file_mini" }).buf },
+        .other = .{ .bytes = tp.message.fmt(.{ "cmd", if (std.mem.eql(u8, config().input_mode, "helix2")) "find_file" else "open_file_mini" }).buf },
     });
 }
 

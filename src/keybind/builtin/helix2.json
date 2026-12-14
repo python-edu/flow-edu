@@ -404,6 +404,67 @@
                     "Search text in project (ripgrep)"
                 ],
                 "find_in_files"
+            ],
+            [
+                "space g",
+                "unbind"
+            ],
+            [
+                [
+                    "space t",
+                    "Open terminal or focus terminal"
+                ],
+                "open_terminal"
+            ],
+            [
+                [
+                    "space g s",
+                    "Git status"
+                ],
+                [
+                    "helix2_git_info",
+                    "status"
+                ]
+            ],
+            [
+                [
+                    "space g l",
+                    "Git log --oneline (Enter: show commit)"
+                ],
+                [
+                    "helix2_git_info",
+                    "oneline"
+                ]
+            ],
+            [
+                [
+                    "space g L",
+                    "Git log"
+                ],
+                [
+                    "helix2_git_info",
+                    "log"
+                ]
+            ],
+            [
+                [
+                    "space g d",
+                    "Git diff"
+                ],
+                [
+                    "helix2_git_info",
+                    "diff"
+                ]
+            ],
+            [
+                [
+                    "space g b",
+                    "Git branches"
+                ],
+                [
+                    "helix2_git_info",
+                    "branch"
+                ]
             ]
         ]
     },
@@ -773,6 +834,67 @@
                     "Search text in project (ripgrep)"
                 ],
                 "find_in_files"
+            ],
+            [
+                "space g",
+                "unbind"
+            ],
+            [
+                [
+                    "space t",
+                    "Open terminal or focus terminal"
+                ],
+                "open_terminal"
+            ],
+            [
+                [
+                    "space g s",
+                    "Git status"
+                ],
+                [
+                    "helix2_git_info",
+                    "status"
+                ]
+            ],
+            [
+                [
+                    "space g l",
+                    "Git log --oneline (Enter: show commit)"
+                ],
+                [
+                    "helix2_git_info",
+                    "oneline"
+                ]
+            ],
+            [
+                [
+                    "space g L",
+                    "Git log"
+                ],
+                [
+                    "helix2_git_info",
+                    "log"
+                ]
+            ],
+            [
+                [
+                    "space g d",
+                    "Git diff"
+                ],
+                [
+                    "helix2_git_info",
+                    "diff"
+                ]
+            ],
+            [
+                [
+                    "space g b",
+                    "Git branches"
+                ],
+                [
+                    "helix2_git_info",
+                    "branch"
+                ]
             ]
         ]
     },

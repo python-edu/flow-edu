@@ -1,12 +1,12 @@
 # Flow Science — specification v0.6
 
-Updated 2026-12-14 for evaluation candidate 0.0.16. This is the current requirements baseline, not a declaration that all requirements are implemented. The original v0.4 is preserved in the handoff reference directory. Later explicit decisions below supersede earlier proposals. See PROJECT_STATUS.md for implementation gaps.
+Updated 2026-12-14 for evaluation candidate 0.0.17. This is the current requirements baseline, not a declaration that all requirements are implemented. The original v0.4 is preserved in the handoff reference directory. Later explicit decisions below supersede earlier proposals. See PROJECT_STATUS.md for implementation gaps.
 
 ## Project baseline
 
 - Upstream: https://github.com/neurocyte/flow, exact commit `13fa7affadecadcf60d75a0676509c21196ee155` (nightly v0.7.2-2240-g13fa7aff). MIT; preserve notices. Public redistribution requires complete dependency/theme/dictionary licensing audit.
 - Project name: Flow Science. Editing profile name: Helix2, not Science. Existing config directory remains `flow-science`.
-- Current local evaluation build: 0.0.16, Linux x86-64 musl, baseline CPU, Zig 0.17.0; see BUILD.md. Never use native CPU for a distribution binary.
+- Current local evaluation build: 0.0.17, Linux x86-64 musl, baseline CPU, Zig 0.17.0; see BUILD.md. Never use native CPU for a distribution binary.
 - User repository: `~/flow-science`, branch `science`; test install: `~/flow-science-test/flow-science`. One distribution archive name `flow-science.tar.gz`, overwrite only the existing test install, not the repo. No automatic push.
 
 ## Core principles
@@ -93,7 +93,7 @@ Updated 2026-12-14 for evaluation candidate 0.0.16. This is the current requirem
 
 ## Acceptance and development priorities
 
-1. Stabilize 0.0.16 on real hardware. Fix observed regressions before adding features. Compare basic editing with installed Helix, not merely return values from unit tests.
+1. Stabilize 0.0.17 on real hardware. Fix observed regressions before adding features. Compare basic editing with installed Helix, not merely return values from unit tests.
 2. Test complete visual output (cell colors, selection and cursor, popup placement, focus), actual saved bytes and real LSP with isolated configs. Test slow/stale server responses, Unicode, keyboard including Num Lock, multi-cursor, EOF, blank lines, split and narrow windows.
 3. Keep all existing tests and source patches; run tests on the exact stripped distribution binary. Commit each accepted change in local repo. No new user folders or manual workaround configurations by default.
 4. Improve incomplete subsystems (TOML, CSV limits, indexing, LSP routing, Markdown) only after basic editing is dependable. Test constrained VMs, Windows and macOS, performance and licenses before calling 0.1.0 stable. See TESTING.md and PROJECT_STATUS.md.
@@ -111,3 +111,10 @@ Every evaluation release must include a moderately sized runnable Python example
 - Prefix hints are anchored at 60% of the usable width and 50% of usable height, clamped to available space; pointer movement does not relocate the panel. Command palette geometry remains unchanged.
 - Project filename filter uses contiguous case-insensitive Unicode matching, not fuzzy subsequences. File tree uses two-column indentation, disclosure arrows, trailing slash and muted directory color. No artificial empty selectable rows. Common science palette colors: background #282D35, foreground #AAB3C0, matches #8AB8E0 and selection #405266.
 - `Space+/` searches project contents recursively using optional `rg`, plain text by default; Alt+r toggles regex, Alt+c case, Alt+h hidden/ignored files. Compact status labels: `[regex, C]` is case-sensitive, `[regex, i]` ignores case, `H` includes hidden files and `I` disables ignore rules. Status identifies project search and result count; missing rg is reported. Enter navigates to result, Esc closes. No separate glob filter or implicit home-directory scan. `/` searches the document or current selection; `Space+f` searches project file names.
+
+## 0.0.17 terminal, Git and CSV
+
+- `Space+t` opens the existing integrated terminal or toggles its focus. A new shell inherits the editor process environment, including `PATH` and `VIRTUAL_ENV`, unless shell startup scripts/profiles override it. No implicit venv activation or switching on buffer change. Use `exit` to leave the shell. Actual Linux Python execution tested both with and without a venv; native Windows/macOS behavior remains untested.
+- `Space+g s`: Git status (short, including branch); `Space+g l`: log --oneline, select a commit with arrows and Enter to open git show; `Space+g L`: full log; `Space+g d`: unstaged diff; `Space+g b`: branches. The views operate on the project working directory and reuse a scrollable/filterable palette; Esc closes. Up to 100 commits, 2 MiB process output, 10,000 nonempty lines, 1.2 s timeout per command. Long lines may be clipped by the palette. No shell, no pager, no intentional repository mutation. Git is optional; missing Git/not-a-repository messages are shown. Commit/stage/amend/fetch/push/revert belong in the terminal. The old Git status overlay is redirected and mutation actions are hidden in HX2 menus; other profiles remain unchanged.
+- `gf`: open a file link at the cursor or selection; if no valid text file link, use the same project filename palette as `Space+f` instead of the bottom mini input in HX2. URL and existing directory-link semantics unchanged.
+- CSV: prioritize conventional delimiters (comma, semicolon, tab, pipe, colon, @); when none is plausible, try ASCII punctuation with a consistent field count across at least two records (first 32 nonempty rows sampled). Unambiguous # and & work; ties fall back to raw view. Existing explicit `csv-separator` override, quote handling, empty fields and all size bounds retained. Alignment is display-only, not a CSV-aware replacement command.

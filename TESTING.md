@@ -71,3 +71,7 @@ Build exact candidate with baseline target, strip, run relevant unit + screen + 
 ## 0.0.16 regression targets
 
 `test/helix2_016_pty.py`: real ty/Ruff diagnostics focus and movement to distinct lines, no diagnostics and Escape; local clipboard adapter and OSC52 simulated multiline reads, bracketed paste, Unicode and indentation; contiguous filename filter and Unicode, directory labels, mouse-independent prefix hints, redundant bindings, recursive literal project search and missing rg, exact multiline OSC52 copy. Native desktop clipboard permissions remain a manual acceptance gate. The static keymap audit has 314 active and 122 explicitly disabled mode-specific press entries. The old command palette geometry, code colors and other profiles are not intentionally changed. See RELEASE-AUDIT.md for results on the actual binary.
+
+## 0.0.17 regression targets
+
+`test/helix2_017_pty.py`: actual Python interpreter and `VIRTUAL_ENV` in the integrated terminal with/without an active venv; real temporary Git repository (status, branch, diff, full log, oneline and show, no-repo case, unchanged HEAD/index); gf actual file and fallback; CSV # and & visual alignment, exact bytes and undo. Six CSV unit tests, including unusual delimiters and ambiguous input. See RELEASE-AUDIT.md for results on the actual binary. Long Git lines and large repositories remain bounded; native shells may alter PATH. No native Windows/macOS claim.

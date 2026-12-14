@@ -1,6 +1,6 @@
 # Helix2 — declared keymap reference
 
-Generated from 0.0.16 source (`helix.json` plus `helix2.json`). Explicit `unbind` entries are unavailable. This is a static press-map audit, not a complete runtime or terminal verification. Other runtime bindings may exist.
+Generated from 0.0.17 source (`helix.json` plus `helix2.json`). Explicit `unbind` entries are unavailable. This is a static press-map audit, not a complete runtime or terminal verification. Other runtime bindings may exist.
 
 ## normal
 
@@ -192,7 +192,7 @@ Generated from 0.0.16 source (`helix.json` plus `helix2.json`). Explicit `unbind
 | `space R` | `["replace_selections_with_clipboard"]` | Helix |
 | `space ?` | `["unbind"]` | Helix2 |
 | `space f` | `["find_file"]` | Helix2 |
-| `space g` | `["show_vcs_status"]` | Helix |
+| `space g` | `["unbind"]` | Helix2 |
 | `space b` | `["switch_buffers"]` | Helix |
 | `space j` | `["unbind"]` | Helix2 |
 | `space s` | `["show_symbols"]` | Helix |
@@ -222,6 +222,12 @@ Generated from 0.0.16 source (`helix.json` plus `helix2.json`). Explicit `unbind
 | `space z` | `["spell_suggestions"]` | Helix2 |
 | `space Z` | `["spell_add_word"]` | Helix2 |
 | `space l` | `["focus_filelist"]` | Helix2 |
+| `space t` | `["open_terminal"]` | Helix2 |
+| `space g s` | `[["helix2_git_info","status"]]` | Helix2 |
+| `space g l` | `[["helix2_git_info","oneline"]]` | Helix2 |
+| `space g L` | `[["helix2_git_info","log"]]` | Helix2 |
+| `space g d` | `[["helix2_git_info","diff"]]` | Helix2 |
+| `space g b` | `[["helix2_git_info","branch"]]` | Helix2 |
 
 ## select
 
@@ -429,6 +435,13 @@ Generated from 0.0.16 source (`helix.json` plus `helix2.json`). Explicit `unbind
 | `f4` | `["toggle_input_mode"]` | Helix2 |
 | `space l` | `["focus_filelist"]` | Helix2 |
 | `space e` | `["open_file_tree"]` | Helix2 |
+| `space g` | `["unbind"]` | Helix2 |
+| `space t` | `["open_terminal"]` | Helix2 |
+| `space g s` | `[["helix2_git_info","status"]]` | Helix2 |
+| `space g l` | `[["helix2_git_info","oneline"]]` | Helix2 |
+| `space g L` | `[["helix2_git_info","log"]]` | Helix2 |
+| `space g d` | `[["helix2_git_info","diff"]]` | Helix2 |
+| `space g b` | `[["helix2_git_info","branch"]]` | Helix2 |
 
 ## insert
 
