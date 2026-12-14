@@ -279,7 +279,8 @@ def mock_lsp_cancel():
 
 def main():
     version = subprocess.check_output([BINARY, '--version'])
-    assert version.startswith(b'Flow Science 0.0.4'), version
+    assert version.startswith(b'Flow Science '), version
+    assert tuple(map(int, version.split()[2].split(b'.'))) >= (0, 0, 4), version
     tests = [basic, flow_mode, unicode_words, continued_typing, escape_cancel, space_cancel,
              python_without_lsp, punctuation_cancel, threshold, manual, reverse_tab, other_buffer, priority, priority_and_dedup,
              reversed_priority, disabled, mock_lsp_merge, mock_lsp_only, mock_lsp_cancel]

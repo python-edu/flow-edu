@@ -39,6 +39,10 @@ pub const root = struct {
     pub const write_config = if (@hasDecl(hard_root, "write_config")) hard_root.write_config else dummy.write_config;
     pub const exists_config = if (@hasDecl(hard_root, "exists_config")) hard_root.exists_config else dummy.exists_config;
     pub const get_config_file_name = if (@hasDecl(hard_root, "get_config_file_name")) hard_root.get_config_file_name else dummy.get_config_file_name;
+    pub const get_science_config_path = if (@hasDecl(hard_root, "get_science_config_path")) hard_root.get_science_config_path else dummy.get_science_config_path;
+    pub const ensure_science_config = if (@hasDecl(hard_root, "ensure_science_config")) hard_root.ensure_science_config else dummy.get_science_config_path;
+    pub const write_science_defaults = if (@hasDecl(hard_root, "write_science_defaults")) hard_root.write_science_defaults else dummy.write_science_defaults;
+    pub const write_science_health = if (@hasDecl(hard_root, "write_science_health")) hard_root.write_science_health else dummy.write_science_health;
     pub const get_restore_file_name = if (@hasDecl(hard_root, "get_restore_file_name")) hard_root.get_restore_file_name else dummy.get_restore_file_name;
     pub const encode_path_to_filename = if (@hasDecl(hard_root, "encode_path_to_filename")) hard_root.encode_path_to_filename else dummy.encode_path_to_filename;
     pub const get_session_file_name = if (@hasDecl(hard_root, "get_session_file_name")) hard_root.get_session_file_name else dummy.get_session_file_name;
@@ -63,6 +67,15 @@ pub const root = struct {
 };
 
 const dummy = struct {
+    pub fn get_science_config_path(_: []u8) ![]const u8 {
+        return error.Unavailable;
+    }
+    pub fn write_science_defaults(_: *std.Io.Writer) !void {
+        return error.Unavailable;
+    }
+    pub fn write_science_health(_: std.mem.Allocator, _: *std.Io.Writer, _: ?[]const u8) !void {
+        return error.Unavailable;
+    }
     pub const version = "dummy-version";
     pub const version_number = "dummy-version";
     pub const version_info = "dummy-version_info";

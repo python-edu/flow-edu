@@ -1776,7 +1776,9 @@ fn start_config_watcher(self: *Self) void {
 fn config_file_changed(self: *Self, path: []const u8) void {
     var file_name_buffer: [std.posix.PATH_MAX]u8 = undefined;
     const config_file = root.get_config_file_name(@import("config"), &file_name_buffer) catch return;
-    if (std.mem.eql(u8, config_file, path))
+    var toml_path_buffer: [std.posix.PATH_MAX]u8 = undefined;
+    const toml_path = root.get_science_config_path(&toml_path_buffer) catch "";
+    if (std.mem.eql(u8, config_file, path) or std.mem.eql(u8, toml_path, path))
         self.reload_config();
     if (comptime @hasDecl(renderer, "reload_config"))
         if (root.get_config_file_name(@import("gui_config"), &file_name_buffer)) |gui_config_file| {
@@ -1840,6 +1842,10 @@ fn enable_editorconfig_changed(self: *Self) void {
         self.clear_editorconfig_values();
         if (mainview()) |mv| mv.clear_editorconfig_values();
     }
+}
+
+pub fn reload_user_config() void {
+    current().reload_config();
 }
 
 fn reload_config(self: *Self) void {

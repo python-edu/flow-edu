@@ -1406,10 +1406,46 @@ const cmds = struct {
 
     pub fn open_config(_: *Self, _: Ctx) Result {
         var file_name_buffer: [std.posix.PATH_MAX]u8 = undefined;
-        const file_name = try root.get_config_file_name(@import("config"), &file_name_buffer);
+        const file_name = try root.ensure_science_config(&file_name_buffer);
         try tp.self_pid().send(.{ "cmd", "navigate", .{ .file = file_name } });
     }
-    pub const open_config_meta: Meta = .{ .description = "Edit configuration" };
+    pub const open_config_meta: Meta = .{ .description = "config: Edit TOML user configuration" };
+
+    pub fn config_reload(_: *Self, _: Ctx) Result {
+        tui.reload_user_config();
+    }
+    pub const config_reload_meta: Meta = .{ .description = "config-reload: Reload user configuration" };
+
+    pub fn default_config(self: *Self, ctx: Ctx) Result {
+        var content: std.Io.Writer.Allocating = .init(self.allocator);
+        defer content.deinit();
+        try root.write_science_defaults(&content.writer);
+        try self.create_editor(ctx.now);
+        try command.executeName("open_scratch_buffer", command.fmt(.{ "default config", content.written(), "toml" }));
+        tui.need_render(@src());
+        self.location_update_from_editor();
+    }
+    pub const default_config_meta: Meta = .{ .description = "default-config: Show built-in configuration" };
+
+    fn open_health_report(self: *Self, ctx: Ctx, language: ?[]const u8) Result {
+        var content: std.Io.Writer.Allocating = .init(self.allocator);
+        defer content.deinit();
+        try root.write_science_health(self.allocator, &content.writer, language);
+        try self.create_editor(ctx.now);
+        try command.executeName("open_scratch_buffer", command.fmt(.{ "health", content.written(), "text" }));
+        tui.need_render(@src());
+        self.location_update_from_editor();
+    }
+    pub fn health(self: *Self, ctx: Ctx) Result {
+        const language = if (tui.get_active_editor()) |editor| if (editor.file_type) |ft| ft.name else "text" else null;
+        return open_health_report(self, ctx, language);
+    }
+    pub const health_meta: Meta = .{ .description = "health: Editor and optional tools" };
+
+    pub fn health_python(self: *Self, ctx: Ctx) Result {
+        return open_health_report(self, ctx, "python");
+    }
+    pub const health_python_meta: Meta = .{ .description = "health python: Python tools" };
 
     pub fn open_gui_config(_: *Self, _: Ctx) Result {
         var file_name_buffer: [std.posix.PATH_MAX]u8 = undefined;

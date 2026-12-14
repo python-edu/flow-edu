@@ -97,6 +97,7 @@ fn symbol(status: LspStatus) []const u8 {
 
 fn format(self: *Self, buf: []u8) []const u8 {
     const server = self.current() orelse return "";
+    if (server.status == .not_found) return "";
     var writer: std.Io.Writer = .fixed(buf);
     const sym = symbol(server.status);
     switch (server.status) {

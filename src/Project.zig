@@ -405,7 +405,8 @@ pub fn handle_lsp_terminated(self: *Self, from: tp.pid_ref, lsp_name: []const u8
 pub fn handle_lsp_not_found(self: *Self, lsp_name: []const u8) void {
     self.mark_lsp_unavailable(lsp_name);
     self.notify_lsp_status(lsp_name, .not_found);
-    self.logger_lsp.print("'{s}' executable not found", .{lsp_name});
+    // An absent optional server is normal. Expose status to health checks,
+    // not to the editor's notification area.
 }
 
 pub const LspStatus = enum { starting, running, not_found, crashed, unavailable };

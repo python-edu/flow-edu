@@ -7,6 +7,8 @@ const flags = @import("flags");
 const zeit = @import("zeit");
 const builtin = @import("builtin");
 const bin_path = @import("bin_path");
+const science_toml = @import("science_toml.zig");
+const ScienceConfig = @import("config");
 const sep = std.fs.path.sep;
 
 const vars = @import("vars");
@@ -22,8 +24,8 @@ const build_options = @import("build_options");
 const log = @import("log");
 const RcClient = @import("RcClient");
 
-pub const version = "v0.0.4-science";
-pub const version_info = "Flow Science 0.0.4 (development)\nUpstream baseline: 13fa7aff\n\nUpstream build metadata:\n" ++ @embedFile("version_info") ++ "\n";
+pub const version = "v0.0.5-science";
+pub const version_info = "Flow Science 0.0.5 (development)\nUpstream baseline: 13fa7aff\n\nUpstream build metadata:\n" ++ @embedFile("version_info") ++ "\n";
 pub const version_number: []const u8 = if (version.len > 0 and version[0] == 'v') version[1..] else version;
 
 pub const max_diff_lines: usize = 250000;
@@ -102,6 +104,9 @@ pub fn main(init: std.process.Init) anyerror!u8 {
             .log_input = "Log input events",
             .language = "Force the language of the file to be opened",
             .list_languages = "Show available languages",
+            .health = "Report editor and optional tools [language]",
+            .config_path = "Print the user TOML configuration path",
+            .default_config = "Print the built-in editor configuration",
             .list_servers = "Show running instances",
             .json = "Output in JSON from script responses",
             .cbor = "Output in CBOR from script responses",
@@ -179,6 +184,9 @@ pub fn main(init: std.process.Init) anyerror!u8 {
         log_input: bool,
         language: ?[]const u8,
         list_languages: bool,
+        health: bool,
+        config_path: bool,
+        default_config: bool,
         list_servers: bool,
         json: bool,
         cbor: bool,
@@ -309,6 +317,29 @@ pub fn main(init: std.process.Init) anyerror!u8 {
 
     if (args.version) {
         try stdout.writeAll(version_info);
+        return 0;
+    }
+
+    if (args.health) {
+        if (args.positional.trailing.len > 1) {
+            try stderr.writeAll("Usage: flow --health [language]\n");
+            return 1;
+        }
+        defer free_loaded_files();
+        const lang = if (args.positional.trailing.len == 1) args.positional.trailing[0] else null;
+        write_science_health(a, stdout, lang) catch |e| {
+            try stderr.print("Health report failed: {s}\n", .{@errorName(e)});
+            return 1;
+        };
+        return 0;
+    }
+    if (args.config_path) {
+        var path_buf: [std.posix.PATH_MAX]u8 = undefined;
+        try stdout.print("{s}\n", .{try get_science_config_path(&path_buf)});
+        return 0;
+    }
+    if (args.default_config) {
+        try write_science_defaults(stdout);
         return 0;
     }
 
@@ -903,6 +934,9 @@ pub fn free_config(allocator: std.mem.Allocator, arena: ?*std.heap.ArenaAllocato
 }
 
 var config_mutex: std.Io.Mutex = .init;
+// Tracks the overrides applied to the live editor configuration. Health
+// queries read disk settings without altering this mask.
+var science_override_mask: science_toml.Mask(ScienceConfig) = @splat(false);
 
 var loaded_files_mutex: std.Io.Mutex = .init;
 var loaded_files: std.StringArrayHashMapUnmanaged(void) = .empty;
@@ -953,6 +987,11 @@ fn get_default(T: type) T {
 }
 
 pub fn read_config(T: type, allocator: std.mem.Allocator) struct { T, ?*std.heap.ArenaAllocator } {
+    const conf, const arena = read_config_internal(T, allocator, true, null);
+    return .{ conf, arena };
+}
+
+fn read_config_internal(T: type, allocator: std.mem.Allocator, track_overrides: bool, status_out: ?*TomlStatus) struct { T, ?*std.heap.ArenaAllocator } {
     config_mutex.lockUncancelable(global_init.io);
     defer config_mutex.unlock(global_init.io);
     var file_name_buffer: [std.posix.PATH_MAX]u8 = undefined;
@@ -963,7 +1002,98 @@ pub fn read_config(T: type, allocator: std.mem.Allocator) struct { T, ?*std.heap
     var conf: T = get_default(T);
     _ = read_config_file(T, arena.allocator(), &conf, &bufs, file_name);
     read_nested_include_files(T, arena.allocator(), &conf, &bufs, file_name);
+    if (T == ScienceConfig) {
+        var mask: science_toml.Mask(ScienceConfig) = @splat(false);
+        const status = load_science_toml(arena.allocator(), &conf, &mask);
+        if (track_overrides) science_override_mask = mask;
+        if (status_out) |p| p.* = status;
+    }
     return .{ conf, arena };
+}
+
+pub fn get_science_config_path(buffer: []u8) ![]const u8 {
+    return get_app_config_dir_file_name(application_name, "config.toml", buffer);
+}
+
+pub fn ensure_science_config(buffer: []u8) ![]const u8 {
+    const path = try get_science_config_path(buffer);
+    var file = std.Io.Dir.createFileAbsolute(global_init.io, path, .{ .exclusive = true }) catch |e| switch (e) {
+        error.PathAlreadyExists => return path,
+        else => return e,
+    };
+    defer file.close(global_init.io);
+    var buf: [1024]u8 = undefined;
+    var writer = file.writer(global_init.io, &buf);
+    try writer.interface.writeAll("# Flow Science user overrides. Leave unused settings commented.\n# See --default-config for the supported keys.\n# theme = \"onedark-science\"\n# completion_min_chars = 2\n# completion_sources = [\"buffer\", \"open_buffers\", \"lsp\"]\n");
+    try writer.flush();
+    return path;
+}
+
+const TomlStatus = enum { absent, loaded, invalid };
+
+fn load_science_toml(a: std.mem.Allocator, conf: *ScienceConfig, mask: ?*science_toml.Mask(ScienceConfig)) TomlStatus {
+    var path_buf: [std.posix.PATH_MAX]u8 = undefined;
+    const path = get_science_config_path(&path_buf) catch return .invalid;
+    const io = global_init.io;
+    const file = std.Io.Dir.openFileAbsolute(io, path, .{ .mode = .read_only }) catch |e| switch (e) {
+        error.FileNotFound => return .absent,
+        else => return .invalid,
+    };
+    defer file.close(io);
+    const stat = file.stat(io) catch return .invalid;
+    if (stat.size > 1024 * 1024) return .invalid;
+    const bytes = a.alloc(u8, @intCast(stat.size)) catch return .invalid;
+    const len = file.readPositionalAll(io, bytes, 0) catch return .invalid;
+    var line: usize = 0;
+    science_toml.parse_mask(ScienceConfig, a, conf, bytes[0..len], &line, mask) catch |e| {
+        std.log.err("{s}:{d}: {s}; TOML overrides ignored", .{ path, line, @errorName(e) });
+        return .invalid;
+    };
+    record_loaded_file(path);
+    return .loaded;
+}
+
+pub fn write_science_defaults(w: *std.Io.Writer) !void {
+    return science_toml.defaults(ScienceConfig, w);
+}
+
+fn health_command(a: std.mem.Allocator, w: *std.Io.Writer, label: []const u8, cmd: ?[]const []const u8) !void {
+    if (cmd) |argv_| {
+        if (argv_.len > 0) {
+            try w.print("  {s}: {s} ({s})\n", .{ label, argv_[0], if (bin_path.can_execute(a, argv_[0])) "available on PATH" else "not found; optional" });
+            return;
+        }
+    }
+    try w.print("  {s}: not configured\n", .{label});
+}
+
+pub fn write_science_health(a: std.mem.Allocator, w: *std.Io.Writer, language: ?[]const u8) !void {
+    var status: TomlStatus = .invalid;
+    const conf, const arena = read_config_internal(ScienceConfig, a, false, &status);
+    defer free_config(a, arena);
+    var path_buf: [std.posix.PATH_MAX]u8 = undefined;
+    try w.print("Flow Science {s} - health\n\nConfiguration (on disk)\n  Path: {s}\n  TOML: {s}\n  Input mode: {s}\n  Theme: {s}\n  Completion minimum: {d}\n  Completion sources:", .{ version_number, try get_science_config_path(&path_buf), switch (status) {
+        .absent => "not present (optional)",
+        .loaded => "loaded",
+        .invalid => "invalid or unreadable (ignored)",
+    }, conf.input_mode, conf.theme, conf.completion_min_chars });
+    for (conf.completion_sources) |source| try w.print(" {s}", .{source});
+    try w.writeAll("\n\nBuilt-in features\n  Text completion: built in\n  Syntax highlighting: Tree-sitter\n  Spell checking: not implemented yet\n\nTools (presence check only; no server is started)\n");
+    const lang = language orelse "python";
+    const ft = try @import("file_type_config").get(lang);
+    if (ft == null and !std.mem.eql(u8, lang, "text")) {
+        try w.print("  Unknown language: {s}\n", .{lang});
+        return error.UnknownLanguage;
+    }
+    try w.print("  Language: {s}\n", .{lang});
+    try health_command(a, w, "Configured language server", if (ft) |f| f.language_server else null);
+    try health_command(a, w, "Configured formatter", if (ft) |f| f.formatter else null);
+    if (std.mem.eql(u8, lang, "python")) {
+        try health_command(a, w, "Python", &.{if (builtin.os.tag == .windows) "python" else "python3"});
+        try health_command(a, w, "Alternative server (not automatically selected)", &.{"jedi-language-server"});
+    }
+    try health_command(a, w, "Git", &.{"git"});
+    try w.writeAll("\nMissing optional tools do not prevent editing.\n");
 }
 
 // returns true if the file was found
@@ -1128,9 +1258,21 @@ pub fn write_config(data: anytype, allocator: std.mem.Allocator) (ConfigDirError
     const T = @TypeOf(data);
     config_mutex.lockUncancelable(global_init.io);
     defer config_mutex.unlock(global_init.io);
-    _ = allocator;
     var file_name_buffer: [std.posix.PATH_MAX]u8 = undefined;
     const file_name = try get_app_config_file_name(application_name, @typeName(T), &file_name_buffer);
+    var save_arena = std.heap.ArenaAllocator.init(allocator);
+    defer save_arena.deinit();
+    var saved = data;
+    if (T == ScienceConfig) {
+        if (std.mem.indexOfScalar(bool, &science_override_mask, true) != null) {
+            var original: T = .{};
+            var bufs: [][]const u8 = &.{};
+            _ = read_config_file(T, save_arena.allocator(), &original, &bufs, file_name);
+            inline for (@typeInfo(T).@"struct".field_names, 0..) |name, idx| {
+                if (science_override_mask[idx]) @field(saved, name) = @field(original, name);
+            }
+        }
+    }
     var atomic = create_config_file_atomic(file_name) catch |e| {
         std.log.err("createFileAtomic failed with {any} for: {s}", .{ e, file_name });
         return error.CreateConfigFileFailed;
@@ -1151,7 +1293,7 @@ pub fn write_config(data: anytype, allocator: std.mem.Allocator) (ConfigDirError
         \\
     , .{});
 
-    write_config_to_writer_no_header(T, data, &writer.interface) catch |e| {
+    write_config_to_writer_no_header(T, saved, &writer.interface) catch |e| {
         std.log.err("write file failed with {any} for: {s}", .{ e, file_name });
         return error.WriteConfigFileFailed;
     };
