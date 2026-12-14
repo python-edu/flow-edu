@@ -22,6 +22,7 @@ const builtin_keybinds = std.StaticStringMap([]const u8).initComptime(.{
     .{ "flow", @embedFile("builtin/flow.json") },
     .{ "vim", @embedFile("builtin/vim.json") },
     .{ "helix", @embedFile("builtin/helix.json") },
+    .{ "science", @embedFile("builtin/science.json") },
     .{ "emacs", @embedFile("builtin/emacs.json") },
 });
 
@@ -43,7 +44,7 @@ const Commands = command.Collection(struct {
             return error.InvalidIntegerParameterArgument;
         if (digit > 9)
             return error.InvalidIntegerParameterDigit;
-        integer_argument = if (integer_argument) |x| x * 10 + digit else digit;
+        integer_argument = if (integer_argument) |x| x *| 10 +| digit else digit;
     }
     pub const add_integer_argument_digit_meta: Meta = .{
         .description = "Add integer argument",
@@ -225,6 +226,7 @@ pub fn get_namespaces(allocator: std.mem.Allocator) ![]const []const u8 {
     try result.append(allocator, try allocator.dupe(u8, "emacs"));
     try result.append(allocator, try allocator.dupe(u8, "vim"));
     try result.append(allocator, try allocator.dupe(u8, "helix"));
+    try result.append(allocator, try allocator.dupe(u8, "science"));
     for (namespaces) |namespace| {
         var exists = false;
         for (result.items) |existing|

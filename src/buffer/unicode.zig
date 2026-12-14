@@ -272,3 +272,21 @@ const Utf8PartialView = struct {
         };
     }
 };
+
+/// Word classes for Science motions. Whitespace is never a separate word.
+pub const ScienceWordClass = enum { space, word, punctuation };
+
+pub fn science_word_class(egc: []const u8) ScienceWordClass {
+    if (egc.len == 0) return .space;
+    var iter = Utf8View.initUnchecked(egc).iterator();
+    const cp = iter.nextCodepoint() orelse return .space;
+    switch (cp) {
+        ' ', '\t', '\n', '\r', 0x0b, 0x0c, 0x85 => return .space,
+        else => {},
+    }
+    return switch (uucode.get(.general_category, cp)) {
+        .separator_space, .separator_line, .separator_paragraph => .space,
+        .letter_uppercase, .letter_lowercase, .letter_titlecase, .letter_modifier, .letter_other, .number_decimal_digit, .number_letter, .number_other, .mark_nonspacing, .mark_spacing_combining, .mark_enclosing, .punctuation_connector => .word,
+        else => .punctuation,
+    };
+}

@@ -1,0 +1,95 @@
+{
+    "settings": {
+        "inherit": "helix"
+    },
+    "normal": {
+        "name": "SCI",
+        "press": [
+            [
+                "x",
+                "science_lines_down"
+            ],
+            [
+                "X",
+                "science_lines_up"
+            ],
+            [
+                "w",
+                "science_words_forward"
+            ],
+            [
+                "W",
+                "science_long_words_forward"
+            ],
+            [
+                "b",
+                "science_words_backward"
+            ],
+            [
+                "B",
+                "science_long_words_backward"
+            ],
+            [
+                "g 0",
+                "move_begin"
+            ],
+            [
+                "g 9",
+                "move_end"
+            ],
+            [
+                "g 1",
+                "science_first_nonblank"
+            ],
+            [
+                "home",
+                "science_first_nonblank"
+            ]
+        ]
+    },
+    "select": {
+        "name": "SEL",
+        "press": [
+            [
+                "x",
+                "science_lines_down"
+            ],
+            [
+                "X",
+                "science_lines_up"
+            ],
+            [
+                "w",
+                "science_extend_words_forward"
+            ],
+            [
+                "W",
+                "science_extend_long_words_forward"
+            ],
+            [
+                "b",
+                "science_extend_words_backward"
+            ],
+            [
+                "B",
+                "science_extend_long_words_backward"
+            ],
+            [
+                "g 0",
+                "science_select_begin"
+            ],
+            [
+                "g 9",
+                "science_select_end"
+            ],
+            [
+                "g 1",
+                "science_select_first_nonblank"
+            ],
+            [
+                "home",
+                "science_select_first_nonblank"
+            ]
+        ]
+    }
+}

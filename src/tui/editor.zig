@@ -4981,6 +4981,183 @@ pub const Editor = struct {
     }
     pub const delete_to_end_meta: Meta = .{ .description = "Delete to end of line" };
 
+    // Science selections use the same half-open ranges as the buffer.
+    fn science_count(ctx: Context) usize {
+        var count: usize = 1;
+        _ = ctx.args.match(.{tp.extract(&count)}) catch false;
+        return @max(count, 1);
+    }
+
+    fn science_set_selection(cursel: *CurSel, begin: Cursor, end: Cursor) void {
+        cursel.cursor = end;
+        cursel.selection = if (begin.eql(end)) null else .{ .begin = begin, .end = end };
+    }
+
+    fn science_lines(self: *Self, ctx: Context, backward: bool) Result {
+        const root = try self.buf_root();
+        const count = science_count(ctx);
+        for (self.cursels.items) |*item| if (item.*) |*cursel| {
+            const row = @min(cursel.cursor.row, root.lines() - 1);
+            const first = if (backward) row -| (count - 1) else row;
+            const last = if (backward) row else @min(row +| (count - 1), root.lines() - 1);
+            const start: Cursor = .{ .row = first };
+            var finish: Cursor = .{ .row = last };
+            finish.move_end(root, self.metrics);
+            finish.move_right(root, self.metrics) catch {};
+            if (backward) science_set_selection(cursel, finish, start) else science_set_selection(cursel, start, finish);
+        };
+        self.collapse_cursors();
+        self.clamp(ctx.now);
+    }
+
+    pub fn science_lines_down(self: *Self, ctx: Context) Result {
+        try self.science_lines(ctx, false);
+    }
+    pub const science_lines_down_meta: Meta = .{ .description = "Science: select complete lines downward", .arguments = &.{.integer} };
+
+    pub fn science_lines_up(self: *Self, ctx: Context) Result {
+        try self.science_lines(ctx, true);
+    }
+    pub const science_lines_up_meta: Meta = .{ .description = "Science: select complete lines upward", .arguments = &.{.integer} };
+
+    fn science_class(root: Buffer.Root, cursor: Cursor, metrics: Buffer.Metrics, long: bool) Buffer.unicode.ScienceWordClass {
+        const egc, _, _ = root.egc_at(cursor.row, cursor.col, metrics) catch return .space;
+        const class = Buffer.unicode.science_word_class(egc);
+        return if (long and class != .space) .word else class;
+    }
+
+    fn science_word_step(root: Buffer.Root, cursor: *Cursor, metrics: Buffer.Metrics, backward: bool, long: bool) void {
+        if (backward) {
+            cursor.move_left(root, metrics) catch return;
+            while (science_class(root, cursor.*, metrics, long) == .space)
+                cursor.move_left(root, metrics) catch return;
+            const class = science_class(root, cursor.*, metrics, long);
+            while (true) {
+                var previous = cursor.*;
+                previous.move_left(root, metrics) catch return;
+                if (science_class(root, previous, metrics, long) != class) return;
+                cursor.* = previous;
+            }
+        } else {
+            while (science_class(root, cursor.*, metrics, long) == .space)
+                cursor.move_right(root, metrics) catch return;
+            const class = science_class(root, cursor.*, metrics, long);
+            while (science_class(root, cursor.*, metrics, long) == class)
+                cursor.move_right(root, metrics) catch return;
+            while (science_class(root, cursor.*, metrics, long) == .space)
+                cursor.move_right(root, metrics) catch return;
+        }
+    }
+
+    fn science_extend_range(cursel: *CurSel, end: Cursor) void {
+        var anchor = if (cursel.selection) |sel| sel.begin else cursel.cursor;
+        if (cursel.selection) |sel| {
+            if (cursel.cursor.eql(sel.begin) and !sel.is_reversed() and anchor.right_of(end)) {
+                anchor = sel.end;
+            }
+        }
+        science_set_selection(cursel, anchor, end);
+    }
+
+    fn science_words(self: *Self, ctx: Context, backward: bool, long: bool, extend: bool) Result {
+        const root = try self.buf_root();
+        const count = science_count(ctx);
+        for (self.cursels.items) |*item| if (item.*) |*cursel| {
+            const start = cursel.cursor;
+            var end = start;
+            var n: usize = 0;
+            while (n < count) : (n += 1) {
+                const previous = end;
+                science_word_step(root, &end, self.metrics, backward, long);
+                if (end.eql(previous)) break;
+            }
+            if (extend) science_extend_range(cursel, end) else science_set_selection(cursel, start, end);
+        };
+        self.collapse_cursors();
+        self.clamp(ctx.now);
+    }
+
+    pub fn science_words_forward(self: *Self, ctx: Context) Result {
+        try self.science_words(ctx, false, false, false);
+    }
+    pub const science_words_forward_meta: Meta = .{ .description = "Science: words forward", .arguments = &.{.integer} };
+
+    pub fn science_long_words_forward(self: *Self, ctx: Context) Result {
+        try self.science_words(ctx, false, true, false);
+    }
+    pub const science_long_words_forward_meta: Meta = .{ .description = "Science: long words forward", .arguments = &.{.integer} };
+
+    pub fn science_words_backward(self: *Self, ctx: Context) Result {
+        try self.science_words(ctx, true, false, false);
+    }
+    pub const science_words_backward_meta: Meta = .{ .description = "Science: words backward", .arguments = &.{.integer} };
+
+    pub fn science_long_words_backward(self: *Self, ctx: Context) Result {
+        try self.science_words(ctx, true, true, false);
+    }
+    pub const science_long_words_backward_meta: Meta = .{ .description = "Science: long words backward", .arguments = &.{.integer} };
+
+    pub fn science_extend_words_forward(self: *Self, ctx: Context) Result {
+        try self.science_words(ctx, false, false, true);
+    }
+    pub const science_extend_words_forward_meta: Meta = .{ .description = "Science: extend words forward", .arguments = &.{.integer} };
+
+    pub fn science_extend_long_words_forward(self: *Self, ctx: Context) Result {
+        try self.science_words(ctx, false, true, true);
+    }
+    pub const science_extend_long_words_forward_meta: Meta = .{ .description = "Science: extend long words forward", .arguments = &.{.integer} };
+
+    pub fn science_extend_words_backward(self: *Self, ctx: Context) Result {
+        try self.science_words(ctx, true, false, true);
+    }
+    pub const science_extend_words_backward_meta: Meta = .{ .description = "Science: extend words backward", .arguments = &.{.integer} };
+
+    pub fn science_extend_long_words_backward(self: *Self, ctx: Context) Result {
+        try self.science_words(ctx, true, true, true);
+    }
+    pub const science_extend_long_words_backward_meta: Meta = .{ .description = "Science: extend long words backward", .arguments = &.{.integer} };
+
+    fn science_line_boundary(self: *Self, ctx: Context, boundary: enum { begin, end, first_nonblank }, extend: bool) Result {
+        const root = try self.buf_root();
+        for (self.cursels.items) |*item| if (item.*) |*cursel| {
+            var end = cursel.cursor;
+            switch (boundary) {
+                .begin => end.move_begin(),
+                .end => end.move_end(root, self.metrics),
+                .first_nonblank => {
+                    const col = find_first_non_ws(root, end.row, self.metrics);
+                    end.move_to(root, end.row, col, self.metrics) catch {};
+                },
+            }
+            if (extend) science_extend_range(cursel, end) else {
+                cursel.cursor = end;
+                cursel.selection = null;
+            }
+        };
+        self.collapse_cursors();
+        self.clamp(ctx.now);
+    }
+
+    pub fn science_first_nonblank(self: *Self, ctx: Context) Result {
+        try self.science_line_boundary(ctx, .first_nonblank, false);
+    }
+    pub const science_first_nonblank_meta: Meta = .{ .description = "Science: first nonblank character", .arguments = &.{.integer} };
+
+    pub fn science_select_begin(self: *Self, ctx: Context) Result {
+        try self.science_line_boundary(ctx, .begin, true);
+    }
+    pub const science_select_begin_meta: Meta = .{ .description = "Science: select to begin", .arguments = &.{.integer} };
+
+    pub fn science_select_end(self: *Self, ctx: Context) Result {
+        try self.science_line_boundary(ctx, .end, true);
+    }
+    pub const science_select_end_meta: Meta = .{ .description = "Science: select to end", .arguments = &.{.integer} };
+
+    pub fn science_select_first_nonblank(self: *Self, ctx: Context) Result {
+        try self.science_line_boundary(ctx, .first_nonblank, true);
+    }
+    pub const science_select_first_nonblank_meta: Meta = .{ .description = "Science: select to first nonblank", .arguments = &.{.integer} };
+
     pub fn select_line(self: *Self, ctx: Context) Result {
         const root = try self.buf_root();
         var repeat: usize = 1;
