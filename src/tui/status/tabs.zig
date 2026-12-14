@@ -365,7 +365,10 @@ pub const TabBar = struct {
     pub fn receive(self: *Self, _: tp.pid_ref, m: tp.message) error{Exit}!bool {
         var buffer_ref: Buffer.Ref = undefined;
         var tab_idx: usize = 0;
-        if (try m.match(.{"next_tab"})) {
+        var forward: bool = false;
+        if (try m.match(.{ "science_cycle_buffer", tp.extract(&forward) })) {
+            self.science_cycle_buffer(forward);
+        } else if (try m.match(.{"next_tab"})) {
             self.select_next_tab();
         } else if (try m.match(.{"previous_tab"})) {
             self.select_previous_tab();
@@ -654,6 +657,30 @@ pub const TabBar = struct {
                 previous_view = btn.opts.ctx.view;
             };
         return .{ null, 0 };
+    }
+
+    fn science_cycle_buffer(self: *Self, forward: bool) void {
+        const mv = tui.mainview() orelse return;
+        const active_view = mv.get_active_view();
+        const active = if (mv.get_active_buffer()) |buffer| buffer.to_ref() else null;
+        const split = self.split_at(active_view) orelse return;
+        var first: ?Buffer.Ref = null;
+        var last: ?Buffer.Ref = null;
+        var next: ?Buffer.Ref = null;
+        var previous: ?Buffer.Ref = null;
+        var found = false;
+        for (split.widgets.items) |*w| if (w.widget.dynamic_cast(Tab.ButtonType)) |btn| {
+            const ref = btn.opts.ctx.buffer_ref;
+            if (first == null) first = ref;
+            if (found and next == null) next = ref;
+            if (ref == active) {
+                previous = last;
+                found = true;
+            }
+            last = ref;
+        };
+        const target = if (forward) next orelse first else previous orelse last;
+        if (target) |ref| if (ref != active) navigate_to_buffer(ref);
     }
 
     fn select_next_tab(self: *Self) void {

@@ -33,6 +33,7 @@ pub const ParseError = error{
     InvalidModifier,
     InvalidEscapeSequenceEnd,
     InvalidHomeBinding,
+    InvalidPageBinding,
     InvalidEndBinding,
     InvalidBSBinding,
     InvalidInsertBinding,
@@ -72,6 +73,7 @@ pub fn parse_key_events(allocator: std.mem.Allocator, str: []const u8) ParseErro
         left,
         right,
         home,
+        page,
         end,
         insert,
         bs,
@@ -204,6 +206,9 @@ pub fn parse_key_events(allocator: std.mem.Allocator, str: []const u8) ParseErro
                             ),
                         }
                     },
+                    'P' => {
+                        state = .page;
+                    },
                     'H' => {
                         state = .home;
                     },
@@ -229,6 +234,18 @@ pub fn parse_key_events(allocator: std.mem.Allocator, str: []const u8) ParseErro
                     state = .escape_sequence_end;
                     i += 3;
                 } else return parse_error(error.InvalidEndBinding, "str: {s}, i: {} c: {c}", .{ str, i, str[i] });
+            },
+            .page => {
+                const key, const len = if (std.mem.startsWith(u8, str[i..], "PageUp"))
+                    .{ input.key.page_up, @as(usize, 6) }
+                else if (std.mem.startsWith(u8, str[i..], "PageDown"))
+                    .{ input.key.page_down, @as(usize, 8) }
+                else
+                    return parse_error(error.InvalidPageBinding, "str: {s}, i: {}", .{ str, i });
+                try result.append(allocator, from_key_mods(key, modifiers));
+                modifiers = 0;
+                state = .escape_sequence_end;
+                i += len;
             },
             .home => {
                 if (std.mem.indexOf(u8, str[i..], "Home") == 0) {

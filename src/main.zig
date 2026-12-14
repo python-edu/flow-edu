@@ -22,8 +22,8 @@ const build_options = @import("build_options");
 const log = @import("log");
 const RcClient = @import("RcClient");
 
-pub const version = "v0.0.1-science";
-pub const version_info = "Flow Science 0.0.1 (development)\nUpstream baseline: 13fa7aff\n\nUpstream build metadata:\n" ++ @embedFile("version_info") ++ "\n";
+pub const version = "v0.0.2-science";
+pub const version_info = "Flow Science 0.0.2 (development)\nUpstream baseline: 13fa7aff\n\nUpstream build metadata:\n" ++ @embedFile("version_info") ++ "\n";
 pub const version_number: []const u8 = if (version.len > 0 and version[0] == 'v') version[1..] else version;
 
 pub const max_diff_lines: usize = 250000;
@@ -122,6 +122,8 @@ pub fn main(init: std.process.Init) anyerror!u8 {
             .scratch = "Open a scratch (temporary) buffer on start",
             .new_file = "Create a new untitled file on start",
             .no_stdin = "Ignore data passed on stdin",
+            .vsplit = "Open files side by side, first file active",
+            .hsplit = "Open files one above another, first file active",
             .file_name = "File name of buffer",
             .hidden = "Create the buffer hidden",
             .dark = "Use dark color scheme",
@@ -146,6 +148,7 @@ pub fn main(init: std.process.Init) anyerror!u8 {
             .new_file = 'n',
             .version = 'v',
             .no_connect = 'X',
+            .vsplit = 's',
         };
 
         project: ?[]const u8,
@@ -196,6 +199,8 @@ pub fn main(init: std.process.Init) anyerror!u8 {
         scratch: bool,
         new_file: bool,
         no_stdin: bool,
+        vsplit: bool,
+        hsplit: bool,
         file_name: ?[]const u8,
         hidden: bool,
         dark: bool,
@@ -212,6 +217,18 @@ pub fn main(init: std.process.Init) anyerror!u8 {
     @setEvalBranchQuota(2000);
     var args = flags.parse(io, init.environ_map, args_alloc, application_name, Flags, .{});
 
+    if (args.vsplit and args.hsplit) {
+        std.debug.print("--vsplit and --hsplit cannot be combined\n", .{});
+        exit(1);
+    }
+    const split_start = args.vsplit or args.hsplit;
+    if (split_start) {
+        if (args.connect != null or args.terminal or args.run_command or args.run_in_terminal or args.restore_session or args.restore_session_file != null) {
+            std.debug.print("Split startup requires a new editor instance without session restoration\n", .{});
+            exit(1);
+        }
+        args.no_connect = true;
+    }
     if (args.wait and args.no_wait) {
         std.debug.print("--wait and --no-wait cannot be used together\n", .{});
         exit(1);
@@ -603,7 +620,17 @@ pub fn main(init: std.process.Init) anyerror!u8 {
         },
     };
 
-    for (links.items) |link| {
+    if (split_start) {
+        var index: usize = 0;
+        for (links.items) |link| switch (link) {
+            .file => |file| {
+                try main_proc.send(.{ "cmd", "science_start_file", .{ index, args.hsplit, file_link.navigate_args(file) } });
+                index += 1;
+            },
+            else => {},
+        };
+        if (index > 0) try main_proc.send(.{ "cmd", "science_focus_first" });
+    } else for (links.items) |link| {
         try file_link.navigate(main_proc.ref(), &link);
     }
 

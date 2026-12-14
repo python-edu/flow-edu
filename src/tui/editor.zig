@@ -9965,11 +9965,50 @@ pub const EditorWidget = struct {
     const Self = @This();
     const Commands = command.Collection(Editor);
 
+    const SplitHeader = struct {
+        plane: Plane,
+        editor_widget: *Self,
+
+        fn create(allocator: Allocator, parent: Plane, editor_widget: *Self) !Widget {
+            const header = try allocator.create(SplitHeader);
+            errdefer allocator.destroy(header);
+            header.* = .{ .plane = try Plane.init(&(Widget.Box{}).opts("science.split_header"), parent), .editor_widget = editor_widget };
+            return Widget.to(header);
+        }
+
+        pub fn deinit(header: *SplitHeader, allocator: Allocator) void {
+            header.plane.deinit();
+            allocator.destroy(header);
+        }
+
+        pub fn layout(_: *SplitHeader) Widget.Layout {
+            const count = if (tui.mainview()) |mv| mv.get_view_count() else 0;
+            return .{ .static = if (count > 1) 1 else 0 };
+        }
+
+        pub fn render(header: *SplitHeader, theme: *const Widget.Theme) bool {
+            if (header.layout().static == 0 or header.plane.dim_y() == 0 or header.plane.dim_x() == 0) return false;
+            const style = if (header.editor_widget.focused) theme.statusbar else theme.editor;
+            header.plane.set_base_style(style);
+            header.plane.erase();
+            header.plane.home();
+            header.plane.set_style(style);
+            const editor = &header.editor_widget.editor;
+            _ = header.plane.putstr(if (header.editor_widget.focused) "* " else "  ") catch 0;
+            if (editor.buffer) |buffer| {
+                if (buffer.is_dirty()) _ = header.plane.putstr("+ ") catch 0;
+                _ = header.plane.putstr(std.fs.path.basename(buffer.get_file_path())) catch 0;
+            }
+            return false;
+        }
+    };
+
     fn create(allocator: Allocator, parent: Plane, buffer_manager: *Buffer.Manager, layer_ids_: LayerIds, now: std.Io.Timestamp) !Widget {
         const layer = try tui.WidgetLayerBox.create(allocator, parent, .{ .name = "editor.layer", .id = layer_ids_.box });
         layer.z_index = .main;
         errdefer layer.deinit(allocator);
-        const container = try WidgetList.createH(allocator, layer.inner_plane(), "editor.container", .dynamic);
+        const outer = try WidgetList.createV(allocator, layer.inner_plane(), "science.editor_outer", .dynamic);
+        const container = try WidgetList.createH(allocator, outer.plane, "editor.container", .dynamic);
         container.trailing_layer_id = layer_ids_.trailing;
         const self = try allocator.create(Self);
         errdefer allocator.destroy(self);
@@ -9995,7 +10034,9 @@ pub const EditorWidget = struct {
             }
             try container.add(scrollbar);
         }
-        layer.set(container.widget());
+        try outer.add(try SplitHeader.create(allocator, outer.plane, self));
+        try outer.add(container.widget());
+        layer.set(outer.widget());
         layer.ctx = self;
         layer.after_submit = after_layer_submit;
         return layer.widget();

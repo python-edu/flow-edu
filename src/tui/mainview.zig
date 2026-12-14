@@ -2835,6 +2835,43 @@ const cmds = struct {
     }
     pub const show_home_meta: Meta = .{};
 
+    // Split-start navigation is serialized because loading a file is asynchronous.
+    pub fn science_start_file(self: *Self, ctx: Ctx) Result {
+        if (try self.queue_after_navigation("science_start_file", ctx)) return;
+        var index: usize = undefined;
+        var horizontal: bool = undefined;
+        var args: cbor.Raw = .empty;
+        if (!try ctx.args.match(.{ tp.extract(&index), tp.extract(&horizontal), tp.extract(&args) }))
+            return error.InvalidNavigateArgument;
+        if (index > 0) {
+            try self.science_add_split(horizontal);
+        }
+        try navigate(self, Ctx.init(.{ .buf = args.bytes }));
+    }
+    pub const science_start_file_meta: Meta = .{};
+
+    pub fn science_focus_first(self: *Self, ctx: Ctx) Result {
+        if (try self.queue_after_navigation("science_focus_first", ctx)) return;
+        try self.focus_view(0);
+        tui.need_render(@src());
+    }
+    pub const science_focus_first_meta: Meta = .{};
+
+    pub fn vs(self: *Self, _: Ctx) Result {
+        try self.science_add_split(false);
+    }
+    pub const vs_meta: Meta = .{ .description = "vs: Vertical split" };
+
+    pub fn hs(self: *Self, _: Ctx) Result {
+        try self.science_add_split(true);
+    }
+    pub const hs_meta: Meta = .{ .description = "hs: Horizontal split" };
+
+    pub fn sp(self: *Self, ctx: Ctx) Result {
+        try hs(self, ctx);
+    }
+    pub const sp_meta: Meta = .{ .description = "sp: Horizontal split (Vim alias)" };
+
     pub fn add_split(self: *Self, _: Ctx) Result {
         return self.create_home_split();
     }
@@ -2883,6 +2920,28 @@ const cmds = struct {
         try self.focus_view(n);
     }
     pub const focus_split_meta: Meta = .{ .description = "Focus split view", .arguments = &.{.integer} };
+
+    pub fn science_next_pane(self: *Self, _: Ctx) Result {
+        const count = self.get_view_count();
+        if (count > 1) try self.focus_view((self.active_view + 1) % count);
+    }
+    pub const science_next_pane_meta: Meta = .{ .description = "Focus next pane (cycle)" };
+
+    pub fn science_previous_pane(self: *Self, _: Ctx) Result {
+        const count = self.get_view_count();
+        if (count > 1) try self.focus_view(if (self.active_view == 0) count - 1 else self.active_view - 1);
+    }
+    pub const science_previous_pane_meta: Meta = .{ .description = "Focus previous pane (cycle)" };
+
+    pub fn science_next_buffer(self: *Self, _: Ctx) Result {
+        _ = try self.widgets_widget.msg(.{ "science_cycle_buffer", true });
+    }
+    pub const science_next_buffer_meta: Meta = .{ .description = "Next buffer in active pane" };
+
+    pub fn science_previous_buffer(self: *Self, _: Ctx) Result {
+        _ = try self.widgets_widget.msg(.{ "science_cycle_buffer", false });
+    }
+    pub const science_previous_buffer_meta: Meta = .{ .description = "Previous buffer in active pane" };
 
     pub fn focus_next_split(self: *Self, _: Ctx) Result {
         if (self.active_view + 1 < self.views.widgets.items.len)
@@ -5279,6 +5338,29 @@ pub fn trigger_characters_update(self: *Self, m: tp.message) void {
 
 const BufferKind = enum { new_file, scratch, stdin, file };
 const BufferVisibility = enum { shown, hidden };
+
+fn science_add_split(self: *Self, horizontal: bool) !void {
+    const direction: Widget.Direction = if (horizontal) .vertical else .horizontal;
+    // The upstream layout is a flat list, not a split tree. Do not silently rearrange existing panes.
+    if (self.views.widgets.items.len > 1 and self.views.direction != direction)
+        return error.MixedSplitDirectionsNotSupported;
+    self.views.direction = direction;
+    try self.create_home_split();
+}
+
+fn queue_after_navigation(self: *Self, name: []const u8, ctx: command.Context) !bool {
+    if (self.pending_navigations == 0) return false;
+    var m: std.Io.Writer.Allocating = .init(self.allocator);
+    defer m.deinit();
+    if (ctx.args.buf.len == 0)
+        try cbor.writeValue(&m.writer, .{ "cmd", name })
+    else
+        try cbor.writeValue(&m.writer, .{ "cmd", name, cbor.Raw{ .bytes = ctx.args.buf } });
+    const owned = try m.toOwnedSlice();
+    errdefer self.allocator.free(owned);
+    try self.after_navigations.append(self.allocator, owned);
+    return true;
+}
 
 fn create_buffer_after_navigations(self: *Self, ctx: command.Context) error{ OutOfMemory, WriteFailed }!bool {
     if (self.pending_navigations == 0) return false;

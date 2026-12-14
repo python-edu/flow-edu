@@ -7,6 +7,10 @@
         "syntax": "vim",
         "on_match_failure": "ignore",
         "press": [
+            ["<A-PageUp>", "science_previous_pane"],
+            ["<A-PageDown>", "science_next_pane"],
+            ["<C-PageUp>", "science_previous_buffer"],
+            ["<C-PageDown>", "science_next_buffer"],
             ["<Space>/", "find_in_files"],
             ["<Space>'", "last_palette"],
 
