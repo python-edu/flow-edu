@@ -10,7 +10,8 @@ pub const Type = @import("palette.zig").Create(@This());
 const module_name = @typeName(@This());
 const Widget = @import("../../Widget.zig");
 
-pub const label = "Filter tree";
+pub const label = "Browse project files";
+pub const preserve_entry_order = true;
 pub const name = "󰙅 tree";
 pub const description = "file tree";
 pub const icon = "  ";
@@ -88,7 +89,7 @@ fn build_visible_list(palette: *Type, node: *Node, depth: usize) !void {
     const file_icon, const file_color = get_node_icon_and_color(node);
     try palette.entries.append(palette.allocator, .{
         .label = node.name,
-        .indent = depth,
+        .indent = depth * 2,
         .file_icon = file_icon,
         .file_color = file_color,
         .node = node,
@@ -176,7 +177,7 @@ fn append_pending_child(palette: *Type, file_name: []const u8, node_type: NodeTy
 
 fn max_entry_overhead(palette: *Type) usize {
     var max_overhead: usize = 0;
-    for (palette.entries.items) |entry| max_overhead = @max(max_overhead, entry.indent + 3);
+    for (palette.entries.items) |entry| max_overhead = @max(max_overhead, entry.indent + 5);
     return max_overhead;
 }
 
@@ -264,7 +265,7 @@ pub fn load_entries_with_args(palette: *Type, ctx: command.Context) !usize {
     return max_entry_overhead(palette);
 }
 
-pub fn on_render_list_box(_: *Type, button: *Type.ButtonType, theme: *const Widget.Theme, selected: bool) bool {
+pub fn on_render_list_box(palette: *Type, button: *Type.ButtonType, theme: *const Widget.Theme, selected: bool) bool {
     const style_base = theme.editor_widget;
     const style_label = if (button.active) theme.editor_cursor else if (button.hover or selected) theme.editor_selection else theme.editor_widget;
     const style_hint = if (tui.find_scope_style(theme, "entity.name")) |sty| sty.style else style_label;
@@ -293,16 +294,21 @@ pub fn on_render_list_box(_: *Type, button: *Type.ButtonType, theme: *const Widg
     tui.render_pointer(&button.plane, selected);
     for (0..indent) |_| _ = button.plane.print(" ", .{}) catch {};
 
-    const icon_width = tui.render_file_icon(&button.plane, file_icon, icon_color);
-
-    button.plane.set_style(style_label);
-    _ = button.plane.print("{s} ", .{label_str}) catch {};
+    const node = if (entry_index < palette.entries.items.len) palette.entries.items[entry_index].node else return false;
+    const folder = node.type_ == .folder;
+    var directory_style = style_label;
+    directory_style.fg = .{ .color = 0xA1B3C5 };
+    button.plane.set_style(if (folder) directory_style else style_label);
+    _ = button.plane.print("{s} ", .{if (folder) (if (node.expanded) "▾" else "▸") else " "}) catch {};
+    const icon_width: usize = 2;
+    _ = button.plane.print("{s}{s}", .{ label_str, if (folder) "/" else "" }) catch {};
     button.plane.set_style(style_hint);
     var index: usize = 0;
     var len = cbor.decodeArrayHeader(&iter) catch return false;
     while (len > 0) : (len -= 1) {
         if (cbor.matchValue(&iter, cbor.extract(&index)) catch break) {
-            tui.render_match_cell(&button.plane, 0, index + 2 + icon_width + indent, theme) catch break;
+            if (index >= label_str.len) continue;
+            tui.render_match_cell(&button.plane, 0, tui.egc_chunk_width(label_str[0..index], 0, 1) + 2 + icon_width + indent, theme) catch break;
         } else break;
     }
     return false;

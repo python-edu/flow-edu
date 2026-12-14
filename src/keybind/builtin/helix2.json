@@ -99,6 +99,311 @@
             [
                 "space Z",
                 "spell_add_word"
+            ],
+            [
+                "g .",
+                "helix2_last_modification"
+            ],
+            [
+                "g t",
+                "helix2_window_top"
+            ],
+            [
+                "g c",
+                "helix2_window_center"
+            ],
+            [
+                "g b",
+                "helix2_window_bottom"
+            ],
+            [
+                "space p",
+                "helix2_system_paste_after"
+            ],
+            [
+                "space P",
+                "helix2_system_paste_before"
+            ],
+            [
+                "space l",
+                "focus_filelist"
+            ],
+            [
+                "space F",
+                "unbind"
+            ],
+            [
+                "space ?",
+                "unbind"
+            ],
+            [
+                [
+                    "space f",
+                    "Find project file by name"
+                ],
+                "find_file"
+            ],
+            [
+                [
+                    "space e",
+                    "Browse project file tree"
+                ],
+                "open_file_tree"
+            ],
+            [
+                "escape",
+                "helix2_cancel"
+            ],
+            [
+                "ctrl+a",
+                "unbind"
+            ],
+            [
+                "ctrl+x",
+                "unbind"
+            ],
+            [
+                "ctrl+w H",
+                "unbind"
+            ],
+            [
+                "ctrl+w L",
+                "unbind"
+            ],
+            [
+                "ctrl+w F",
+                "unbind"
+            ],
+            [
+                "ctrl+w o",
+                "unbind"
+            ],
+            [
+                "alt+.",
+                "unbind"
+            ],
+            [
+                "alt+c",
+                "unbind"
+            ],
+            [
+                "alt+-",
+                "unbind"
+            ],
+            [
+                "alt+_",
+                "unbind"
+            ],
+            [
+                "alt+;",
+                "selections_reverse"
+            ],
+            [
+                "alt+e",
+                "unbind"
+            ],
+            [
+                "alt+b",
+                "unbind"
+            ],
+            [
+                "alt+a",
+                "unbind"
+            ],
+            [
+                "alt+x",
+                "unbind"
+            ],
+            [
+                "alt+,",
+                "unbind"
+            ],
+            [
+                "alt+I",
+                "unbind"
+            ],
+            [
+                "alt+shift+down",
+                "unbind"
+            ],
+            [
+                "alt+J",
+                "unbind"
+            ],
+            [
+                "alt+(",
+                "unbind"
+            ],
+            [
+                "alt+)",
+                "unbind"
+            ],
+            [
+                "alt+|",
+                "unbind"
+            ],
+            [
+                "alt+!",
+                "unbind"
+            ],
+            [
+                "S",
+                "unbind"
+            ],
+            [
+                "?",
+                "unbind"
+            ],
+            [
+                "J",
+                "unbind"
+            ],
+            [
+                "&",
+                "unbind"
+            ],
+            [
+                "_",
+                "unbind"
+            ],
+            [
+                "(",
+                "unbind"
+            ],
+            [
+                ")",
+                "unbind"
+            ],
+            [
+                "\"",
+                "unbind"
+            ],
+            [
+                "|",
+                "unbind"
+            ],
+            [
+                "!",
+                "unbind"
+            ],
+            [
+                "$",
+                "unbind"
+            ],
+            [
+                ";",
+                "helix2_collapse_selections"
+            ],
+            [
+                "[ D",
+                "unbind"
+            ],
+            [
+                "[ G",
+                "unbind"
+            ],
+            [
+                "[ T",
+                "unbind"
+            ],
+            [
+                "[ f",
+                "unbind"
+            ],
+            [
+                "[ t",
+                "unbind"
+            ],
+            [
+                "[ a",
+                "unbind"
+            ],
+            [
+                "[ c",
+                "unbind"
+            ],
+            [
+                "[ e",
+                "unbind"
+            ],
+            [
+                "[ space",
+                "unbind"
+            ],
+            [
+                "] D",
+                "unbind"
+            ],
+            [
+                "] G",
+                "unbind"
+            ],
+            [
+                "] T",
+                "unbind"
+            ],
+            [
+                "] f",
+                "unbind"
+            ],
+            [
+                "] t",
+                "unbind"
+            ],
+            [
+                "] a",
+                "unbind"
+            ],
+            [
+                "] c",
+                "unbind"
+            ],
+            [
+                "] e",
+                "unbind"
+            ],
+            [
+                "] space",
+                "unbind"
+            ],
+            [
+                "q",
+                "unbind"
+            ],
+            [
+                "Q",
+                "unbind"
+            ],
+            [
+                "=",
+                "unbind"
+            ],
+            [
+                "space S",
+                "unbind"
+            ],
+            [
+                "space j",
+                "unbind"
+            ],
+            [
+                "space h",
+                "unbind"
+            ],
+            [
+                "space D",
+                "unbind"
+            ],
+            [
+                "space '",
+                "unbind"
+            ],
+            [
+                [
+                    "space /",
+                    "Search text in project (ripgrep)"
+                ],
+                "find_in_files"
             ]
         ]
     },
@@ -171,6 +476,303 @@
                     "enter_mode",
                     "insert"
                 ]
+            ],
+            [
+                "g .",
+                "helix2_last_modification"
+            ],
+            [
+                "g t",
+                "helix2_window_top"
+            ],
+            [
+                "g c",
+                "helix2_window_center"
+            ],
+            [
+                "g b",
+                "helix2_window_bottom"
+            ],
+            [
+                "space p",
+                "helix2_system_paste_after"
+            ],
+            [
+                "space P",
+                "helix2_system_paste_before"
+            ],
+            [
+                "space l",
+                "focus_filelist"
+            ],
+            [
+                "space F",
+                "unbind"
+            ],
+            [
+                "space ?",
+                "unbind"
+            ],
+            [
+                [
+                    "space f",
+                    "Find project file by name"
+                ],
+                "find_file"
+            ],
+            [
+                [
+                    "space e",
+                    "Browse project file tree"
+                ],
+                "open_file_tree"
+            ],
+            [
+                "ctrl+a",
+                "unbind"
+            ],
+            [
+                "ctrl+x",
+                "unbind"
+            ],
+            [
+                "alt+.",
+                "unbind"
+            ],
+            [
+                "alt+`",
+                "unbind"
+            ],
+            [
+                "alt+-",
+                "unbind"
+            ],
+            [
+                "alt+_",
+                "unbind"
+            ],
+            [
+                "alt+;",
+                "selections_reverse"
+            ],
+            [
+                "alt+e",
+                "unbind"
+            ],
+            [
+                "alt+b",
+                "unbind"
+            ],
+            [
+                "alt+a",
+                "unbind"
+            ],
+            [
+                "alt+x",
+                "unbind"
+            ],
+            [
+                "alt+,",
+                "unbind"
+            ],
+            [
+                "alt+I",
+                "unbind"
+            ],
+            [
+                "alt+shift+down",
+                "unbind"
+            ],
+            [
+                "alt+J",
+                "unbind"
+            ],
+            [
+                "alt+(",
+                "unbind"
+            ],
+            [
+                "alt+)",
+                "unbind"
+            ],
+            [
+                "alt+|",
+                "unbind"
+            ],
+            [
+                "alt+!",
+                "unbind"
+            ],
+            [
+                "S",
+                "unbind"
+            ],
+            [
+                "?",
+                "unbind"
+            ],
+            [
+                "N",
+                "unbind"
+            ],
+            [
+                "J",
+                "unbind"
+            ],
+            [
+                "&",
+                "unbind"
+            ],
+            [
+                "_",
+                "unbind"
+            ],
+            [
+                "(",
+                "unbind"
+            ],
+            [
+                ")",
+                "unbind"
+            ],
+            [
+                "\"",
+                "unbind"
+            ],
+            [
+                "|",
+                "unbind"
+            ],
+            [
+                "!",
+                "unbind"
+            ],
+            [
+                "$",
+                "unbind"
+            ],
+            [
+                "home",
+                "science_select_begin"
+            ],
+            [
+                "end",
+                "science_select_end"
+            ],
+            [
+                ";",
+                "helix2_collapse_selections"
+            ],
+            [
+                "[ D",
+                "unbind"
+            ],
+            [
+                "[ G",
+                "unbind"
+            ],
+            [
+                "[ T",
+                "unbind"
+            ],
+            [
+                "[ f",
+                "unbind"
+            ],
+            [
+                "[ t",
+                "unbind"
+            ],
+            [
+                "[ a",
+                "unbind"
+            ],
+            [
+                "[ c",
+                "unbind"
+            ],
+            [
+                "[ e",
+                "unbind"
+            ],
+            [
+                "[ space",
+                "unbind"
+            ],
+            [
+                "] D",
+                "unbind"
+            ],
+            [
+                "] G",
+                "unbind"
+            ],
+            [
+                "] T",
+                "unbind"
+            ],
+            [
+                "] f",
+                "unbind"
+            ],
+            [
+                "] t",
+                "unbind"
+            ],
+            [
+                "] a",
+                "unbind"
+            ],
+            [
+                "] c",
+                "unbind"
+            ],
+            [
+                "] e",
+                "unbind"
+            ],
+            [
+                "] space",
+                "unbind"
+            ],
+            [
+                "q",
+                "unbind"
+            ],
+            [
+                "Q",
+                "unbind"
+            ],
+            [
+                "=",
+                "unbind"
+            ],
+            [
+                "space S",
+                "unbind"
+            ],
+            [
+                "space j",
+                "unbind"
+            ],
+            [
+                "space h",
+                "unbind"
+            ],
+            [
+                "space D",
+                "unbind"
+            ],
+            [
+                "space '",
+                "unbind"
+            ],
+            [
+                [
+                    "space /",
+                    "Search text in project (ripgrep)"
+                ],
+                "find_in_files"
             ]
         ]
     },
@@ -187,6 +789,18 @@
             [
                 "ctrl+i",
                 "helix2_tab"
+            ],
+            [
+                "ctrl+o",
+                "unbind"
+            ],
+            [
+                "space D",
+                "unbind"
+            ],
+            [
+                "space '",
+                "unbind"
             ]
         ]
     }

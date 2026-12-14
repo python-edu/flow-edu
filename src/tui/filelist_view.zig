@@ -489,7 +489,11 @@ const cmds = struct {
     }
     pub const goto_selected_file_alternate_meta: Meta = .{ .description = "Go to location in split" };
 
-    pub fn unfocus_filelist(self: *Self, _: Ctx) Result {
+    pub fn unfocus_filelist(self: *Self, ctx: Ctx) Result {
+        if (std.mem.eql(u8, tui.config().input_mode, "helix2")) {
+            if (self.list()) |fl| if (fl.kind == .references or fl.kind == .diagnostics or fl.kind == .find_in_files)
+                return command.executeName("filelist_close", ctx);
+        }
         if (tui.mainview()) |mv| if (mv.is_panel_maximized()) return;
         self.unfocus();
     }

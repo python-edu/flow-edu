@@ -2830,6 +2830,17 @@ const cmds = struct {
     }
     pub const close_terminal_on_exit_meta: Meta = .{};
 
+    pub fn helix2_cancel(self: *Self, ctx: Ctx) Result {
+        if (self.bottom_area.visible()) if (self.active_filelist()) |fl| {
+            if (fl.kind == .references or fl.kind == .diagnostics or fl.kind == .find_in_files) {
+                self.close_filelist_by_id(fl.list_id);
+                return;
+            }
+        };
+        return command.executeName("cancel", ctx);
+    }
+    pub const helix2_cancel_meta: Meta = .{ .description = "Close results panel or cancel selection" };
+
     pub fn filelist_close(self: *Self, ctx: Ctx) Result {
         var list_id: FileList.Id = undefined;
         if (ctx.args.buf.len > 0 and try ctx.args.match(.{tp.extract(&list_id)}))
@@ -3505,6 +3516,11 @@ const cmds = struct {
         const editor = self.get_active_editor() orelse return;
         const list = try self.filelists.get_or_create_singleton(.diagnostics);
         self.clear_find_in_files_results(list.list_id);
+        if (editor.diagnostics.items.len == 0) {
+            self.close_filelist_by_id(list.list_id);
+            tui.message("No diagnostics", .{});
+            return;
+        }
         for (editor.diagnostics.items) |diagnostic| {
             try self.add_filelist_entry(
                 list.list_id,
@@ -3517,6 +3533,13 @@ const cmds = struct {
                 ed.Diagnostic.to_severity(diagnostic.severity),
                 .foreground,
             );
+        }
+        if (std.mem.eql(u8, tui.config().input_mode, "helix2")) {
+            list.select(0);
+            if (self.filelist_view_for(list.list_id)) |view| {
+                view.refresh();
+                view.focus();
+            }
         }
     }
     pub const show_diagnostics_meta: Meta = .{ .description = "Show diagnostics panel" };
@@ -3583,6 +3606,31 @@ const cmds = struct {
         self.show_file_async(self.get_next_mru_buffer(.hidden) orelse return error.Stop);
     }
     pub const restore_closed_tab_meta: Meta = .{ .description = "Restore last closed tab" };
+
+    fn helix2_request_clipboard(self: *Self, after: bool) Result {
+        const editor = self.get_active_editor() orelse return;
+        const b = editor.buffer orelse return;
+        const primary = editor.get_primary();
+        tui.request_paste(.clipboard, .{ .helix_clipboard = .{
+            .id = b.id,
+            .version = b.version(),
+            .cursor = primary.cursor,
+            .selection = primary.selection,
+            .cursel_signature = tui.helix_clipboard_signature(editor),
+            .select_mode = std.mem.eql(u8, tui.get_mode(), "SEL"),
+            .after = after,
+        } });
+    }
+
+    pub fn helix2_system_paste_after(self: *Self, _: Ctx) Result {
+        return helix2_request_clipboard(self, true);
+    }
+    pub const helix2_system_paste_after_meta: Meta = .{ .description = "Paste from system clipboard after selection" };
+
+    pub fn helix2_system_paste_before(self: *Self, _: Ctx) Result {
+        return helix2_request_clipboard(self, false);
+    }
+    pub const helix2_system_paste_before_meta: Meta = .{ .description = "Paste from system clipboard before selection" };
 
     pub fn system_paste(_: *Self, _: Ctx) Result {
         tui.request_paste(.clipboard, .focus);
@@ -5019,6 +5067,9 @@ fn close_filelist_stream(self: *Self, stream: FileList.Stream) void {
     };
     self.end_filelist_ingest(info.list_id, info.clear_if_empty);
     const fl = self.filelists.get(info.list_id) orelse return;
+    if (fl.kind == .find_in_files and std.mem.eql(u8, tui.config().input_mode, "helix2")) {
+        tui.message("Project search: {d} matches", .{fl.entries.items.len});
+    }
     if (info.close_if_empty and fl.is_empty())
         self.close_filelist_by_id(info.list_id);
 }
@@ -5038,6 +5089,9 @@ fn forget_filelist_streams(self: *Self, list_id: FileList.Id) void {
 
 fn end_filelist_ingest(self: *Self, list_id: FileList.Id, clear_if_empty: bool) void {
     self.filelists.end_ingest(list_id, clear_if_empty);
+    if (self.filelists.get(list_id)) |fl| {
+        if (fl.kind == .find_in_files and !fl.is_empty() and fl.selected == null) fl.select(0);
+    }
     if (self.filelist_view_for(list_id)) |flv| flv.refresh();
 }
 

@@ -1544,6 +1544,7 @@ pub const Editor = struct {
             defer sfa_allocator.free(meta);
             try b.store_undo(meta);
         }
+        if (root != b.root) b.science_last_edit_row = self.get_primary().cursor.row;
         b.update(root, now);
         b.file_eol_mode = eol_mode;
         b.file_utf8_sanitized = utf8_sanitized;
@@ -1589,6 +1590,7 @@ pub const Editor = struct {
                 },
             };
             try self.restore_undo_meta(meta);
+            b_mut.science_last_edit_row = self.get_primary().cursor.row;
             try self.send_editor_jump_destination();
         }
     }
@@ -1604,6 +1606,7 @@ pub const Editor = struct {
                 },
             };
             try self.restore_redo_meta(meta);
+            b_mut.science_last_edit_row = self.get_primary().cursor.row;
             try self.send_editor_jump_destination();
         }
     }
@@ -9302,6 +9305,59 @@ pub const Editor = struct {
         try command.executeName("show_vcs_status", command.fmt(.{ file_path, change.line + 1 }));
     }
     pub const show_vcs_change_meta: Meta = .{ .description = "Show change at cursor" };
+
+    fn helix2_jump_row(self: *Self, ctx: Context, row: usize) Result {
+        const root = try self.buf_root();
+        const dest: Cursor = .{ .row = @min(row, root.lines() -| 1) };
+        try self.send_editor_jump_source();
+        if (std.mem.eql(u8, tui.get_mode(), "SEL")) {
+            extend_selection_to(self.get_primary(), root, self.metrics, dest);
+        } else {
+            self.cancel_all_selections();
+        }
+        self.get_primary().cursor = dest;
+        self.clamp(ctx.now);
+        try self.send_editor_jump_destination();
+        self.need_render();
+    }
+
+    pub fn helix2_collapse_selections(self: *Self, ctx: Context) Result {
+        const root = try self.buf_root();
+        for (self.cursels.items) |*item| if (item.*) |*cursel| {
+            cursel.disable_selection(root, self.metrics);
+        };
+        self.collapse_duplicate_cursors();
+        self.clamp(ctx.now);
+        self.need_render();
+    }
+    pub const helix2_collapse_selections_meta: Meta = .{ .description = "Collapse selections to cursors" };
+
+    pub fn helix2_window_top(self: *Self, ctx: Context) Result {
+        return self.helix2_jump_row(ctx, self.view.row);
+    }
+    pub const helix2_window_top_meta: Meta = .{ .description = "Go to top visible line" };
+
+    pub fn helix2_window_center(self: *Self, ctx: Context) Result {
+        const root = try self.buf_root();
+        const last = @min(root.lines() -| 1, self.view.row +| (self.draw_rows() -| 1));
+        return self.helix2_jump_row(ctx, self.view.row + (last -| self.view.row) / 2);
+    }
+    pub const helix2_window_center_meta: Meta = .{ .description = "Go to middle visible line" };
+
+    pub fn helix2_window_bottom(self: *Self, ctx: Context) Result {
+        return self.helix2_jump_row(ctx, self.view.row +| (self.draw_rows() -| 1));
+    }
+    pub const helix2_window_bottom_meta: Meta = .{ .description = "Go to bottom visible line" };
+
+    pub fn helix2_last_modification(self: *Self, ctx: Context) Result {
+        const b = self.buffer orelse return;
+        const row = b.science_last_edit_row orelse {
+            self.logger.print("No modification in this buffer yet", .{});
+            return;
+        };
+        return self.helix2_jump_row(ctx, row);
+    }
+    pub const helix2_last_modification_meta: Meta = .{ .description = "Go to last edited line" };
 
     pub fn goto_line(self: *Self, ctx: Context) Result {
         try self.send_editor_jump_source();

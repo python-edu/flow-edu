@@ -140,7 +140,8 @@ pub fn on_render_list_box(palette: *Type, button: *Type.ButtonType, theme: *cons
     var len = cbor.decodeArrayHeader(&iter) catch return false;
     while (len > 0) : (len -= 1) {
         if (cbor.matchValue(&iter, cbor.extract(&index)) catch break) {
-            tui.render_match_cell(&button.plane, 0, index + 2, theme) catch break;
+            if (entry.command != null or index >= entry.label.len) continue;
+            tui.render_match_cell(&button.plane, 0, tui.egc_chunk_width(entry.label[0..index], 0, 1) + 2, theme) catch break;
         } else break;
     }
     return false;

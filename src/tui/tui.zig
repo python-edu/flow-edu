@@ -219,8 +219,23 @@ pub const ClipboardEntry = struct {
     group: usize = 0,
 };
 
+pub fn helix_clipboard_signature(editor: *const @import("editor.zig").Editor) u64 {
+    var hash = std.hash.Wyhash.init(0);
+    for (editor.cursels.items) |item| std.hash.autoHash(&hash, item);
+    return hash.final();
+}
+
 pub const PasteRequester = union(enum) {
     focus,
+    helix_clipboard: struct {
+        id: Buffer.Id,
+        version: usize,
+        cursor: Buffer.Cursor,
+        selection: ?Buffer.Selection,
+        cursel_signature: u64,
+        select_mode: bool,
+        after: bool,
+    },
     vt: struct { id: u64, selection: Terminal.Selection },
 };
 
@@ -1350,6 +1365,18 @@ pub fn request_paste(source_type: PasteEvent.SourceType, requester: PasteRequest
             self.logger.err("paste", e);
     }
 
+    if (request.source_type == .clipboard and request.requester == .helix_clipboard) {
+        if (local_clipboard_text(self.allocator)) |text| {
+            defer self.allocator.free(text);
+            if (text.len == 0) {
+                message("Clipboard is empty", .{});
+                return;
+            }
+            return self.deliver_paste(request, .{ .source = .pull, .source_type = .clipboard, .content = text }) catch |e|
+                self.logger.err("paste", e);
+        }
+    }
+
     if (self.paste_requests.items.len >= max_paste_requests) {
         const dropped = self.paste_requests.orderedRemove(0);
         paste_log.debug("request {d} dropped, queue full", .{dropped.id});
@@ -1363,6 +1390,31 @@ pub fn request_paste(source_type: PasteEvent.SourceType, requester: PasteRequest
         .clipboard => self.rdr_.request_system_clipboard(),
         .primary_selection => self.rdr_.request_primary_selection(),
     }
+}
+
+// Optional local clipboard tools, with a bounded wait, before OSC52.
+fn local_clipboard_text(allocator: std.mem.Allocator) ?[]u8 {
+    const env = root.get_init().environ_map;
+    const argv: []const []const u8 = switch (builtin.os.tag) {
+        .linux => if (env.get("WAYLAND_DISPLAY")) |display|
+            if (display.len > 0) &.{ "wl-paste", "--no-newline" } else return null
+        else if (env.get("DISPLAY")) |display|
+            if (display.len > 0) &.{ "xclip", "-selection", "clipboard", "-out" } else return null
+        else
+            return null,
+        .macos => &.{"pbpaste"},
+        else => return null,
+    };
+    const result = std.process.run(allocator, root.get_io(), .{
+        .argv = argv,
+        .stdout_limit = .limited(16 * 1024 * 1024),
+        .stderr_limit = .limited(16 * 1024),
+        .timeout = .{ .duration = .{ .raw = .fromMilliseconds(500), .clock = .awake } },
+    }) catch return null;
+    defer allocator.free(result.stderr);
+    if (result.term == .exited and result.term.exited == 0) return result.stdout;
+    allocator.free(result.stdout);
+    return null;
 }
 
 fn oldest_paste_request(list: []PasteRequest, source_type: PasteEvent.SourceType, unreplied: bool) ?usize {
@@ -1388,7 +1440,7 @@ fn handle_paste_reply(self: *Self, m: tp.message) !void {
                     try self.dispatch_flush_input_event();
                     return self.dispatch_paste(.{ .source = .pull, .source_type = source_type, .content = text });
                 },
-                .vt => paste_log.debug("late reply to expired request {d} ignored", .{expired.id}),
+                .vt, .helix_clipboard => paste_log.debug("late reply to expired request {d} ignored", .{expired.id}),
             }
         } else paste_log.debug("reply dropped, no pending request", .{});
         return;
@@ -1422,6 +1474,7 @@ fn handle_paste_reply_end(self: *Self, m: tp.message) !void {
 fn end_paste(request: PasteRequest) void {
     switch (request.requester) {
         .focus => {},
+        .helix_clipboard => message("Clipboard unavailable or empty (terminal may block OSC52)", .{}),
         .vt => |vt| @import("Vt.zig").Manager.end_osc52_read(vt.id),
     }
 }
@@ -1429,6 +1482,19 @@ fn end_paste(request: PasteRequest) void {
 fn deliver_paste(self: *Self, request: PasteRequest, event: PasteEvent) !void {
     switch (request.requester) {
         .focus => return self.dispatch_paste(event),
+        .helix_clipboard => |dest| {
+            if (self.keyboard_focus != null or self.input_mode_outer_ != null or
+                !std.mem.eql(u8, config().input_mode, "helix2")) return;
+            const editor = get_active_editor() orelse return;
+            const b = editor.buffer orelse return;
+            const primary = editor.get_primary();
+            if (b.id != dest.id or b.version() != dest.version or
+                !primary.cursor.eql(dest.cursor) or !std.meta.eql(primary.selection, dest.selection)) return;
+            if (!std.mem.eql(u8, get_mode(), if (dest.select_mode) "SEL" else "HX2") or
+                helix_clipboard_signature(editor) != dest.cursel_signature) return;
+            if (event.content.len == 0) return;
+            return command.executeName(if (dest.after) "paste_after" else "paste_clipboard_before", command.fmt(.{event.content}));
+        },
         .vt => |vt| @import("Vt.zig").Manager.respond_osc52_paste(vt.id, vt.selection, event.content),
     }
 }
@@ -3176,6 +3242,10 @@ const cmds = struct {
     pub const find_meta: Meta = .{ .description = "Find" };
 
     pub fn find_in_files(self: *Self, ctx: Ctx) Result {
+        if (!@import("bin_path").can_execute(self.allocator, "rg")) {
+            message("Project search requires ripgrep (rg)", .{});
+            return;
+        }
         return enter_mini_mode(self, @import("mode/mini/find_in_files.zig"), ctx);
     }
     pub const find_in_files_meta: Meta = .{ .description = "Find in files" };
@@ -4302,7 +4372,10 @@ pub fn render_match_cell(self: *renderer.Plane, y: usize, x: usize, theme_: *con
     self.cursor_move_yx(@intCast(y), @intCast(x));
     var cell = self.cell_init();
     _ = self.at_cursor_cell(&cell) catch return;
-    cell.set_style(theme_.editor_match);
+    if (std.mem.eql(u8, theme_.name, "onedark-science")) {
+        cell.set_style_fg(.{ .fg = .{ .color = 0x8AB8E0 } });
+        cell.set_font_style(.bold);
+    } else cell.set_style(theme_.editor_match);
     _ = self.putc(&cell) catch {};
 }
 
@@ -4351,7 +4424,8 @@ fn render_file_item(
     var len = cbor.decodeArrayHeader(&iter) catch return false;
     while (len > 0) : (len -= 1) {
         if (cbor.matchValue(&iter, cbor.extract(&index)) catch break) {
-            render_match_cell(self, 0, index + 2 + icon_width, theme_) catch break;
+            if (index >= file_path_.len) continue;
+            render_match_cell(self, 0, egc_chunk_width(file_path_[0..index], 0, 1) + 2 + icon_width, theme_) catch break;
         } else break;
     }
     return false;

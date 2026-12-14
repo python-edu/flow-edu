@@ -264,7 +264,8 @@ pub fn Create(options: type) type {
             var len = cbor.decodeArrayHeader(&iter) catch return false;
             while (len > 0) : (len -= 1) {
                 if (cbor.matchValue(&iter, cbor.extract(&index)) catch break) {
-                    tui.render_match_cell(&button.plane, 0, index + 2, theme) catch break;
+                    if (index >= label.len) continue;
+                    tui.render_match_cell(&button.plane, 0, tui.egc_chunk_width(label[0..index], 0, 1) + 2, theme) catch break;
                 } else break;
             }
             return false;
@@ -611,12 +612,13 @@ pub fn Create(options: type) type {
                 if (has_skip_entry and options.skip_entry(entry)) continue;
                 const bonus: i32 = if (has_score_bonus) options.score_bonus(entry, query) else 0;
                 const exact = unicode.starts_with_folded(entry.label, query);
-                if (!unicode.contains_folded(entry.label, query) and bonus <= 0) continue;
-                // No individually highlighted letters. Retain the existing exact
-                // command-name bonus, even when its description is different.
+                const positions = try unicode.folded_match_positions(self.allocator, entry.label, query);
+                errdefer if (positions) |p| self.allocator.free(p);
+                if (positions == null and bonus <= 0) continue;
+                // Keep exact command-name matches even when the description differs.
                 (try scored.addOne(self.allocator)).* = .{
-                    .match = .{ .entry = entry, .positions = null },
-                    .score = bonus + @as(i32, if (exact) 100 else 0),
+                    .match = .{ .entry = entry, .positions = positions },
+                    .score = if (preserve_entry_order) 0 else bonus + @as(i32, if (exact) 100 else 0),
                 };
             }
             const less_fn = struct {

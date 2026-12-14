@@ -1,6 +1,6 @@
 # Flow Science — build and offline restoration
 
-Target checkpoint: 0.0.14 (restore 0.0.11 handoff and apply the 0.0.12, 0.0.13 and 0.0.14 incremental patches in order), upstream `13fa7aff`, Zig 0.17.0, Linux x86-64 terminal. The distribution build used the exact command below; do not silently substitute a native CPU or a newer compiler. This handoff is an offline source/input bundle, not a precompiled cache or a complete Windows/macOS SDK.
+Target checkpoint: 0.0.16 (restore 0.0.11 handoff and apply the 0.0.12, 0.0.13, 0.0.14, 0.0.15 and 0.0.16 incremental patches in order), upstream `13fa7aff`, Zig 0.17.0, Linux x86-64 terminal. The distribution build used the exact command below; do not silently substitute a native CPU or a newer compiler. This handoff is an offline source/input bundle, not a precompiled cache or a complete Windows/macOS SDK.
 
 ## Restore inputs (assistant or build machine)
 
@@ -43,7 +43,7 @@ strip --strip-all flow-candidate
 ./flow-candidate --health python
 ```
 
-The 0.0.12–0.0.14 clean builds use the same flags and retained cache. The previous native build accidentally emitted AVX-512 and crashed on the user's Debian machine. Always explicitly target baseline CPU for portable distribution; verify generated code when changing toolchains. The 0.0.11 stripped binary is about 190 MiB uncompressed, 24 MiB in its release archive. Small size optimization does not imply a verified low-memory runtime. Actual performance and physical-machine testing remain open.
+The 0.0.12–0.0.16 clean builds use the same flags and retained cache. The previous native build accidentally emitted AVX-512 and crashed on the user's Debian machine. Always explicitly target baseline CPU for portable distribution; verify generated code when changing toolchains. The 0.0.11 stripped binary is about 190 MiB uncompressed, 24 MiB in its release archive. Small size optimization does not imply a verified low-memory runtime. Actual performance and physical-machine testing remain open.
 
 ## Offline language-server test environment
 

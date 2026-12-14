@@ -110,7 +110,8 @@ pub fn Variant(comptime command: []const u8, comptime label_: []const u8, allow_
             var len = cbor.decodeArrayHeader(&iter) catch return false;
             while (len > 0) : (len -= 1) {
                 if (cbor.matchValue(&iter, cbor.extract(&index)) catch break) {
-                    tui.render_match_cell(&button.plane, 0, index + 2 + icon_width, theme) catch break;
+                    if (index >= description_.len) continue;
+                    tui.render_match_cell(&button.plane, 0, tui.egc_chunk_width(description_[0..index], 0, 1) + 2 + icon_width, theme) catch break;
                 } else break;
             }
             return false;

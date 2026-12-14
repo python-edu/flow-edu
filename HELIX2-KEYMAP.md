@@ -1,6 +1,6 @@
 # Helix2 — declared keymap reference
 
-Generated from the 0.0.12 `helix.json` and `helix2.json` source files. Exact matching entries in Helix2 override inherited entries here. This is a static reference, not a dispatcher trace or a guarantee of implementation. Other default bindings may come from the runtime.
+Generated from 0.0.16 source (`helix.json` plus `helix2.json`). Explicit `unbind` entries are unavailable. This is a static press-map audit, not a complete runtime or terminal verification. Other runtime bindings may exist.
 
 ## normal
 
@@ -22,8 +22,8 @@ Generated from the 0.0.12 `helix.json` and `helix2.json` source files. Exact mat
 | `ctrl+i` | `["jump_forward"]` | Helix |
 | `ctrl+o` | `["jump_back"]` | Helix |
 | `ctrl+s` | `["save_selection"]` | Helix |
-| `ctrl+a` | `["increment"]` | Helix |
-| `ctrl+x` | `["decrement"]` | Helix |
+| `ctrl+a` | `["unbind"]` | Helix2 |
+| `ctrl+x` | `["unbind"]` | Helix2 |
 | `ctrl+^` | `["open_previous_file"]` | Helix |
 | `ctrl+w v` | `["add_split"]` | Helix |
 | `ctrl+w c` | `["toggle_centered_view"]` | Helix |
@@ -31,18 +31,18 @@ Generated from the 0.0.12 `helix.json` and `helix2.json` source files. Exact mat
 | `ctrl+w left` | `["focus_prev_split"]` | Helix |
 | `ctrl+w l` | `["focus_next_split"]` | Helix |
 | `ctrl+w right` | `["focus_next_split"]` | Helix |
-| `ctrl+w H` | `["swap_left_split"]` | Helix |
-| `ctrl+w L` | `["swap_right_split"]` | Helix |
-| `ctrl+w F` | `["goto_file_split"]` | Helix |
+| `ctrl+w H` | `["unbind"]` | Helix2 |
+| `ctrl+w L` | `["unbind"]` | Helix2 |
+| `ctrl+w F` | `["unbind"]` | Helix2 |
 | `ctrl+w q` | `["close_split"]` | Helix |
-| `ctrl+w o` | `["close_other_splits"]` | Helix |
-| `alt+.` | `["repeat_last_motion"]` | Helix |
+| `ctrl+w o` | `["unbind"]` | Helix2 |
+| `alt+.` | `["unbind"]` | Helix2 |
 | `alt+d` | `["delete_backward"]` | Helix |
-| `alt+c` | `["change_backward_helix"]` | Helix |
+| `alt+c` | `["unbind"]` | Helix2 |
 | `alt+s` | `["split_selection_on_newline"]` | Helix |
-| `alt+-` | `["merge_selections"]` | Helix |
-| `alt+_` | `["merge_consecutive_selections"]` | Helix |
-| `alt+;` | `["flip_selections"]` | Helix |
+| `alt+-` | `["unbind"]` | Helix2 |
+| `alt+_` | `["unbind"]` | Helix2 |
+| `alt+;` | `["selections_reverse"]` | Helix2 |
 | `alt+o` | `["expand_selection"]` | Helix |
 | `alt+up` | `["expand_selection"]` | Helix |
 | `alt+i` | `["shrink_selection"]` | Helix |
@@ -51,66 +51,66 @@ Generated from the 0.0.12 `helix.json` and `helix2.json` source files. Exact mat
 | `alt+left` | `["select_prev_sibling"]` | Helix |
 | `alt+n` | `["select_next_sibling"]` | Helix |
 | `alt+right` | `["select_next_sibling"]` | Helix |
-| `alt+e` | `["move_parent_node_end"]` | Helix |
-| `alt+b` | `["move_parent_node_start"]` | Helix |
-| `alt+a` | `["select_all_siblings"]` | Helix |
-| `alt+x` | `["shrink_to_line_bounds"]` | Helix |
+| `alt+e` | `["unbind"]` | Helix2 |
+| `alt+b` | `["unbind"]` | Helix2 |
+| `alt+a` | `["unbind"]` | Helix2 |
+| `alt+x` | `["unbind"]` | Helix2 |
 | `alt+u` | `["undo"]` | Helix |
-| `alt+,` | `["remove_primary_selection"]` | Helix |
-| `alt+I` | `["select_all_children"]` | Helix |
-| `alt+shift+down` | `["select_all_children"]` | Helix |
+| `alt+,` | `["unbind"]` | Helix2 |
+| `alt+I` | `["unbind"]` | Helix2 |
+| `alt+shift+down` | `["unbind"]` | Helix2 |
 | `alt+U` | `["redo"]` | Helix |
-| `alt+J` | `["join_selections_space"]` | Helix |
-| `alt+(` | `["rotate_selection_contents_backward"]` | Helix |
-| `alt+)` | `["rotate_selection_contents_forward"]` | Helix |
-| `alt+&#124;` | `["shell_pipe_to"]` | Helix |
-| `alt+!` | `["shell_append_output"]` | Helix |
-| `F` | `["move_to_char", "select_to_char_left_helix"]` | Helix |
-| `T` | `["move_to_char", "select_till_char_left_helix"]` | Helix |
+| `alt+J` | `["unbind"]` | Helix2 |
+| `alt+(` | `["unbind"]` | Helix2 |
+| `alt+)` | `["unbind"]` | Helix2 |
+| `alt+\|` | `["unbind"]` | Helix2 |
+| `alt+!` | `["unbind"]` | Helix2 |
+| `F` | `["move_to_char","select_to_char_left_helix"]` | Helix |
+| `T` | `["move_to_char","select_till_char_left_helix"]` | Helix |
 | `B` | `["science_long_words_backward"]` | Helix2 |
 | `b` | `["science_words_backward"]` | Helix2 |
 | `e` | `["move_next_word_end"]` | Helix |
 | `w` | `["science_words_forward"]` | Helix2 |
 | `E` | `["move_next_long_word_end"]` | Helix |
 | `W` | `["science_long_words_forward"]` | Helix2 |
-| `t` | `["move_to_char", "select_till_char_right_helix"]` | Helix |
-| `f` | `["move_to_char", "select_to_char_right_helix"]` | Helix |
-| `I` | `[["enter_mode", "insert"], ["smart_move_begin"]]` | Helix |
-| `A` | `[["enter_mode", "insert"], ["move_end"]]` | Helix |
-| `O` | `[["enter_mode", "insert"], ["smart_insert_line_before"]]` | Helix |
+| `t` | `["move_to_char","select_till_char_right_helix"]` | Helix |
+| `f` | `["move_to_char","select_to_char_right_helix"]` | Helix |
+| `I` | `[["enter_mode","insert"],["smart_move_begin"]]` | Helix |
+| `A` | `[["enter_mode","insert"],["move_end"]]` | Helix |
+| `O` | `[["enter_mode","insert"],["smart_insert_line_before"]]` | Helix |
 | `C` | `["add_cursor_down"]` | Helix |
 | `alt+C` | `["add_cursor_up"]` | Helix |
-| `S` | `["split_selection"]` | Helix |
+| `S` | `["unbind"]` | Helix2 |
 | `X` | `["science_lines_up"]` | Helix2 |
-| `?` | `["rfind"]` | Helix |
+| `?` | `["unbind"]` | Helix2 |
 | `N` | `["goto_prev_match"]` | Helix |
 | `*` | `["search_selection"]` | Helix |
 | `~` | `["switch_case"]` | Helix |
-| `&#96;` | `["to_lower"]` | Helix |
-| `alt+&#96;` | `["to_upper"]` | Helix |
+| ``` | `["to_lower"]` | Helix |
+| `alt+`` | `["to_upper"]` | Helix |
 | `r` | `["replace"]` | Helix |
 | `P` | `["paste_clipboard_before"]` | Helix |
 | `R` | `["replace_selections_with_clipboard"]` | Helix |
 | `p` | `["paste_after"]` | Helix |
 | `>` | `["indent"]` | Helix |
 | `<` | `["unindent"]` | Helix |
-| `J` | `["join_selections"]` | Helix |
+| `J` | `["unbind"]` | Helix2 |
 | `:` | `["open_command_palette"]` | Helix |
-| `&` | `["align_selections"]` | Helix |
-| `_` | `["trim_selections"]` | Helix |
-| `(` | `["rotate_selections_backward"]` | Helix |
-| `)` | `["rotate_selections_forward"]` | Helix |
-| `"` | `["select_register"]` | Helix |
-| `&#124;` | `["shell_pipe"]` | Helix |
-| `!` | `["shell_insert_output"]` | Helix |
-| `$` | `["shell_keep_pipe"]` | Helix |
+| `&` | `["unbind"]` | Helix2 |
+| `_` | `["unbind"]` | Helix2 |
+| `(` | `["unbind"]` | Helix2 |
+| `)` | `["unbind"]` | Helix2 |
+| `"` | `["unbind"]` | Helix2 |
+| `\|` | `["unbind"]` | Helix2 |
+| `!` | `["unbind"]` | Helix2 |
+| `$` | `["unbind"]` | Helix2 |
 | `h` | `["move_left"]` | Helix |
 | `j` | `["helix2_move_down"]` | Helix2 |
 | `k` | `["helix2_move_up"]` | Helix2 |
 | `l` | `["move_right"]` | Helix |
 | `home` | `["move_begin"]` | Helix |
 | `end` | `["move_end"]` | Helix |
-| `v` | `["enter_mode", "select"]` | Helix |
+| `v` | `["enter_mode","select"]` | Helix |
 | `G` | `["goto_line"]` | Helix |
 | `g g` | `["goto_line_vim"]` | Helix |
 | `g e` | `["move_buffer_end"]` | Helix |
@@ -122,126 +122,106 @@ Generated from the 0.0.12 `helix.json` and `helix2.json` source files. Exact mat
 | `g y` | `["goto_type_definition"]` | Helix |
 | `g r` | `["references"]` | Helix |
 | `g i` | `["goto_implementation"]` | Helix |
-| `g t` | `["goto_window_top"]` | Helix |
-| `g c` | `["goto_window_center"]` | Helix |
-| `g b` | `["goto_window_bottom"]` | Helix |
+| `g t` | `["helix2_window_top"]` | Helix2 |
+| `g c` | `["helix2_window_center"]` | Helix2 |
+| `g b` | `["helix2_window_bottom"]` | Helix2 |
 | `g a` | `["open_previous_file"]` | Helix |
 | `g m` | `["open_most_recent_file"]` | Helix |
 | `g n` | `["next_tab"]` | Helix |
 | `g p` | `["previous_tab"]` | Helix |
 | `g k` | `["helix2_move_up"]` | Helix2 |
-| `g .` | `["goto_last_modification"]` | Helix |
+| `g .` | `["helix2_last_modification"]` | Helix2 |
 | `g w` | `["goto_word"]` | Helix |
 | `g D` | `["goto_declaration"]` | Helix |
-| `i` | `[["helix2_insert_before"], ["enter_mode", "insert"]]` | Helix2 |
-| `a` | `[["enter_mode", "insert"], ["move_right"]]` | Helix |
-| `o` | `[["enter_mode", "insert"], ["smart_insert_line_after"]]` | Helix |
+| `i` | `[["helix2_insert_before"],["enter_mode","insert"]]` | Helix2 |
+| `a` | `[["enter_mode","insert"],["move_right"]]` | Helix |
+| `o` | `[["enter_mode","insert"],["smart_insert_line_after"]]` | Helix |
 | `d` | `["cut_forward_internal_inclusive"]` | Helix |
-| `c` | `[["enable_selection"], ["enter_mode", "insert"], ["helix2_change_cut"]]` | Helix2 |
+| `c` | `[["enable_selection"],["enter_mode","insert"],["helix2_change_cut"]]` | Helix2 |
 | `s` | `["helix2_select_search_matches"]` | Helix2 |
-| `;` | `["collapse_selections"]` | Helix |
+| `;` | `["helix2_collapse_selections"]` | Helix2 |
 | `x` | `["science_lines_down"]` | Helix2 |
 | `m m` | `["match_brackets"]` | Helix |
-| `m a` | `["match", "select_textobject_around"]` | Helix |
-| `m i` | `["match", "select_textobject_inner"]` | Helix |
-| `m d` | `["match", "surround_delete"]` | Helix |
-| `m r` | `["match", "surround_replace"]` | Helix |
-| `m s` | `["match", "surround_add"]` | Helix |
-| `[ D` | `["goto_first_diag"]` | Helix |
-| `[ G` | `["goto_first_change"]` | Helix |
-| `[ T` | `["goto_prev_test"]` | Helix |
+| `m a` | `["match","select_textobject_around"]` | Helix |
+| `m i` | `["match","select_textobject_inner"]` | Helix |
+| `m d` | `["match","surround_delete"]` | Helix |
+| `m r` | `["match","surround_replace"]` | Helix |
+| `m s` | `["match","surround_add"]` | Helix |
+| `[ D` | `["unbind"]` | Helix2 |
+| `[ G` | `["unbind"]` | Helix2 |
+| `[ T` | `["unbind"]` | Helix2 |
 | `[ d` | `["goto_prev_diagnostic"]` | Helix |
 | `[ g` | `["goto_prev_change"]` | Helix |
-| `[ f` | `["goto_prev_function"]` | Helix |
-| `[ t` | `["goto_prev_class"]` | Helix |
-| `[ a` | `["goto_prev_parameter"]` | Helix |
-| `[ c` | `["goto_prev_comment"]` | Helix |
-| `[ e` | `["goto_prev_entry"]` | Helix |
+| `[ f` | `["unbind"]` | Helix2 |
+| `[ t` | `["unbind"]` | Helix2 |
+| `[ a` | `["unbind"]` | Helix2 |
+| `[ c` | `["unbind"]` | Helix2 |
+| `[ e` | `["unbind"]` | Helix2 |
 | `[ p` | `["move_par_begin"]` | Helix |
-| `[ space` | `["add_newline_above"]` | Helix |
-| `] D` | `["goto_last_diag"]` | Helix |
-| `] G` | `["goto_last_change"]` | Helix |
-| `] T` | `["goto_next_test"]` | Helix |
+| `[ space` | `["unbind"]` | Helix2 |
+| `] D` | `["unbind"]` | Helix2 |
+| `] G` | `["unbind"]` | Helix2 |
+| `] T` | `["unbind"]` | Helix2 |
 | `] d` | `["goto_next_diagnostic"]` | Helix |
 | `] g` | `["goto_next_change"]` | Helix |
-| `] f` | `["goto_next_function"]` | Helix |
-| `] t` | `["goto_next_class"]` | Helix |
-| `] a` | `["goto_next_parameter"]` | Helix |
-| `] c` | `["goto_next_comment"]` | Helix |
-| `] e` | `["goto_next_entry"]` | Helix |
+| `] f` | `["unbind"]` | Helix2 |
+| `] t` | `["unbind"]` | Helix2 |
+| `] a` | `["unbind"]` | Helix2 |
+| `] c` | `["unbind"]` | Helix2 |
+| `] e` | `["unbind"]` | Helix2 |
 | `] p` | `["move_par_end"]` | Helix |
-| `] space` | `["add_newline_below"]` | Helix |
+| `] space` | `["unbind"]` | Helix2 |
 | `/` | `["find"]` | Helix |
 | `n` | `["goto_next_match"]` | Helix |
 | `u` | `["undo"]` | Helix |
 | `U` | `["redo"]` | Helix |
-| `y` | `[["enable_selection"], ["copy_helix"], ["enter_mode", "normal"]]` | Helix |
+| `y` | `[["enable_selection"],["copy_helix"],["enter_mode","normal"]]` | Helix |
 | `%` | `["select_all"]` | Helix |
-| `q` | `["record_macro"]` | Helix |
-| `Q` | `["replay_macro"]` | Helix |
-| `=` | `["format_selections"]` | Helix |
+| `q` | `["unbind"]` | Helix2 |
+| `Q` | `["unbind"]` | Helix2 |
+| `=` | `["unbind"]` | Helix2 |
 | `,` | `["keep_primary_selection"]` | Helix |
-| `escape` | `["cancel"]` | Helix |
+| `escape` | `["helix2_cancel"]` | Helix2 |
 | `page_up` | `["move_scroll_page_up"]` | Helix |
 | `page_down` | `["move_scroll_page_down"]` | Helix |
-| `space F` | `["find_file"]` | Helix |
-| `space e` | `["open_file_tree"]` | Helix |
-| `space S` | `["workspace_symbol_picker"]` | Helix |
-| `space D` | `["show_diagnostics"]` | Helix |
-| `space P` | `["system_paste"]` | Helix |
+| `space F` | `["unbind"]` | Helix2 |
+| `space e` | `["open_file_tree"]` | Helix2 |
+| `space S` | `["unbind"]` | Helix2 |
+| `space D` | `["unbind"]` | Helix2 |
+| `space P` | `["helix2_system_paste_before"]` | Helix2 |
 | `space R` | `["replace_selections_with_clipboard"]` | Helix |
-| `space ?` | `["open_command_palette"]` | Helix |
-| `space f` | `["find_file"]` | Helix |
+| `space ?` | `["unbind"]` | Helix2 |
+| `space f` | `["find_file"]` | Helix2 |
 | `space g` | `["show_vcs_status"]` | Helix |
 | `space b` | `["switch_buffers"]` | Helix |
-| `space j` | `["jumplist_picker"]` | Helix |
+| `space j` | `["unbind"]` | Helix2 |
 | `space s` | `["show_symbols"]` | Helix |
 | `space d` | `["show_diagnostics"]` | Helix |
 | `space a` | `["code_action"]` | Helix |
-| `space '` | `["last_palette"]` | Helix |
+| `space '` | `["unbind"]` | Helix2 |
 | `space y` | `["copy"]` | Helix |
-| `space p` | `["system_paste_after"]` | Helix |
-| `space /` | `["find_in_files"]` | Helix |
+| `space p` | `["helix2_system_paste_after"]` | Helix2 |
+| `space /` | `["find_in_files"]` | Helix2 |
 | `space k` | `["hover"]` | Helix |
 | `space r` | `["rename_symbol"]` | Helix |
-| `space h` | `["select_references_to_symbol_under_cursor"]` | Helix |
+| `space h` | `["unbind"]` | Helix2 |
 | `space c` | `["toggle_comment"]` | Helix |
-| `0` | `["add_integer_argument_digit", 0]` | Helix |
-| `1` | `["add_integer_argument_digit", 1]` | Helix |
-| `2` | `["add_integer_argument_digit", 2]` | Helix |
-| `3` | `["add_integer_argument_digit", 3]` | Helix |
-| `4` | `["add_integer_argument_digit", 4]` | Helix |
-| `5` | `["add_integer_argument_digit", 5]` | Helix |
-| `6` | `["add_integer_argument_digit", 6]` | Helix |
-| `7` | `["add_integer_argument_digit", 7]` | Helix |
-| `8` | `["add_integer_argument_digit", 8]` | Helix |
-| `9` | `["add_integer_argument_digit", 9]` | Helix |
+| `0` | `["add_integer_argument_digit",0]` | Helix |
+| `1` | `["add_integer_argument_digit",1]` | Helix |
+| `2` | `["add_integer_argument_digit",2]` | Helix |
+| `3` | `["add_integer_argument_digit",3]` | Helix |
+| `4` | `["add_integer_argument_digit",4]` | Helix |
+| `5` | `["add_integer_argument_digit",5]` | Helix |
+| `6` | `["add_integer_argument_digit",6]` | Helix |
+| `7` | `["add_integer_argument_digit",7]` | Helix |
+| `8` | `["add_integer_argument_digit",8]` | Helix |
+| `9` | `["add_integer_argument_digit",9]` | Helix |
 | `down` | `["helix2_move_down"]` | Helix2 |
 | `up` | `["helix2_move_up"]` | Helix2 |
 | `f4` | `["toggle_input_mode"]` | Helix2 |
 | `space z` | `["spell_suggestions"]` | Helix2 |
 | `space Z` | `["spell_add_word"]` | Helix2 |
-
-## insert
-
-| Key | Dispatch | Origin |
-| --- | --- | --- |
-| `ctrl+space` | `["completion"]` | Helix |
-| `ctrl+x` | `["completion"]` | Helix |
-| `alt+page_up` | `["science_previous_pane"]` | Helix |
-| `alt+page_down` | `["science_next_pane"]` | Helix |
-| `ctrl+page_up` | `["science_previous_buffer"]` | Helix |
-| `ctrl+page_down` | `["science_next_buffer"]` | Helix |
-| `ctrl+u` | `["move_scroll_page_up"]` | Helix |
-| `ctrl+d` | `["move_scroll_page_down"]` | Helix |
-| `ctrl+y` | `["redo"]` | Helix |
-| `ctrl+c` | `["enter_mode", "normal"]` | Helix |
-| `ctrl+o` | `["run_ls"]` | Helix |
-| `ctrl+k` | `["delete_to_end"]` | Helix |
-| `escape` | `["enter_mode", "normal"]` | Helix |
-| `f4` | `["toggle_input_mode"]` | Helix2 |
-| `tab` | `["helix2_tab"]` | Helix2 |
-| `ctrl+i` | `["helix2_tab"]` | Helix2 |
+| `space l` | `["focus_filelist"]` | Helix2 |
 
 ## select
 
@@ -263,17 +243,17 @@ Generated from the 0.0.12 `helix.json` and `helix2.json` source files. Exact mat
 | `ctrl+i` | `["jump_forward"]` | Helix |
 | `ctrl+o` | `["jump_back"]` | Helix |
 | `ctrl+s` | `["save_selection"]` | Helix |
-| `ctrl+a` | `["increment"]` | Helix |
-| `ctrl+x` | `["decrement"]` | Helix |
+| `ctrl+a` | `["unbind"]` | Helix2 |
+| `ctrl+x` | `["unbind"]` | Helix2 |
 | `ctrl+^` | `["open_previous_file"]` | Helix |
-| `alt+.` | `["repeat_last_motion"]` | Helix |
-| `alt+&#96;` | `["switch_to_uppercase"]` | Helix |
+| `alt+.` | `["unbind"]` | Helix2 |
+| `alt+`` | `["unbind"]` | Helix2 |
 | `alt+d` | `["delete_backward"]` | Helix |
-| `alt+c` | `[["enter_mode", "insert"], ["delete_backward"]]` | Helix |
+| `alt+c` | `[["enter_mode","insert"],["delete_backward"]]` | Helix |
 | `alt+s` | `["split_selection_on_newline"]` | Helix |
-| `alt+-` | `["merge_selections"]` | Helix |
-| `alt+_` | `["merge_consecutive_selections"]` | Helix |
-| `alt+;` | `["flip_selections"]` | Helix |
+| `alt+-` | `["unbind"]` | Helix2 |
+| `alt+_` | `["unbind"]` | Helix2 |
+| `alt+;` | `["selections_reverse"]` | Helix2 |
 | `alt+o` | `["expand_selection"]` | Helix |
 | `alt+i` | `["shrink_selection"]` | Helix |
 | `alt+p` | `["select_prev_sibling"]` | Helix |
@@ -282,58 +262,58 @@ Generated from the 0.0.12 `helix.json` and `helix2.json` source files. Exact mat
 | `alt+down` | `["shrink_selection"]` | Helix |
 | `alt+left` | `["select_prev_sibling"]` | Helix |
 | `alt+right` | `["select_next_sibling"]` | Helix |
-| `alt+e` | `["extend_parent_node_end"]` | Helix |
-| `alt+b` | `["extend_parent_node_start"]` | Helix |
-| `alt+a` | `["select_all_siblings"]` | Helix |
-| `alt+x` | `["shrink_to_line_bounds"]` | Helix |
+| `alt+e` | `["unbind"]` | Helix2 |
+| `alt+b` | `["unbind"]` | Helix2 |
+| `alt+a` | `["unbind"]` | Helix2 |
+| `alt+x` | `["unbind"]` | Helix2 |
 | `alt+u` | `["undo"]` | Helix |
-| `alt+,` | `["remove_primary_selection"]` | Helix |
+| `alt+,` | `["unbind"]` | Helix2 |
 | `C` | `["add_cursor_down"]` | Helix |
 | `alt+C` | `["add_cursor_up"]` | Helix |
-| `alt+I` | `["select_all_children"]` | Helix |
-| `alt+shift+down` | `["select_all_children"]` | Helix |
+| `alt+I` | `["unbind"]` | Helix2 |
+| `alt+shift+down` | `["unbind"]` | Helix2 |
 | `alt+U` | `["redo"]` | Helix |
-| `alt+J` | `["join_selections_space"]` | Helix |
-| `alt+(` | `["rotate_selection_contents_backward"]` | Helix |
-| `alt+)` | `["rotate_selection_contents_forward"]` | Helix |
-| `alt+&#124;` | `["shell_pipe_to"]` | Helix |
-| `alt+!` | `["shell_append_output"]` | Helix |
+| `alt+J` | `["unbind"]` | Helix2 |
+| `alt+(` | `["unbind"]` | Helix2 |
+| `alt+)` | `["unbind"]` | Helix2 |
+| `alt+\|` | `["unbind"]` | Helix2 |
+| `alt+!` | `["unbind"]` | Helix2 |
 | `~` | `["switch_case"]` | Helix |
-| `F` | `["move_to_char", "extend_to_char_left_helix"]` | Helix |
-| `T` | `["move_to_char", "extend_till_char_left_helix"]` | Helix |
+| `F` | `["move_to_char","extend_to_char_left_helix"]` | Helix |
+| `T` | `["move_to_char","extend_till_char_left_helix"]` | Helix |
 | `B` | `["science_extend_long_words_backward"]` | Helix2 |
 | `b` | `["science_extend_words_backward"]` | Helix2 |
 | `e` | `["extend_next_word_end"]` | Helix |
 | `w` | `["science_extend_words_forward"]` | Helix2 |
 | `E` | `["extend_next_long_word_end"]` | Helix |
 | `W` | `["science_extend_long_words_forward"]` | Helix2 |
-| `t` | `["move_to_char", "extend_till_char_right_helix"]` | Helix |
-| `f` | `["move_to_char", "extend_to_char_right_helix"]` | Helix |
+| `t` | `["move_to_char","extend_till_char_right_helix"]` | Helix |
+| `f` | `["move_to_char","extend_to_char_right_helix"]` | Helix |
 | `G` | `["select_to_line"]` | Helix |
-| `I` | `[["enter_mode", "insert"], ["smart_move_begin"]]` | Helix |
-| `A` | `[["enter_mode", "insert"], ["move_end"]]` | Helix |
-| `O` | `[["enter_mode", "insert"], ["smart_insert_line_before"]]` | Helix |
-| `S` | `["split_selection"]` | Helix |
+| `I` | `[["enter_mode","insert"],["smart_move_begin"]]` | Helix |
+| `A` | `[["enter_mode","insert"],["move_end"]]` | Helix |
+| `O` | `[["enter_mode","insert"],["smart_insert_line_before"]]` | Helix |
+| `S` | `["unbind"]` | Helix2 |
 | `X` | `["science_lines_up"]` | Helix2 |
-| `?` | `["rfind"]` | Helix |
-| `N` | `["extend_search_next"]` | Helix |
+| `?` | `["unbind"]` | Helix2 |
+| `N` | `["unbind"]` | Helix2 |
 | `*` | `["search_selection"]` | Helix |
 | `r` | `["replace"]` | Helix |
 | `P` | `["paste_clipboard_before"]` | Helix |
-| `R` | `[["replace_selections_with_clipboard"], ["enter_mode", "normal"]]` | Helix |
+| `R` | `[["replace_selections_with_clipboard"],["enter_mode","normal"]]` | Helix |
 | `p` | `["paste_after"]` | Helix |
 | `>` | `["indent"]` | Helix |
 | `<` | `["unindent"]` | Helix |
-| `J` | `["join_selections"]` | Helix |
+| `J` | `["unbind"]` | Helix2 |
 | `:` | `["open_command_palette"]` | Helix |
-| `&` | `["align_selections"]` | Helix |
-| `_` | `["trim_selections"]` | Helix |
-| `(` | `["rotate_selections_backward"]` | Helix |
-| `)` | `["rotate_selections_forward"]` | Helix |
-| `"` | `["select_register"]` | Helix |
-| `&#124;` | `["shell_pipe"]` | Helix |
-| `!` | `["shell_insert_output"]` | Helix |
-| `$` | `["shell_keep_pipe"]` | Helix |
+| `&` | `["unbind"]` | Helix2 |
+| `_` | `["unbind"]` | Helix2 |
+| `(` | `["unbind"]` | Helix2 |
+| `)` | `["unbind"]` | Helix2 |
+| `"` | `["unbind"]` | Helix2 |
+| `\|` | `["unbind"]` | Helix2 |
+| `!` | `["unbind"]` | Helix2 |
+| `$` | `["unbind"]` | Helix2 |
 | `h` | `["select_left_helix"]` | Helix |
 | `j` | `["select_down"]` | Helix |
 | `k` | `["select_up"]` | Helix |
@@ -343,10 +323,10 @@ Generated from the 0.0.12 `helix.json` and `helix2.json` source files. Exact mat
 | `up` | `["select_up"]` | Helix |
 | `right` | `["select_right_helix"]` | Helix |
 | `%` | `["select_all"]` | Helix |
-| `&#96;` | `["switch_to_lowercase"]` | Helix |
-| `home` | `["extend_to_line_start"]` | Helix |
-| `end` | `["extend_to_line_end"]` | Helix |
-| `v` | `["enter_mode", "normal"]` | Helix |
+| ``` | `["switch_to_lowercase"]` | Helix |
+| `home` | `["science_select_begin"]` | Helix2 |
+| `end` | `["science_select_end"]` | Helix2 |
+| `v` | `["enter_mode","normal"]` | Helix |
 | `g g` | `["select_to_line_vim"]` | Helix |
 | `g e` | `["select_buffer_end"]` | Helix |
 | `g f` | `["open_file"]` | Helix |
@@ -357,98 +337,118 @@ Generated from the 0.0.12 `helix.json` and `helix2.json` source files. Exact mat
 | `g y` | `["goto_type_definition"]` | Helix |
 | `g r` | `["references"]` | Helix |
 | `g i` | `["goto_implementation"]` | Helix |
-| `g t` | `["goto_window_top"]` | Helix |
-| `g c` | `["goto_window_center"]` | Helix |
-| `g b` | `["goto_window_bottom"]` | Helix |
+| `g t` | `["helix2_window_top"]` | Helix2 |
+| `g c` | `["helix2_window_center"]` | Helix2 |
+| `g b` | `["helix2_window_bottom"]` | Helix2 |
 | `g a` | `["open_previous_file"]` | Helix |
 | `g m` | `["open_most_recent_file"]` | Helix |
 | `g n` | `["next_tab"]` | Helix |
 | `g p` | `["previous_tab"]` | Helix |
 | `g k` | `["move_up"]` | Helix |
-| `g .` | `["goto_last_modification"]` | Helix |
+| `g .` | `["helix2_last_modification"]` | Helix2 |
 | `g w` | `["goto_word"]` | Helix |
 | `g D` | `["goto_declaration"]` | Helix |
-| `i` | `[["helix2_insert_before"], ["enter_mode", "insert"]]` | Helix2 |
-| `a` | `[["enter_mode", "insert"], ["move_right"]]` | Helix |
-| `o` | `[["enter_mode", "insert"], ["smart_insert_line_after"]]` | Helix |
-| `d` | `[["cut"], ["enter_mode", "normal"]]` | Helix |
-| `c` | `[["enable_selection"], ["enter_mode", "insert"], ["helix2_change_cut"]]` | Helix2 |
+| `i` | `[["helix2_insert_before"],["enter_mode","insert"]]` | Helix2 |
+| `a` | `[["enter_mode","insert"],["move_right"]]` | Helix |
+| `o` | `[["enter_mode","insert"],["smart_insert_line_after"]]` | Helix |
+| `d` | `[["cut"],["enter_mode","normal"]]` | Helix |
+| `c` | `[["enable_selection"],["enter_mode","insert"],["helix2_change_cut"]]` | Helix2 |
 | `s` | `["helix2_select_search_matches"]` | Helix2 |
-| `;` | `["collapse_selections"]` | Helix |
+| `;` | `["helix2_collapse_selections"]` | Helix2 |
 | `x` | `["science_lines_down"]` | Helix2 |
-| `m m` | `["match_brackets", "helix_sel_mode"]` | Helix |
-| `m a` | `["match", "select_textobject_around"]` | Helix |
-| `m i` | `["match", "select_textobject_inner"]` | Helix |
-| `m d` | `["match", "surround_delete"]` | Helix |
-| `m r` | `["match", "surround_replace"]` | Helix |
-| `m s` | `["match", "surround_add"]` | Helix |
-| `[ D` | `["goto_first_diag"]` | Helix |
-| `[ G` | `["goto_first_change"]` | Helix |
-| `[ T` | `["goto_prev_test"]` | Helix |
+| `m m` | `["match_brackets","helix_sel_mode"]` | Helix |
+| `m a` | `["match","select_textobject_around"]` | Helix |
+| `m i` | `["match","select_textobject_inner"]` | Helix |
+| `m d` | `["match","surround_delete"]` | Helix |
+| `m r` | `["match","surround_replace"]` | Helix |
+| `m s` | `["match","surround_add"]` | Helix |
+| `[ D` | `["unbind"]` | Helix2 |
+| `[ G` | `["unbind"]` | Helix2 |
+| `[ T` | `["unbind"]` | Helix2 |
 | `[ d` | `["goto_prev_diagnostic"]` | Helix |
 | `[ g` | `["goto_prev_change"]` | Helix |
-| `[ f` | `["goto_prev_function"]` | Helix |
-| `[ t` | `["goto_prev_class"]` | Helix |
-| `[ a` | `["goto_prev_parameter"]` | Helix |
-| `[ c` | `["goto_prev_comment"]` | Helix |
-| `[ e` | `["goto_prev_entry"]` | Helix |
+| `[ f` | `["unbind"]` | Helix2 |
+| `[ t` | `["unbind"]` | Helix2 |
+| `[ a` | `["unbind"]` | Helix2 |
+| `[ c` | `["unbind"]` | Helix2 |
+| `[ e` | `["unbind"]` | Helix2 |
 | `[ p` | `["select_par_begin"]` | Helix |
-| `[ space` | `["add_newline_above"]` | Helix |
-| `] D` | `["goto_last_diag"]` | Helix |
-| `] G` | `["goto_last_change"]` | Helix |
-| `] T` | `["goto_next_test"]` | Helix |
+| `[ space` | `["unbind"]` | Helix2 |
+| `] D` | `["unbind"]` | Helix2 |
+| `] G` | `["unbind"]` | Helix2 |
+| `] T` | `["unbind"]` | Helix2 |
 | `] d` | `["goto_next_diagnostic"]` | Helix |
 | `] g` | `["goto_next_change"]` | Helix |
-| `] f` | `["goto_next_function"]` | Helix |
-| `] t` | `["goto_next_class"]` | Helix |
-| `] a` | `["goto_next_parameter"]` | Helix |
-| `] c` | `["goto_next_comment"]` | Helix |
-| `] e` | `["goto_next_entry"]` | Helix |
+| `] f` | `["unbind"]` | Helix2 |
+| `] t` | `["unbind"]` | Helix2 |
+| `] a` | `["unbind"]` | Helix2 |
+| `] c` | `["unbind"]` | Helix2 |
+| `] e` | `["unbind"]` | Helix2 |
 | `] p` | `["select_par_end"]` | Helix |
-| `] space` | `["add_newline_below"]` | Helix |
+| `] space` | `["unbind"]` | Helix2 |
 | `/` | `["find"]` | Helix |
 | `n` | `["add_next_match_helix"]` | Helix |
 | `u` | `["undo"]` | Helix |
 | `U` | `["redo"]` | Helix |
-| `y` | `[["copy_helix"], ["enter_mode", "normal"]]` | Helix |
-| `q` | `["record_macro"]` | Helix |
-| `Q` | `["replay_macro"]` | Helix |
-| `=` | `["format_selections"]` | Helix |
+| `y` | `[["copy_helix"],["enter_mode","normal"]]` | Helix |
+| `q` | `["unbind"]` | Helix2 |
+| `Q` | `["unbind"]` | Helix2 |
+| `=` | `["unbind"]` | Helix2 |
 | `,` | `["keep_primary_selection"]` | Helix |
-| `escape` | `["enter_mode", "normal"]` | Helix |
-| `space F` | `["file_picker_in_current_directory"]` | Helix |
-| `space S` | `["workspace_symbol_picker"]` | Helix |
-| `space D` | `["show_diagnostics"]` | Helix |
-| `space P` | `["system_paste"]` | Helix |
+| `escape` | `["enter_mode","normal"]` | Helix |
+| `space F` | `["unbind"]` | Helix2 |
+| `space S` | `["unbind"]` | Helix2 |
+| `space D` | `["unbind"]` | Helix2 |
+| `space P` | `["helix2_system_paste_before"]` | Helix2 |
 | `space R` | `["replace_selections_with_clipboard"]` | Helix |
-| `space ?` | `["open_command_palette"]` | Helix |
-| `space f` | `["find_file"]` | Helix |
+| `space ?` | `["unbind"]` | Helix2 |
+| `space f` | `["find_file"]` | Helix2 |
 | `space b` | `["switch_buffers"]` | Helix |
-| `space j` | `["jumplist_picker"]` | Helix |
+| `space j` | `["unbind"]` | Helix2 |
 | `space s` | `["show_symbols"]` | Helix |
 | `space d` | `["show_diagnostics"]` | Helix |
 | `space a` | `["code_action"]` | Helix |
-| `space '` | `["last_palette"]` | Helix |
+| `space '` | `["unbind"]` | Helix2 |
 | `space y` | `["copy"]` | Helix |
-| `space p` | `["system_paste_after"]` | Helix |
-| `space /` | `["find_in_files"]` | Helix |
+| `space p` | `["helix2_system_paste_after"]` | Helix2 |
+| `space /` | `["find_in_files"]` | Helix2 |
 | `space k` | `["hover"]` | Helix |
 | `space r` | `["rename_symbol"]` | Helix |
-| `space h` | `["select_references_to_symbol_under_cursor"]` | Helix |
+| `space h` | `["unbind"]` | Helix2 |
 | `space c` | `["toggle_comment"]` | Helix |
-| `0` | `["add_integer_argument_digit", 0]` | Helix |
-| `1` | `["add_integer_argument_digit", 1]` | Helix |
-| `2` | `["add_integer_argument_digit", 2]` | Helix |
-| `3` | `["add_integer_argument_digit", 3]` | Helix |
-| `4` | `["add_integer_argument_digit", 4]` | Helix |
-| `5` | `["add_integer_argument_digit", 5]` | Helix |
-| `6` | `["add_integer_argument_digit", 6]` | Helix |
-| `7` | `["add_integer_argument_digit", 7]` | Helix |
-| `8` | `["add_integer_argument_digit", 8]` | Helix |
-| `9` | `["add_integer_argument_digit", 9]` | Helix |
+| `0` | `["add_integer_argument_digit",0]` | Helix |
+| `1` | `["add_integer_argument_digit",1]` | Helix |
+| `2` | `["add_integer_argument_digit",2]` | Helix |
+| `3` | `["add_integer_argument_digit",3]` | Helix |
+| `4` | `["add_integer_argument_digit",4]` | Helix |
+| `5` | `["add_integer_argument_digit",5]` | Helix |
+| `6` | `["add_integer_argument_digit",6]` | Helix |
+| `7` | `["add_integer_argument_digit",7]` | Helix |
+| `8` | `["add_integer_argument_digit",8]` | Helix |
+| `9` | `["add_integer_argument_digit",9]` | Helix |
 | `f4` | `["toggle_input_mode"]` | Helix2 |
+| `space l` | `["focus_filelist"]` | Helix2 |
+| `space e` | `["open_file_tree"]` | Helix2 |
 
+## insert
 
-## Helix2 search scope (0.0.13)
-
-The inherited `/` binding opens the same find mini-mode. In Helix2 it captures any explicit nonempty selection as a search scope. `s` selects the explicit results inside that scope; `n`/`N` navigate those results. No new keybindings were introduced.
+| Key | Dispatch | Origin |
+| --- | --- | --- |
+| `ctrl+space` | `["completion"]` | Helix |
+| `ctrl+x` | `["completion"]` | Helix |
+| `alt+page_up` | `["science_previous_pane"]` | Helix |
+| `alt+page_down` | `["science_next_pane"]` | Helix |
+| `ctrl+page_up` | `["science_previous_buffer"]` | Helix |
+| `ctrl+page_down` | `["science_next_buffer"]` | Helix |
+| `ctrl+u` | `["move_scroll_page_up"]` | Helix |
+| `ctrl+d` | `["move_scroll_page_down"]` | Helix |
+| `ctrl+y` | `["redo"]` | Helix |
+| `ctrl+c` | `["enter_mode","normal"]` | Helix |
+| `ctrl+o` | `["unbind"]` | Helix2 |
+| `ctrl+k` | `["delete_to_end"]` | Helix |
+| `escape` | `["enter_mode","normal"]` | Helix |
+| `f4` | `["toggle_input_mode"]` | Helix2 |
+| `tab` | `["helix2_tab"]` | Helix2 |
+| `ctrl+i` | `["helix2_tab"]` | Helix2 |
+| `space D` | `["unbind"]` | Helix2 |
+| `space '` | `["unbind"]` | Helix2 |

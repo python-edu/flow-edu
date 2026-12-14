@@ -238,22 +238,22 @@
   },
   "editor_widget": {
     "fg": {
-      "color": "#C2C9D4",
+      "color": "#AAB3C0",
       "alpha": 255
     },
     "bg": {
-      "color": "#303640",
+      "color": "#282D35",
       "alpha": 255
     },
     "fs": null
   },
   "editor_widget_border": {
     "fg": {
-      "color": "#4B5565",
+      "color": "#49515F",
       "alpha": 255
     },
     "bg": {
-      "color": "#303640",
+      "color": "#282D35",
       "alpha": 255
     },
     "fs": null

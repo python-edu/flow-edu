@@ -22,6 +22,8 @@ python test/helix2_011_pty.py /absolute/path/to/flow
 python test/helix2_012_pty.py /absolute/path/to/flow
 python test/helix2_013_pty.py /absolute/path/to/flow
 python test/helix2_014_pty.py /absolute/path/to/flow
+python test/helix2_015_keymap.py
+python test/helix2_015_pty.py /absolute/path/to/flow
 ```
 
 Older tests are retained in `test/science_003_pty.py` through `test/science_008_pty.py` and `test/science_007_real.py`. Consult corresponding `.md` files for assumptions. Use `zig build --help` to inspect upstream test targets before running full suite. Do not silently drop old tests; document adaptations and results.
@@ -60,3 +62,12 @@ Build exact candidate with baseline target, strip, run relevant unit + screen + 
 - Matching LSP kind enriches local/current-buffer and open-buffer candidates, while untyped text, variable and class candidates remain without parentheses. Test plain callable insertion and cursor position, including real ty completion of a locally declared function.
 - F4 cycles all five profile labels, including returning to Flow and persistence. See test/helix2_014_pty.py and the release logs.
 - Native CI runs Linux automated tests and native CLI smoke checks on all four targets; Windows/macOS interactive tests remain separate acceptance gates.
+
+## 0.0.15 regression targets
+
+- Test `g.` after an edit, `gt/gc/gb` against actual viewport, `gw` labels, system clipboard before/after with OSC52 response, stale response after moving cursor, real ty references/focus/Escape. Check arrows/Enter and project filename search/tree manually as well. Test terminal clipboard permission and actual OS clipboard separately.
+- Static inherited press map audit: commands must have metadata or be explicitly unbound; this is not exhaustive runtime execution.
+
+## 0.0.16 regression targets
+
+`test/helix2_016_pty.py`: real ty/Ruff diagnostics focus and movement to distinct lines, no diagnostics and Escape; local clipboard adapter and OSC52 simulated multiline reads, bracketed paste, Unicode and indentation; contiguous filename filter and Unicode, directory labels, mouse-independent prefix hints, redundant bindings, recursive literal project search and missing rg, exact multiline OSC52 copy. Native desktop clipboard permissions remain a manual acceptance gate. The static keymap audit has 314 active and 122 explicitly disabled mode-specific press entries. The old command palette geometry, code colors and other profiles are not intentionally changed. See RELEASE-AUDIT.md for results on the actual binary.

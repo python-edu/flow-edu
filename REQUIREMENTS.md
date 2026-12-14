@@ -1,12 +1,12 @@
 # Flow Science — specification v0.6
 
-Updated 2026-12-14 for evaluation candidate 0.0.14. This is the current requirements baseline, not a declaration that all requirements are implemented. The original v0.4 is preserved in the handoff reference directory. Later explicit decisions below supersede earlier proposals. See PROJECT_STATUS.md for implementation gaps.
+Updated 2026-12-14 for evaluation candidate 0.0.16. This is the current requirements baseline, not a declaration that all requirements are implemented. The original v0.4 is preserved in the handoff reference directory. Later explicit decisions below supersede earlier proposals. See PROJECT_STATUS.md for implementation gaps.
 
 ## Project baseline
 
 - Upstream: https://github.com/neurocyte/flow, exact commit `13fa7affadecadcf60d75a0676509c21196ee155` (nightly v0.7.2-2240-g13fa7aff). MIT; preserve notices. Public redistribution requires complete dependency/theme/dictionary licensing audit.
 - Project name: Flow Science. Editing profile name: Helix2, not Science. Existing config directory remains `flow-science`.
-- Current private evaluation build: 0.0.14, Linux x86-64 musl, baseline CPU, Zig 0.17.0; see BUILD.md. Never use native CPU for a distribution binary.
+- Current local evaluation build: 0.0.16, Linux x86-64 musl, baseline CPU, Zig 0.17.0; see BUILD.md. Never use native CPU for a distribution binary.
 - User repository: `~/flow-science`, branch `science`; test install: `~/flow-science-test/flow-science`. One distribution archive name `flow-science.tar.gz`, overwrite only the existing test install, not the repo. No automatic push.
 
 ## Core principles
@@ -93,7 +93,7 @@ Updated 2026-12-14 for evaluation candidate 0.0.14. This is the current requirem
 
 ## Acceptance and development priorities
 
-1. Stabilize 0.0.14 on real hardware. Fix observed regressions before adding features. Compare basic editing with installed Helix, not merely return values from unit tests.
+1. Stabilize 0.0.16 on real hardware. Fix observed regressions before adding features. Compare basic editing with installed Helix, not merely return values from unit tests.
 2. Test complete visual output (cell colors, selection and cursor, popup placement, focus), actual saved bytes and real LSP with isolated configs. Test slow/stale server responses, Unicode, keyboard including Num Lock, multi-cursor, EOF, blank lines, split and narrow windows.
 3. Keep all existing tests and source patches; run tests on the exact stripped distribution binary. Commit each accepted change in local repo. No new user folders or manual workaround configurations by default.
 4. Improve incomplete subsystems (TOML, CSV limits, indexing, LSP routing, Markdown) only after basic editing is dependable. Test constrained VMs, Windows and macOS, performance and licenses before calling 0.1.0 stable. See TESTING.md and PROJECT_STATUS.md.
@@ -101,3 +101,13 @@ Updated 2026-12-14 for evaluation candidate 0.0.14. This is the current requirem
 ## Manual examples
 
 Every evaluation release must include a moderately sized runnable Python example with functions, methods, classes, common containers, loops, f-strings and typed values, plus separate intentional semantic, lint, spelling and syntax-error fixtures. Use real server diagnostics and existing palette; do not inject artificial diagnostics into ordinary editing.
+
+- HX2 shortcut audit: no exposed bindings to undeclared commands. Disable unsupported inherited bindings rather than advertise broken functions. Preserve working core editing and separate compatibility profiles. `g.` returns to last edited row in current loaded buffer, `gt/gc/gb` move to column one of visible top/middle/bottom row. `gr` opens references, `Space+l` focuses the list, arrows/Enter select, Escape closes. `gw` shows temporary jump labels. `Space+p/P` request system clipboard after/before selection; stale replies must not edit another context. `Space+f/e` search project filenames/browse project tree; `:` suffices for commands.
+
+## 0.0.16 interaction and palette audit
+
+- `Space+d` opens and focuses the diagnostics list, or displays `No diagnostics`. Up/Down choose an entry, Enter jumps to it, `Space+l` focuses the open result panel, Esc closes it. `Space+D` and `Space+'` are explicitly unbound in HX2.
+- `Space+y` copies exact text to the system clipboard using OSC52. `Space+p/P` read the clipboard using available local adapters (`wl-paste`, `xclip`, `pbpaste` where applicable), otherwise request OSC52. The existing native Windows path is retained. Local adapters are optional and bounded; terminal permissions and real native clipboard integration still need physical testing. Multiline input, Unicode and indentation are preserved in simulated adapter/OSC52 and bracketed-paste tests. Terminal Ctrl+Shift+C/V are normally copy/paste, not editor commands.
+- Prefix hints are anchored at 60% of the usable width and 50% of usable height, clamped to available space; pointer movement does not relocate the panel. Command palette geometry remains unchanged.
+- Project filename filter uses contiguous case-insensitive Unicode matching, not fuzzy subsequences. File tree uses two-column indentation, disclosure arrows, trailing slash and muted directory color. No artificial empty selectable rows. Common science palette colors: background #282D35, foreground #AAB3C0, matches #8AB8E0 and selection #405266.
+- `Space+/` searches project contents recursively using optional `rg`, plain text by default; Alt+r toggles regex, Alt+c case, Alt+h hidden/ignored files. Compact status labels: `[regex, C]` is case-sensitive, `[regex, i]` ignores case, `H` includes hidden files and `I` disables ignore rules. Status identifies project search and result count; missing rg is reported. Enter navigates to result, Esc closes. No separate glob filter or implicit home-directory scan. `/` searches the document or current selection; `Space+f` searches project file names.

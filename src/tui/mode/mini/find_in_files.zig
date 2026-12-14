@@ -91,14 +91,14 @@ fn filter_name(filter: Filter) []const u8 {
 }
 
 fn find_mode_name(find_mode: Mode) []const u8 {
-    const base = "󰥨 find";
+    const base = "project search";
     return switch (find_mode) {
         .auto => base,
-        .exact => base ++ "  ",
-        .case_folded => base ++ "  ",
-        .regex_auto => base ++ " 󰑑 ",
-        .regex => base ++ " 󰑑  ",
-        .regex_case_folded => base ++ " 󰑑  ",
+        .exact => base ++ " [case]",
+        .case_folded => base ++ " [icase]",
+        .regex_auto => base ++ " [regex]",
+        .regex => base ++ " [regex, C]",
+        .regex_case_folded => base ++ " [regex, i]",
     };
 }
 

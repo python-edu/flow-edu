@@ -1,6 +1,6 @@
 # Helix2 — editing profile
 
-Flow Science 0.0.14 candidate. Helix2 inherits the Flow implementation of Helix (`src/keybind/builtin/helix.json`) and overrides selected bindings in `helix2.json`. This is not the original Helix codebase. Preserve useful modal semantics and simplify only where there is a clear benefit. Normal status HX2, Insert INS, Select SEL. F4 cycles Flow → Helix2 → Helix → Vim → Emacs; the old `science` setting migrates. Normal-mode profile labels are FLOW, HX2, HELIX, VIM and EMACS.
+Flow Science 0.0.16 candidate. Helix2 inherits the Flow implementation of Helix (`src/keybind/builtin/helix.json`) and overrides selected bindings in `helix2.json`. This is not the original Helix codebase. Preserve useful modal semantics and simplify only where there is a clear benefit. Normal status HX2, Insert INS, Select SEL. F4 cycles Flow → Helix2 → Helix → Vim → Emacs; the old `science` setting migrates. Normal-mode profile labels are FLOW, HX2, HELIX, VIM and EMACS.
 
 ## Everyday keys
 
@@ -30,14 +30,18 @@ Flow Science 0.0.14 candidate. Helix2 inherits the Flow implementation of Helix 
 | `C`, `Alt+C` | Add cursor down/up (inherited) |
 | `%` | Select entire document |
 | `s` | Convert explicit search results into selections for `r`/`c`; search with `/` first |
-| `>`, `<`, `=` | Indent, unindent, format selections (inherited) |
-| `/`, `?`, `n`, `N` | Find forwards/backwards, next/previous match |
+| `>`, `<` | Indent, unindent |
+| `/`, `n`, `N` | Find, next/previous match in Normal |
 | `:` | Command palette, left edge at 25% of width |
-| `Space+s`, `Space+S` | Document/workspace symbols |
-| `Space+f`, `Space+b` | Files, buffers |
+| `Space+s` | Document symbols |
+| `Space+f`, `Space+e`, `Space+b` | Project filename search, project file tree, open buffers |
 | `Space+k`, `Space+a`, `Space+d` | Hover, code actions, diagnostics |
 | `[d`, `]d` | Previous/next diagnostic |
-| `gd`, `gr`, `gy`, `gi` | Definition, references, type definition, implementation (LSP) |
+| `gd`, `gr`, `gy`, `gi` | Definition, references, type definition, implementation (LSP)
+| `g.`, `gt`, `gc`, `gb` | Last edited row in current buffer, top/middle/bottom visible row; column one |
+| `gw` | Jump by typing displayed two-letter label; Escape cancels |
+| `Space+l` | Focus result list; arrows and Enter open reference; Escape closes References |
+| `Space+y`, `Space+p`, `Space+P` | Copy to system clipboard; paste after/before selection using system clipboard | |
 | `Space+z`, `Space+Z` | Spelling corrections, add word to dictionary |
 | `Alt+PageUp/Down` | Previous/next pane |
 | `Ctrl+PageUp/Down` | Previous/next buffer |
@@ -57,3 +61,15 @@ Exact declarative bindings in HELIX2-KEYMAP.md are generated from the source sna
 ### Search scope
 
 `/` searches the entire document if there is no explicit selection; with a nonempty selection it restricts results to matches entirely within the selected range(s). Example: `5x`, `/`, enter the query, Enter, `s`, then `r` or `c`. `%` selects the whole document independently. `n` and `N` stay in scope. Escape during query entry restores the original selection. A previous result is not a new manually selected scope. If the buffer has changed, repeat `/` to establish a fresh range; do not silently expand the original range.
+
+## Keymap audit (0.0.15)
+
+Unsupported inherited shortcuts are explicitly unbound in HX2, not advertised as available. `:` is the command palette; redundant `Space+?` is removed. `Space+f` and `Space+e` use the project root (working directory by default); neither implicitly searches the home directory. `Space+F` is removed rather than duplicate the same finder. Other editing profiles are unchanged. `g.` tracks the last edited row during the loaded buffer lifetime, including undo/redo; it is not persistent across reopening a file. OSC52 clipboard reads depend on the terminal allowing them; late replies are rejected if the buffer version, mode or cursor selections changed. Native OS clipboard use still needs physical trials. Static keymap audit checks declared command metadata, not runtime completeness.
+
+## 0.0.16 interaction and palette audit
+
+- `Space+d` opens and focuses the diagnostics list, or displays `No diagnostics`. Up/Down choose an entry, Enter jumps to it, `Space+l` focuses the open result panel, Esc closes it. `Space+D` and `Space+'` are explicitly unbound in HX2.
+- `Space+y` copies exact text to the system clipboard using OSC52. `Space+p/P` read the clipboard using available local adapters (`wl-paste`, `xclip`, `pbpaste` where applicable), otherwise request OSC52. The existing native Windows path is retained. Local adapters are optional and bounded; terminal permissions and real native clipboard integration still need physical testing. Multiline input, Unicode and indentation are preserved in simulated adapter/OSC52 and bracketed-paste tests. Terminal Ctrl+Shift+C/V are normally copy/paste, not editor commands.
+- Prefix hints are anchored at 60% of the usable width and 50% of usable height, clamped to available space; pointer movement does not relocate the panel. Command palette geometry remains unchanged.
+- Project filename filter uses contiguous case-insensitive Unicode matching, not fuzzy subsequences. File tree uses two-column indentation, disclosure arrows, trailing slash and muted directory color. No artificial empty selectable rows. Common science palette colors: background #282D35, foreground #AAB3C0, matches #8AB8E0 and selection #405266.
+- `Space+/` searches project contents recursively using optional `rg`, plain text by default; Alt+r toggles regex, Alt+c case, Alt+h hidden/ignored files. Compact status labels: `[regex, C]` is case-sensitive, `[regex, i]` ignores case, `H` includes hidden files and `I` disables ignore rules. Status identifies project search and result count; missing rg is reported. Enter navigates to result, Esc closes. No separate glob filter or implicit home-directory scan. `/` searches the document or current selection; `Space+f` searches project file names.

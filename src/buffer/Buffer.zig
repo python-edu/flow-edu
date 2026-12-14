@@ -117,6 +117,7 @@ vcs_content: ?ArrayList(u8) = null,
 vcs_content_shared: ?*SharedText = null,
 vcs_blame: VcsBlame = .{},
 last_view: ?usize = null,
+science_last_edit_row: ?usize = null,
 
 cache: ?StringCache = null,
 last_save_cache: ?StringCache = null,

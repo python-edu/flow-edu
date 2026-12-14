@@ -4,7 +4,6 @@ const cbor = @import("cbor");
 const EditSet = @import("EditSet");
 const log = @import("log");
 const root = @import("soft_root").root;
-const fuzzig = @import("fuzzig");
 const git = @import("git");
 const file_type_config = @import("file_type_config");
 const file_link = @import("file_link");
@@ -695,87 +694,22 @@ pub fn request_recent_files(self: *Self, from: tp.pid_ref, max: usize) RequestEr
     }
 }
 
-fn strip_non_search_chars(self: *const Self, s: []const u8) error{OutOfMemory}![]const u8 {
-    var stripped: std.ArrayList(u8) = try .initCapacity(self.allocator, s.len);
-    for (s) |c| switch (c) {
-        ' ', '\t', '\n' => {},
-        else => |c_| (try stripped.addOne(self.allocator)).* = c_,
-    };
-    return try stripped.toOwnedSlice(self.allocator);
-}
-
-fn simple_query_recent_files(self: *Self, from: tp.pid_ref, max: usize, query: []const u8) RequestError!usize {
-    var i: usize = 0;
-    for (self.files.items) |*file| {
-        if (file.path.len < query.len) continue;
-        if (std.mem.indexOf(u8, file.path, query)) |idx| {
-            var matches = try self.allocator.alloc(usize, query.len);
-            defer self.allocator.free(matches);
-            var n: usize = 0;
-            while (n < query.len) : (n += 1) matches[n] = idx + n;
-            resolve_meta(file);
-            from.send(.{ "PRJ", "recent", self.longest_file_path, file.path, file.type, file.icon, file.color, matches }) catch |e| {
-                std.log.err("send navigate failed: {t}", .{e});
-                return error.InvalidRecentFilesRequest;
-            };
-            i += 1;
-            if (i >= max) return i;
-        }
-    }
-    return i;
-}
-
-pub fn query_recent_files(self: *Self, from: tp.pid_ref, max: usize, query_: []const u8) RequestError!usize {
+pub fn query_recent_files(self: *Self, from: tp.pid_ref, max: usize, query: []const u8) RequestError!usize {
     self.refresh_order();
-    const query = try self.strip_non_search_chars(query_);
-    defer self.allocator.free(query);
-    defer from.send(.{ "PRJ", "recent_done", self.longest_file_path, query_, self.files.items.len }) catch {};
-    if (query.len < 3)
-        return self.simple_query_recent_files(from, max, query);
-
-    var searcher = try fuzzig.Ascii.init(
-        self.allocator,
-        4096, // haystack max size
-        4096, // needle max size
-        .{ .case_sensitive = false },
-    );
-    defer searcher.deinit();
-
-    const Match = struct {
-        index: usize,
-        score: i32,
-        matches: []const usize,
-    };
-    var matches: std.ArrayList(Match) = .empty;
-
-    for (self.files.items, 0..) |file, index| {
-        const match = searcher.scoreMatches(file.path, query);
-        if (match.score) |score| {
-            (try matches.addOne(self.allocator)).* = .{
-                .index = index,
-                .score = score,
-                .matches = try self.allocator.dupe(usize, match.matches),
-            };
-        }
-    }
-    if (matches.items.len == 0) return 0;
-
-    const less_fn = struct {
-        fn less_fn(_: void, lhs: Match, rhs: Match) bool {
-            return lhs.score > rhs.score;
-        }
-    }.less_fn;
-    std.mem.sort(Match, matches.items, {}, less_fn);
-
-    for (matches.items[0..@min(max, matches.items.len)]) |match| {
-        const file = &self.files.items[match.index];
+    defer from.send(.{ "PRJ", "recent_done", self.longest_file_path, query, self.files.items.len }) catch {};
+    var count: usize = 0;
+    for (self.files.items) |*file| {
+        const positions = try Buffer.unicode.folded_match_positions(self.allocator, file.path, query) orelse continue;
+        defer self.allocator.free(positions);
         resolve_meta(file);
-        from.send(.{ "PRJ", "recent", self.longest_file_path, file.path, file.type, file.icon, file.color, match.matches }) catch |e| {
+        from.send(.{ "PRJ", "recent", self.longest_file_path, file.path, file.type, file.icon, file.color, positions }) catch |e| {
             std.log.err("send navigate failed: {t}", .{e});
             return error.InvalidQueryRecentFilesRequest;
         };
+        count += 1;
+        if (count >= max) return count;
     }
-    return @min(max, matches.items.len);
+    return count;
 }
 
 fn walk_tree_entry_callback(parent: tp.pid_ref, root_path: []const u8, file_path: []const u8) error{Exit}!void {

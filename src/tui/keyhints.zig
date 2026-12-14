@@ -216,9 +216,17 @@ fn render(title: []const u8, key_events: []const u8, rows: []const Row, theme: *
         .y = bottom -| max_items -| padding_h,
     };
     var deco_box = box.from_client_box(widget_style.padding);
-    home_box = deco_box;
-    dodging = is_mouse_over(deco_box);
-    if (dodging) deco_box.x = scr.w -| (deco_box.x + deco_box.w);
+    if (std.mem.eql(u8, tui.config().input_mode, "helix2")) {
+        deco_box.w = @min(deco_box.w, scr.w);
+        deco_box.h = @min(deco_box.h, bottom);
+        deco_box.x = @min(scr.w -| deco_box.w, (scr.w * 3 / 5) -| (deco_box.w / 2));
+        deco_box.y = (bottom -| deco_box.h) / 2;
+        dodging = false;
+    } else {
+        home_box = deco_box;
+        dodging = is_mouse_over(deco_box);
+        if (dodging) deco_box.x = scr.w -| (deco_box.x + deco_box.w);
+    }
 
     var top_layer_ = tui.top_layer(deco_box, 0, 0, .overlay) orelse return;
     widget_style.render_decoration(deco_box, widget_type, &top_layer_, theme);

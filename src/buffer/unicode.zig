@@ -198,6 +198,31 @@ pub fn starts_with_folded(text: []const u8, prefix: []const u8) bool {
     return true;
 }
 
+/// Byte offsets of the first contiguous case-insensitive match. Caller owns the slice.
+pub fn folded_match_positions(allocator: std.mem.Allocator, text: []const u8, query: []const u8) std.mem.Allocator.Error!?[]usize {
+    if (query.len == 0) return null;
+    var iter = (std.unicode.Utf8View.init(text) catch return null).iterator();
+    const needle_view = std.unicode.Utf8View.init(query) catch return null;
+    var offset: usize = 0;
+    while (iter.nextCodepointSlice()) |cp| {
+        if (starts_with_folded(text[offset..], query)) {
+            var positions: std.ArrayList(usize) = .empty;
+            errdefer positions.deinit(allocator);
+            var found = (std.unicode.Utf8View.init(text[offset..]) catch unreachable).iterator();
+            var needle = needle_view.iterator();
+            var pos = offset;
+            while (needle.nextCodepointSlice()) |_| {
+                const c = found.nextCodepointSlice() orelse unreachable;
+                try positions.append(allocator, pos);
+                pos += c.len;
+            }
+            return try positions.toOwnedSlice(allocator);
+        }
+        offset += cp.len;
+    }
+    return null;
+}
+
 /// Match a contiguous sequence of Unicode code points, ignoring case.
 pub fn contains_folded(text: []const u8, query: []const u8) bool {
     if (query.len == 0) return true;
