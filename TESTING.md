@@ -19,6 +19,8 @@ python test/helix2_009_render.py /absolute/path/to/flow
 python test/helix2_009_completion.py /absolute/path/to/flow
 python test/helix2_010_pty.py /absolute/path/to/flow
 python test/helix2_011_pty.py /absolute/path/to/flow
+python test/helix2_012_pty.py /absolute/path/to/flow
+python test/helix2_013_pty.py /absolute/path/to/flow
 ```
 
 Older tests are retained in `test/science_003_pty.py` through `test/science_008_pty.py` and `test/science_007_real.py`. Consult corresponding `.md` files for assumptions. Use `zig build --help` to inspect upstream test targets before running full suite. Do not silently drop old tests; document adaptations and results.
@@ -27,16 +29,27 @@ Older tests are retained in `test/science_003_pty.py` through `test/science_008_
 
 The release record reports 12 new PTY groups and 9 geometry unit tests. The saved logs show 11 PTY groups passing on first run; the class-member test initially failed because its regex did not allow the drawn border, then the corrected assertion passed on the same binary (`class-final.log`). Regression logs show 10 groups from 0.0.10, three render groups and five completion/indentation/help groups from 0.0.9 (18 total). Combined reported 39/39; original logs are included, not a new test execution. Geometry unit logs were not retained as separate files. The real LSP tests used ty and Ruff. No physical keypad, full upstream suite or Windows/macOS tests yet. The initial build failure (Unicode generator relative path) is retained in `logs/build-now.log`; retry exit status 0.
 
+## New 0.0.12 regression targets
+
+- `/`, Enter, `s`, `r` and `c` on TXT, CSV and Python; verify saved bytes, adjacent matches, empty fields, independent replacement with individual keypresses, and undo. `%` alone selects the document; `%` then `s` without a search must not dispatch the missing `select_regex` command.
+- Word motions across blank rows, vertical start-of-line jumps, selection colors beyond overflow, cyclic completion, LSP function/method parentheses without class parentheses.
+
 ## Manual acceptance checklist
 
 - F4 from fresh Flow cycles HX2, Helix, Vim, Emacs; mode persists. Verify counts with upper-row digits and physical keypad/Num Lock. `w` final word, `xx`, `5X`, `gh/gl/gs`, `mi/ma`, `i/a/c/r/u/U`, Unicode and multiple cursors: selection/cursor must reflect actual edited bytes.
 - Enter and `o` after `def`, `class`, `if`, `else`; no empty completion rectangle consuming Enter. No green diff or automatic bright word matches; no trailing dots on purely indented empty rows.
 - `ca` should suggest `Calculate`; not `recalculate`. Numeric candidates from open CSV remain. `import sys; sys.` automatic, `sys.p` prefix only, Tab manual, no irrelevant autoimports or private names without underscore. Test defined class attribute `ax.x` without `sys.exit()` before definition. Test after `sys.exit()` separately as valid unreachable diagnostic. Try f-strings, fast typing, delayed LSP, Escape, bottom-edge and narrow terminal. Full help F1, short signature visible, no giant docs by default.
 - Correct spelling in TXT, Markdown, Python comments/docstrings/strings and CSV with accented text; check first misspelling, Space+z digits/arrow, Space+Z, cancel and original raw CSV delimiters/bytes. No virtual padding in saved/copy text. Test with both dictionaries active.
-- Diagnostics: marked line popup only, Esc until leaving row, quiet during Insert. Colors: error red, warning yellow, hint yellow-grey, spelling warm muted. `/` and Space+s readable, no unwanted hint box. `:` palette low-left at 75% short result, grows up, no overlap status.
+- Diagnostics: marked line popup only, Esc until leaving row, quiet during Insert. Colors: error red, warning yellow, hint yellow-grey, spelling warm muted. `/` and Space+s readable, no unwanted hint box. `:` palette left edge near 25% width and 75% height for short result, grows up, no overlap status.
 - `flow -s examples/example.py examples/data.csv`: focused left pane, file headers, Alt+Page and Ctrl+Page behavior. Python overflow column 80, text 121; CSV no guide. Round-trip save, copy, Unicode, malformed/large CSV fallback.
 - Verify `--version`, `--health python`, `--config-path`, checksums, clean patch application. Measure startup, scrolling, typing and memory on real Debian/VM; no numeric performance claim without measurements. Inspect target CPU and try other OS only with explicit platform builds.
 
 ## Release gate
 
 Build exact candidate with baseline target, strip, run relevant unit + screen + real-LSP tests on it, record all failures/skips. Verify source snapshot and patch by applying to clean preceding version and comparing files. Unpack final release, verify SHA256SUMS, launch from test folder, test overwrite without new directories. Provide only a tested binary; do not claim stable merely because compilation succeeded.
+
+## 0.0.13 regression targets
+
+- `5x`, `/`, query, Enter, `s`, `r` or `c`: only the selected lines change, across TXT, CSV and Python. `%` searches the whole document; verify word range, no match, cancellation, Unicode, adjacent separators, and `n`/`N` within the original range.
+- Check actual terminal cells for column alignment after replacing every semicolon by comma or @, and after undo. Quoted and empty fields must survive; saved bytes must contain only requested replacements.
+- Run `examples/example.py`; never run `diagnostics.py` or `syntax_error.py` as ordinary programs. Confirm real ty/Ruff LSP diagnostics, hints and Hunspell markers; no artificial markers. See the release audit for results and limitations.

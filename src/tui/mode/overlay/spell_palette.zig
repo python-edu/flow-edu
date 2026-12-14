@@ -9,6 +9,7 @@ pub const name = "spelling";
 pub const description = "spelling corrections";
 pub const preserve_entry_order = true;
 pub const no_query = true;
+pub const numbered_choices = true;
 pub const Entry = struct { label: []const u8 };
 
 pub fn load_entries_with_args(palette: *Type, ctx: command.Context) !usize {
@@ -16,7 +17,11 @@ pub fn load_entries_with_args(palette: *Type, ctx: command.Context) !usize {
     if (!try ctx.args.match(.{tp.extract(&text)})) return 0;
     var lines = std.mem.tokenizeScalar(u8, text, '\n');
     while (lines.next()) |word| {
-        const owned = try palette.allocator.dupe(u8, word);
+        const index = palette.entries.items.len + 1;
+        const owned = if (index <= 9)
+            try std.fmt.allocPrint(palette.allocator, "{d}. {s}", .{ index, word })
+        else
+            try palette.allocator.dupe(u8, word);
         errdefer palette.allocator.free(owned);
         try palette.entries.append(palette.allocator, .{ .label = owned });
     }
@@ -41,6 +46,7 @@ fn select(list_box: **Type.ListBoxType, button: *Type.ButtonType, _: Type.Pos) v
     var word: []const u8 = undefined;
     var iter = button.opts.label;
     if (!(cbor.matchString(&iter, &word) catch false)) return;
+    if (word.len >= 3 and word[0] >= '1' and word[0] <= '9' and std.mem.eql(u8, word[1..3], ". ")) word = word[3..];
     tp.self_pid().send(.{ "cmd", "exit_overlay_mode" }) catch |e| list_box.*.opts.ctx.logger.err("spell_palette", e);
     tp.self_pid().send(.{ "cmd", "spell_replace_word", .{word} }) catch |e| list_box.*.opts.ctx.logger.err("spell_palette", e);
 }

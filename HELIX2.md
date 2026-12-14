@@ -1,15 +1,16 @@
 # Helix2 — editing profile
 
-Flow Science 0.0.11. Helix2 inherits the Flow implementation of Helix (`src/keybind/builtin/helix.json`) and overrides selected bindings in `helix2.json`. This is not the original Helix codebase. Preserve useful modal semantics and simplify only where there is a clear benefit. Normal status HX2, Insert INS, Select SEL. F4 cycles Flow → Helix2 → Helix → Vim → Emacs; the old `science` setting migrates.
+Flow Science 0.0.13 candidate. Helix2 inherits the Flow implementation of Helix (`src/keybind/builtin/helix.json`) and overrides selected bindings in `helix2.json`. This is not the original Helix codebase. Preserve useful modal semantics and simplify only where there is a clear benefit. Normal status HX2, Insert INS, Select SEL. F4 cycles Flow → Helix2 → Helix → Vim → Emacs; the old `science` setting migrates.
 
 ## Everyday keys
 
 | Key | Normal-mode intent |
 | --- | --- |
-| `h j k l`, arrows | Navigate without extending selection |
+| `h`, `l`, Left/Right | Navigate horizontally without extending selection |
+| `j`, `k`, Up/Down (counts) | Navigate to physical start of target row |
 | `x`, `xx`, `5x` | Whole line, extend down, five lines including current |
 | `X`, `5X` | Whole lines upwards |
-| `w`, `W`, `b`, `B`, `4w`, `4b` | Word/WORD ranges and counts; single final `w` stays on the line |
+| `w`, `W`, `b`, `B`, `4w`, `4b` | Word/WORD ranges and counts; skip blank rows/indentation on next motion; single final `w` stays on the line |
 | `e`, `E` | Inherited forward word-end operations |
 | `f<char>`, `F<char>` | Select through character forward/backward |
 | `t<char>`, `T<char>` | Select up to character without including it |
@@ -27,10 +28,11 @@ Flow Science 0.0.11. Helix2 inherits the Flow implementation of Helix (`src/keyb
 | `u`, `U` | Undo, redo (no new Ctrl+r alias) |
 | `Esc` | Return to Normal or dismiss current popup |
 | `C`, `Alt+C` | Add cursor down/up (inherited) |
-| `%` | Select all |
+| `%` | Select entire document |
+| `s` | Convert explicit search results into selections for `r`/`c`; search with `/` first |
 | `>`, `<`, `=` | Indent, unindent, format selections (inherited) |
 | `/`, `?`, `n`, `N` | Find forwards/backwards, next/previous match |
-| `:` | Command palette, lower-left |
+| `:` | Command palette, left edge at 25% of width |
 | `Space+s`, `Space+S` | Document/workspace symbols |
 | `Space+f`, `Space+b` | Files, buffers |
 | `Space+k`, `Space+a`, `Space+d` | Hover, code actions, diagnostics |
@@ -44,10 +46,14 @@ Flow Science 0.0.11. Helix2 inherits the Flow implementation of Helix (`src/keyb
 ## Insert and menus
 
 - Tab: manual completion after text; indent when in leading whitespace, preserve snippet tabstops. Ctrl+x/ Ctrl+Space remain inherited completion bindings in Insert.
-- Automatic buffer completion after two characters; dot triggers member completion, prefix filtering starts at one character after dot. Tab / Shift+Tab select, Enter accepts, Esc cancels. F1 full candidate documentation. Short signature automatically for the active candidate. No unsolicited autoimport.
+- Automatic buffer completion after two characters; dot triggers member completion, prefix filtering starts at one character after dot. Tab / Shift+Tab cycle, Enter accepts, Esc cancels. Plain LSP functions/methods gain parentheses with the cursor inside; classes and untyped words do not. F1 full candidate documentation. Short signature automatically for the active candidate. No unsolicited autoimport.
 - Spelling menu: 1–9 choose numbered corrections directly, including keypad; arrows/Enter remain available. Esc cancels. `Space+z` targets first misspelling on current marked row in Normal mode.
 - Enter and `o`: four-space indent after supported Python single-line suite headers. In Normal mode, `i` must never replace a range; only `c` does that.
 
 ## Scope and compatibility
 
 Exact declarative bindings in HELIX2-KEYMAP.md are generated from the source snapshot (including inherited modes). The presence of a binding is not evidence that its command is complete or that a given terminal delivers the key. Test multi-cursor, text objects, navigation and undo carefully. Raw pair matching is bounded and not fully syntax-aware. Do not claim full Helix parity. `g0/g9/g1` are no longer the preferred bindings; use `gh/gl/gs`. Preserve the original separate Helix/Vim profiles. The user values stability, no visual clutter, and selection-first semantics more than adding more commands.
+
+### Search scope
+
+`/` searches the entire document if there is no explicit selection; with a nonempty selection it restricts results to matches entirely within the selected range(s). Example: `5x`, `/`, enter the query, Enter, `s`, then `r` or `c`. `%` selects the whole document independently. `n` and `N` stay in scope. Escape during query entry restores the original selection. A previous result is not a new manually selected scope. If the buffer has changed, repeat `/` to establish a fresh range; do not silently expand the original range.

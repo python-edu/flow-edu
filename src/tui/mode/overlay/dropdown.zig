@@ -201,21 +201,21 @@ pub fn Create(options: type) type {
             return @min(width_limit, @min(screen.w -| 2, @max(@min(self.longest + 3, max_list_box_width) + 2 + self.longest_hint, options.label.len + 2)));
         }
 
-        fn prepare_resize_at_y_x(self: *Self, screen: Widget.Box, w: usize, y: usize, x: usize) Widget.Box {
-            self.view_rows = @min(
-                get_view_rows(screen) -| y,
-                @min(tui.config().dropdown_limit, if (@hasDecl(options, "max_menu_rows")) options.max_menu_rows else tui.config().dropdown_limit) + self.list_box.header_count,
-            );
-            const h = @min(self.items + self.list_box.header_count, self.view_rows + self.list_box.header_count);
-            return .{ .y = y, .x = x, .w = w, .h = h };
-        }
-
         fn prepare_resize_primary_cursor(self: *Self, screen: Widget.Box, w: usize, padding: Widget.Style.Margin) ?Widget.Box {
             const mv = tui.mainview() orelse return null;
             const ed = mv.get_active_editor() orelse return null;
             const cursor = ed.get_primary_abs() orelse return null;
             const x, const fit_w = self.fit_width(screen, w, cursor.col, padding);
-            return self.prepare_resize_at_y_x(screen, fit_w, cursor.row + 1 + padding.top, x);
+            const desired = @min(self.total_items + self.list_box.header_count, @min(tui.config().dropdown_limit, if (@hasDecl(options, "max_menu_rows")) options.max_menu_rows else tui.config().dropdown_limit) + self.list_box.header_count);
+            const placement = @import("../../science_dropdown_placement.zig").place(
+                get_view_rows(screen) -| 1,
+                cursor.row,
+                desired,
+                padding.top,
+                padding.bottom,
+            );
+            self.view_rows = placement.rows;
+            return .{ .y = placement.y, .x = x, .w = fit_w, .h = placement.rows };
         }
 
         fn fit_width(self: *Self, screen: Widget.Box, w: usize, x: usize, padding: Widget.Style.Margin) struct { usize, usize } {
@@ -298,7 +298,7 @@ pub fn Create(options: type) type {
             for (self.entries.items) |entry|
                 self.longest = @max(self.longest, entry.label.len);
             self.clear_matches();
-            if (self.query.items.len == 0) {
+            if (self.query.items.len == 0 and !(@hasDecl(options, "prefix_only") and options.prefix_only)) {
                 try self.matches.ensureTotalCapacity(self.allocator, self.entries.items.len);
                 for (self.entries.items) |*entry| self.matches.appendAssumeCapacity(.{ .entry = entry, .positions = null });
                 self.match_count = self.entries.items.len;
@@ -464,14 +464,17 @@ pub fn Create(options: type) type {
 
             pub fn palette_menu_down(self: *Self, _: Ctx) Result {
                 if (self.total_items == 0) return;
-                const sel = if (self.selected) |sel| @min(sel + 1, self.total_items - 1) else 0;
+                const wrap = @hasDecl(options, "cyclic_navigation") and options.cyclic_navigation and std.mem.eql(u8, tui.config().input_mode, "helix2");
+                const sel = if (self.selected) |sel| if (wrap) (sel + 1) % self.total_items else @min(sel + 1, self.total_items - 1) else 0;
                 self.select_index(sel, .jump);
             }
             pub const palette_menu_down_meta: Meta = .{ .description = "Next item" };
 
             pub fn palette_menu_up(self: *Self, _: Ctx) Result {
                 if (self.total_items == 0) return;
-                self.select_index((self.selected orelse 0) -| 1, .jump);
+                const wrap = @hasDecl(options, "cyclic_navigation") and options.cyclic_navigation and std.mem.eql(u8, tui.config().input_mode, "helix2");
+                const sel = self.selected orelse 0;
+                self.select_index(if (wrap and sel == 0) self.total_items - 1 else sel -| 1, .jump);
             }
             pub const palette_menu_up_meta: Meta = .{ .description = "Previous item" };
 

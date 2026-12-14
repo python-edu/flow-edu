@@ -30,6 +30,7 @@ pub const Placement = enum {
     top_left,
     top_right,
     bottom_right,
+    lower_left,
     center,
     primary_cursor,
     panel,
@@ -88,6 +89,7 @@ pub fn Create(options: type) type {
         const has_insert = @hasDecl(options, "insert");
         const has_is_selectable = @hasDecl(options, "is_selectable");
         const no_query = @hasDecl(options, "no_query") and options.no_query;
+        const numbered_choices = @hasDecl(options, "numbered_choices") and options.numbered_choices;
 
         pub const ListBoxType = ListBox.Options(*Self).ListBoxType;
         pub const ButtonType = ListBoxType.ButtonType;
@@ -193,6 +195,7 @@ pub fn Create(options: type) type {
                 defer self.allocator.free(initial_query);
                 try self.inputbox.mini_editor.buffer.set_text(initial_query);
             }
+            if (@hasDecl(options, "input_prefix")) try self.inputbox.mini_editor.set_prefix(options.input_prefix);
             self.inputbox.mini_editor.on_change = .bind(self, on_input_change);
             try self.start_query(0);
             if (async_query) self.refresh_layout();
@@ -298,6 +301,7 @@ pub fn Create(options: type) type {
                 .top_left => self.prepare_resize_top_left(screen, w),
                 .top_right => self.prepare_resize_top_right(screen, w, padding),
                 .bottom_right => self.prepare_resize_bottom_right(screen, w, padding),
+                .lower_left => self.prepare_resize_lower_left(screen, w, padding),
                 .center => self.prepare_resize_center(screen, w),
                 .primary_cursor => self.prepare_resize_primary_cursor(screen, w, padding),
                 .panel => self.prepare_resize_panel(screen, w, padding),
@@ -390,6 +394,32 @@ pub fn Create(options: type) type {
                     .h = frame_h,
                 },
             };
+        }
+
+        fn lower_left_layout(self: *Self, screen: Widget.Box, w: usize, padding: Widget.Style.Margin) @import("../../science_command_placement.zig").Layout {
+            return @import("../../science_command_placement.zig").place(
+                screen.h,
+                screen.w,
+                w,
+                self.total_items,
+                self.list_box.header_count,
+                padding.top,
+                padding.bottom,
+                padding.left,
+                padding.right,
+            );
+        }
+
+        fn prepare_resize_lower_left(self: *Self, screen: Widget.Box, w: usize, padding: Widget.Style.Margin) Widget.Box {
+            const layout = self.lower_left_layout(screen, w, padding);
+            self.view_rows = layout.view_rows;
+            return .{ .y = layout.y, .x = layout.x, .w = layout.w, .h = layout.h };
+        }
+
+        fn update_lower_left_view_rows(self: *Self) void {
+            if (self.placement != .lower_left) return;
+            const screen = tui.screen();
+            self.view_rows = self.lower_left_layout(screen, self.prepare_width(screen), tui.get_widget_style(widget_type).padding).view_rows;
         }
 
         fn prepare_resize_panel(self: *Self, screen: Widget.Box, w: usize, padding: Widget.Style.Margin) Widget.Box {
@@ -552,6 +582,7 @@ pub fn Create(options: type) type {
             }
             self.last_updated = null;
             self.total_items = self.matches.items.len;
+            self.update_lower_left_view_rows();
             const rows = @min(self.total_items, self.view_rows);
             self.scroller.set_size(self.total_items, rows);
             if (self.initial_selected) |idx| {
@@ -604,6 +635,7 @@ pub fn Create(options: type) type {
         fn fill_rows(self: *Self) !void {
             defer tui.reset_hover(@src());
             self.items = 0;
+            self.update_lower_left_view_rows();
             self.list_box.reset_items();
             const end = @min(self.total_items, self.view_pos + self.view_rows + 1);
             for (self.matches.items[@min(self.view_pos, end)..end]) |match|
@@ -672,7 +704,17 @@ pub fn Create(options: type) type {
             return self.start_query(0);
         }
 
+        fn choose_number(self: *Self, c: u32) bool {
+            if (!numbered_choices or c < '1' or c > '9') return false;
+            const index: usize = @intCast(c - '1');
+            if (index >= self.total_items) return true;
+            self.select_index(index, .jump);
+            self.activate_selected();
+            return true;
+        }
+
         fn insert_code_point(self: *Self, c: u32) !void {
+            if (self.choose_number(c)) return;
             if (no_query) return;
             try self.inputbox.mini_editor.buffer.insert_code_point(@intCast(c));
             self.view_pos = 0;
@@ -680,6 +722,7 @@ pub fn Create(options: type) type {
         }
 
         fn insert_bytes(self: *Self, bytes: []const u8) !void {
+            if (bytes.len == 1 and self.choose_number(bytes[0])) return;
             if (no_query) return;
             try self.inputbox.mini_editor.buffer.insert(bytes);
             self.view_pos = 0;

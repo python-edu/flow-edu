@@ -935,11 +935,24 @@ fn replace_cursel_with_character(ed: *Editor, root: Buffer.Root, cursel: *CurSel
     const saved = cursel.*;
     defer cursel.* = saved;
 
+    // The replace mini-mode uses normal (not inclusive) selections. Explicitly
+    // select the character at the original cursor when no range exists.
     const selection = cursel.enable_selection(root, ed.metrics);
     selection.normalize();
+    if (selection.empty()) {
+        const width = root.line_width(selection.begin.row, ed.metrics) catch return error.Stop;
+        if (selection.begin.col >= width) return root;
+        selection.end.move_right(root, ed.metrics) catch return error.Stop;
+    }
 
-    var sel_length: usize = 1;
-    _ = root.get_range(selection.*, null, null, &sel_length, ed.metrics) catch return error.Stop;
+    // Count grapheme cells rather than screen columns (wide characters are one
+    // character, not two).
+    var pos = selection.begin;
+    var sel_length: usize = 0;
+    while (selection.end.right_of(pos)) {
+        sel_length += 1;
+        pos.move_right(root, ed.metrics) catch return error.Stop;
+    }
 
     var sfa_buf: [4096]u8 = undefined;
     var sfa: std.heap.BufferFirstAllocator = .init(&sfa_buf, ed.allocator);

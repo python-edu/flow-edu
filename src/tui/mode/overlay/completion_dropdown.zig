@@ -61,10 +61,12 @@ pub fn entry_is_local(entry: *const Entry) bool {
 }
 
 pub fn entry_matches(entry: *const Entry, query: []const u8) bool {
+    if (query.len == 0 and !entry_is_local(entry) and std.mem.startsWith(u8, entry.label, "_")) return false;
     return Buffer.unicode.starts_with_folded(entry.label, query);
 }
 
 pub const prefix_only = true;
+pub const cyclic_navigation = true;
 
 pub const max_menu_width: usize = 48;
 
@@ -207,7 +209,7 @@ fn maybe_update_query(self: *Type, cursor: Buffer.Cursor) error{OutOfMemory}!voi
     // A separator terminates a word. A fresh letter will refresh the menu via
     // science_auto_completion, so do not queue a stale cancel for zero matches.
     if (self.total_items == 0 or (query.len != 0 and !science_completion.valid_prefix(query)))
-        tp.self_pid().send(.{ "cmd", "completion_cancel_if_empty" }) catch |e| self.logger.err(module_name, e);
+        tp.self_pid().send(.{ "cmd", "science_cancel_empty_completion" }) catch |e| self.logger.err(module_name, e);
 }
 
 fn update_query_text(self: *Type, cursor: ed.Cursor) error{OutOfMemory}!void {
@@ -445,7 +447,17 @@ fn select(list_box: **Type.ListBoxType, button: *Type.ButtonType, _: Type.Pos) v
     else
         values.label;
     const ctx: command.Context = .empty();
-    self.value.editor.insert_completion(sel, text, values.insertTextFormat, values.additionalTextEdits, values.item, ctx.now) catch |e| list_box.*.opts.ctx.logger.err(module_name, e);
+    const editor = self.value.editor;
+    var call_text: ?[]u8 = null;
+    defer if (call_text) |buf| self.allocator.free(buf);
+    if (std.mem.eql(u8, tui.config().input_mode, "helix2") and value_source(values) == .lsp and
+        (values.kind == .Function or values.kind == .Method) and values.insertTextFormat != 2 and
+        std.mem.eql(u8, text, values.label) and science_completion.valid_prefix(text) and !editor.has_secondary_cursors() and
+        !editor.completion_followed_by_paren(sel))
+    {
+        call_text = std.fmt.allocPrint(self.allocator, "{s}($0)", .{text}) catch null;
+    }
+    editor.insert_completion(sel, call_text orelse text, if (call_text != null) 2 else values.insertTextFormat, values.additionalTextEdits, values.item, ctx.now) catch |e| list_box.*.opts.ctx.logger.err(module_name, e);
     const mv = tui.mainview() orelse return;
     mv.cancel_info_content() catch {};
     tp.self_pid().send(.{ "cmd", "exit_overlay_mode" }) catch |e| self.logger.err(module_name, e);
@@ -453,7 +465,7 @@ fn select(list_box: **Type.ListBoxType, button: *Type.ButtonType, _: Type.Pos) v
 
 pub fn updated(self: *Type, button_: ?*Type.ButtonType) !void {
     const button = button_ orelse {
-        tp.self_pid().send(.{ "cmd", "completion_cancel_if_empty" }) catch {};
+        tp.self_pid().send(.{ "cmd", "science_cancel_empty_completion" }) catch {};
         return cancel(self, .empty());
     };
     const mv = tui.mainview() orelse return;

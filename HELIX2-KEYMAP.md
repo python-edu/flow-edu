@@ -1,6 +1,6 @@
 # Helix2 — declared keymap reference
 
-Generated from the 0.0.11 `helix.json` and `helix2.json` source files. Exact matching entries in Helix2 override inherited entries here. This is a static reference, not a dispatcher trace or a guarantee of implementation. Other default bindings may come from the runtime.
+Generated from the 0.0.12 `helix.json` and `helix2.json` source files. Exact matching entries in Helix2 override inherited entries here. This is a static reference, not a dispatcher trace or a guarantee of implementation. Other default bindings may come from the runtime.
 
 ## normal
 
@@ -105,8 +105,8 @@ Generated from the 0.0.11 `helix.json` and `helix2.json` source files. Exact mat
 | `!` | `["shell_insert_output"]` | Helix |
 | `$` | `["shell_keep_pipe"]` | Helix |
 | `h` | `["move_left"]` | Helix |
-| `j` | `["move_down"]` | Helix |
-| `k` | `["move_up"]` | Helix |
+| `j` | `["helix2_move_down"]` | Helix2 |
+| `k` | `["helix2_move_up"]` | Helix2 |
 | `l` | `["move_right"]` | Helix |
 | `home` | `["move_begin"]` | Helix |
 | `end` | `["move_end"]` | Helix |
@@ -129,7 +129,7 @@ Generated from the 0.0.11 `helix.json` and `helix2.json` source files. Exact mat
 | `g m` | `["open_most_recent_file"]` | Helix |
 | `g n` | `["next_tab"]` | Helix |
 | `g p` | `["previous_tab"]` | Helix |
-| `g k` | `["move_up"]` | Helix |
+| `g k` | `["helix2_move_up"]` | Helix2 |
 | `g .` | `["goto_last_modification"]` | Helix |
 | `g w` | `["goto_word"]` | Helix |
 | `g D` | `["goto_declaration"]` | Helix |
@@ -137,8 +137,8 @@ Generated from the 0.0.11 `helix.json` and `helix2.json` source files. Exact mat
 | `a` | `[["enter_mode", "insert"], ["move_right"]]` | Helix |
 | `o` | `[["enter_mode", "insert"], ["smart_insert_line_after"]]` | Helix |
 | `d` | `["cut_forward_internal_inclusive"]` | Helix |
-| `c` | `[["enable_selection"], ["enter_mode", "insert"], ["cut_forward_internal_inclusive"]]` | Helix |
-| `s` | `["select_regex"]` | Helix |
+| `c` | `[["enable_selection"], ["enter_mode", "insert"], ["helix2_change_cut"]]` | Helix2 |
+| `s` | `["helix2_select_search_matches"]` | Helix2 |
 | `;` | `["collapse_selections"]` | Helix |
 | `x` | `["science_lines_down"]` | Helix2 |
 | `m m` | `["match_brackets"]` | Helix |
@@ -216,6 +216,8 @@ Generated from the 0.0.11 `helix.json` and `helix2.json` source files. Exact mat
 | `7` | `["add_integer_argument_digit", 7]` | Helix |
 | `8` | `["add_integer_argument_digit", 8]` | Helix |
 | `9` | `["add_integer_argument_digit", 9]` | Helix |
+| `down` | `["helix2_move_down"]` | Helix2 |
+| `up` | `["helix2_move_up"]` | Helix2 |
 | `f4` | `["toggle_input_mode"]` | Helix2 |
 | `space z` | `["spell_suggestions"]` | Helix2 |
 | `space Z` | `["spell_add_word"]` | Helix2 |
@@ -370,8 +372,8 @@ Generated from the 0.0.11 `helix.json` and `helix2.json` source files. Exact mat
 | `a` | `[["enter_mode", "insert"], ["move_right"]]` | Helix |
 | `o` | `[["enter_mode", "insert"], ["smart_insert_line_after"]]` | Helix |
 | `d` | `[["cut"], ["enter_mode", "normal"]]` | Helix |
-| `c` | `[["enter_mode", "insert"], ["cut"]]` | Helix |
-| `s` | `["select_regex"]` | Helix |
+| `c` | `[["enable_selection"], ["enter_mode", "insert"], ["helix2_change_cut"]]` | Helix2 |
+| `s` | `["helix2_select_search_matches"]` | Helix2 |
 | `;` | `["collapse_selections"]` | Helix |
 | `x` | `["science_lines_down"]` | Helix2 |
 | `m m` | `["match_brackets", "helix_sel_mode"]` | Helix |
@@ -446,99 +448,7 @@ Generated from the 0.0.11 `helix.json` and `helix2.json` source files. Exact mat
 | `9` | `["add_integer_argument_digit", 9]` | Helix |
 | `f4` | `["toggle_input_mode"]` | Helix2 |
 
-## overlay/palette
 
-| Key | Dispatch | Origin |
-| --- | --- | --- |
-| `ctrl+w` | `["overlay_delete_word_left"]` | Helix |
+## Helix2 search scope (0.0.13)
 
-## mini/file_browser
-
-| Key | Dispatch | Origin |
-| --- | --- | --- |
-| `ctrl+w` | `["mini_mode_delete_to_previous_path_segment"]` | Helix |
-
-## mini/find
-
-| Key | Dispatch | Origin |
-| --- | --- | --- |
-| `ctrl+w` | `["mini_mode_delete_word_left"]` | Helix |
-
-## mini/find_in_files
-
-| Key | Dispatch | Origin |
-| --- | --- | --- |
-| `ctrl+w` | `["mini_mode_delete_word_left"]` | Helix |
-
-## mini/replace
-
-| Key | Dispatch | Origin |
-| --- | --- | --- |
-| `ctrl+g` | `["mini_mode_cancel"]` | Helix |
-| `ctrl+c` | `["mini_mode_cancel"]` | Helix |
-| `ctrl+l` | `["scroll_view_center_cycle"]` | Helix |
-| `["tab", "Insert tab char"]` | `["mini_mode_insert_bytes", "\t"]` | Helix |
-| `["enter", "Insert new line char"]` | `["mini_mode_insert_bytes", "\n"]` | Helix |
-| `escape` | `["mini_mode_cancel"]` | Helix |
-| `backspace` | `["mini_mode_cancel"]` | Helix |
-
-## home
-
-| Key | Dispatch | Origin |
-| --- | --- | --- |
-| `alt+page_up` | `["science_previous_pane"]` | Helix |
-| `alt+page_down` | `["science_next_pane"]` | Helix |
-| `ctrl+page_up` | `["science_previous_buffer"]` | Helix |
-| `ctrl+page_down` | `["science_next_buffer"]` | Helix |
-| `f` | `["find_file"]` | Helix |
-| `/` | `["find_in_files"]` | Helix |
-| `:` | `["open_command_palette"]` | Helix |
-| `b` | `["open_keybind_config"]` | Helix |
-| `j` | `["home_menu_down"]` | Helix |
-| `k` | `["home_menu_up"]` | Helix |
-| `F` | `["change_fontface"]` | Helix |
-| `h` | `["open_help"]` | Helix |
-| `v` | `["open_version_info"]` | Helix |
-| `q` | `["quit"]` | Helix |
-| `u` | `["open_gui_config"]` | Helix |
-| `g g` | `["home_menu_top"]` | Helix |
-| `g e` | `["home_menu_bottom"]` | Helix |
-| `ctrl+f` | `["home_menu_pagedown"]` | Helix |
-| `ctrl+b` | `["home_menu_pageup"]` | Helix |
-| `ctrl+i` | `["jump_forward"]` | Helix |
-| `ctrl+o` | `["jump_back"]` | Helix |
-| `ctrl+^` | `["open_previous_file"]` | Helix |
-| `ctrl+w v` | `["add_split"]` | Helix |
-| `ctrl+w c` | `["toggle_centered_view"]` | Helix |
-| `ctrl+w h` | `["focus_prev_split"]` | Helix |
-| `ctrl+w left` | `["focus_prev_split"]` | Helix |
-| `ctrl+w l` | `["focus_next_split"]` | Helix |
-| `ctrl+w right` | `["focus_next_split"]` | Helix |
-| `ctrl+w H` | `["swap_left_split"]` | Helix |
-| `ctrl+w L` | `["swap_right_split"]` | Helix |
-| `ctrl+w F` | `["goto_file_split"]` | Helix |
-| `ctrl+w q` | `["close_split"]` | Helix |
-| `ctrl+w o` | `["close_other_splits"]` | Helix |
-| `g f` | `["open_file"]` | Helix |
-| `g a` | `["open_previous_file"]` | Helix |
-| `g m` | `["open_most_recent_file"]` | Helix |
-| `g n` | `["next_tab"]` | Helix |
-| `g p` | `["previous_tab"]` | Helix |
-| `g .` | `["goto_last_modification"]` | Helix |
-| `[ D` | `["goto_first_diag"]` | Helix |
-| `[ d` | `["goto_prev_diagnostic"]` | Helix |
-| `] D` | `["goto_last_diag"]` | Helix |
-| `] d` | `["goto_next_diagnostic"]` | Helix |
-| `space F` | `["find_file"]` | Helix |
-| `space e` | `["open_file_tree"]` | Helix |
-| `space S` | `["workspace_symbol_picker"]` | Helix |
-| `space D` | `["show_diagnostics"]` | Helix |
-| `space ?` | `["open_command_palette"]` | Helix |
-| `space f` | `["find_file"]` | Helix |
-| `space g` | `["show_vcs_status"]` | Helix |
-| `space b` | `["switch_buffers"]` | Helix |
-| `space j` | `["jumplist_picker"]` | Helix |
-| `space d` | `["show_diagnostics"]` | Helix |
-| `space '` | `["last_palette"]` | Helix |
-| `space /` | `["find_in_files"]` | Helix |
-
+The inherited `/` binding opens the same find mini-mode. In Helix2 it captures any explicit nonempty selection as a search scope. `s` selects the explicit results inside that scope; `n`/`N` navigate those results. No new keybindings were introduced.

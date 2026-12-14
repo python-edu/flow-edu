@@ -6,7 +6,7 @@ pub const max_bytes = 128 * 1024;
 pub const max_rows = 2048;
 pub const max_fields = 64;
 pub const max_line_bytes = 8192;
-const candidates = [_]u8{ ',', ';', '\t', '|', ':' };
+const candidates = [_]u8{ ',', ';', '\t', '|', ':', '@' };
 
 pub fn validSeparator(c: u8) bool {
     return c == '\t' or (c >= 32 and c < 127 and c != '"');
@@ -210,6 +210,7 @@ test "detect conventional delimiters, reject ambiguity" {
     try std.testing.expectEqual(@as(?u8, ','), detect("a,b\n\"x,y\",z\n"));
     try std.testing.expectEqual(@as(?u8, '\t'), detect("a\tb\n1\t2"));
     try std.testing.expectEqual(@as(?u8, '|'), detect("a|b\n1|2"));
+    try std.testing.expectEqual(@as(?u8, '@'), detect("a@b@c\n1@\"x@y\"@3\n2@@4\n"));
     try std.testing.expectEqual(@as(?u8, null), detect("a,b;c\n1,2;3"));
 }
 test "quoted delimiters and escaped quotes" {

@@ -27,6 +27,8 @@ find_mode: Mode,
 last_input: ArrayList(u8),
 start_view: ed.View,
 start_cursor: ed.Cursor,
+start_cursels: []?ed.CurSel = &.{},
+scoped: bool = false,
 editor: *ed.Editor,
 history_pos: ?usize = null,
 commands: Commands = undefined,
@@ -46,6 +48,11 @@ pub fn create(allocator: Allocator, ctx: command.Context) !struct { tui.Mode, tu
         .start_cursor = editor.get_primary().cursor,
         .editor = editor,
     };
+    errdefer allocator.free(self.start_cursels);
+    if (eql(u8, tui.config().input_mode, "helix2")) {
+        self.start_cursels = try allocator.dupe(?ed.CurSel, editor.cursels.items);
+        self.scoped = try editor.begin_helix2_find();
+    }
     try self.commands.init(self);
     errdefer self.commands.deinit();
     var query: []const u8 = undefined;
@@ -56,7 +63,7 @@ pub fn create(allocator: Allocator, ctx: command.Context) !struct { tui.Mode, tu
         if (ctx.args.match(.{cbor.extract(&self.find_mode)}) catch false) {
             editor.find_mode = self.find_mode;
         }
-        switch (tui.config().initial_find_query) {
+        if (!self.scoped) switch (tui.config().initial_find_query) {
             .empty => {},
             .selection => try self.set_from_current_selection(editor),
             .last_query => self.find_history_prev(),
@@ -64,20 +71,21 @@ pub fn create(allocator: Allocator, ctx: command.Context) !struct { tui.Mode, tu
                 try self.set_from_current_selection(editor);
                 if (self.mini_editor.bytes().len == 0) self.find_history_prev();
             },
-        }
+        };
         self.mini_editor.buffer.select_all();
     }
     var mode = try keybind.mode("mini/find", allocator, .{
         .insert_command = "mini_mode_insert_bytes",
     });
     mode.event_handler = EventHandler.to_owned(self);
-    return .{ mode, .{ .name = find_mode_name(self.find_mode), .mini_editor = self.mini_editor } };
+    return .{ mode, .{ .name = find_mode_name(self.find_mode, self.scoped), .mini_editor = self.mini_editor } };
 }
 
 pub fn deinit(self: *Self) void {
     self.commands.deinit();
     self.mini_editor.destroy();
     self.last_input.deinit(self.allocator);
+    self.allocator.free(self.start_cursels);
     self.allocator.destroy(self);
 }
 
@@ -85,8 +93,11 @@ fn default_find_mode() Mode {
     return tui.config().find_mode;
 }
 
-fn find_mode_name(find_mode: Mode) []const u8 {
-    const base = "󱎸 find";
+fn find_mode_name(find_mode: Mode, scoped: bool) []const u8 {
+    return if (scoped) find_mode_label(find_mode, "󱎸 find selection") else find_mode_label(find_mode, "󱎸 find");
+}
+
+fn find_mode_label(find_mode: Mode, comptime base: []const u8) []const u8 {
     return switch (find_mode) {
         .auto => base,
         .exact => base ++ "  ",
@@ -121,6 +132,7 @@ fn flush_input(self: *Self, now: Timestamp) !void {
         self.last_input.clearRetainingCapacity();
         try self.last_input.appendSlice(self.allocator, pattern);
         self.editor.find_operation = .goto_next_match;
+        if (self.start_cursels.len > 0) self.editor.cancel_all_selections();
         const primary = self.editor.get_primary();
         primary.selection = null;
         primary.cursor = self.start_cursor;
@@ -136,14 +148,21 @@ fn cmd(self: *Self, name_: []const u8, ctx: command.Context) tp.result {
 }
 
 fn reset(self: *Self, now: Timestamp) void {
-    self.editor.get_primary().selection = null;
-    self.editor.get_primary().cursor = self.start_cursor;
+    self.last_input.clearRetainingCapacity();
+    if (self.start_cursels.len > 0) {
+        self.editor.cursels.clearRetainingCapacity();
+        self.editor.cursels.appendSlice(self.editor.allocator, self.start_cursels) catch @panic("OOM restoring search selection");
+    } else {
+        self.editor.get_primary().selection = null;
+        self.editor.get_primary().cursor = self.start_cursor;
+    }
     self.editor.scroll_to(self.start_view.row, now);
     self.editor.clear_matches();
 }
 
 fn cancel(self: *Self, ctx: command.Context) void {
     self.reset(ctx.now);
+    self.editor.clear_find_scope();
     command.executeName("exit_mini_mode", ctx) catch {};
 }
 

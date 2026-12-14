@@ -1,6 +1,6 @@
 # Flow Science — build and offline restoration
 
-Target checkpoint: 0.0.11, upstream `13fa7aff`, Zig 0.17.0, Linux x86-64 terminal. The distribution build used the exact command below; do not silently substitute a native CPU or a newer compiler. This handoff is an offline source/input bundle, not a precompiled cache or a complete Windows/macOS SDK.
+Target checkpoint: 0.0.13 (restore 0.0.11 handoff and apply the 0.0.12 and 0.0.13 incremental patches in order), upstream `13fa7aff`, Zig 0.17.0, Linux x86-64 terminal. The distribution build used the exact command below; do not silently substitute a native CPU or a newer compiler. This handoff is an offline source/input bundle, not a precompiled cache or a complete Windows/macOS SDK.
 
 ## Restore inputs (assistant or build machine)
 
@@ -16,7 +16,7 @@ python3 flow-handoff/scripts/prepare_build.py flow-handoff/inputs flow-handoff/w
 
 The first script validates each chunk and original archive SHA-256, reconstructs the original filenames in `inputs`, and refuses to overwrite a different existing file. Add `--references` to the first Python command if all four optional reference ZIPs are also present. The second script creates a fresh workspace, extracts the source and Zig compiler, restores the 21 pinned packages and makes their relative package-cache symlinks. It refuses to modify a nonempty workspace. It also creates the workspace-level `.zig-cache` symlink needed by the uucode Unicode generator. The original dependency `source.tar.gz` is the large Tree-sitter bundle; the current project's source snapshot is `flow-science-source-0.0.11.tar.gz`. Do not confuse them.
 
-The original z2d input contained seven standalone test fonts. They are excluded from the supplied archive (`*-no-test-fonts.tar.gz`); its SHA-256 is distinct and the exact excluded paths and original checksum are in INPUTS.json. The original archive may be placed in `inputs` if available; prepare_build verifies and prefers it. In this handoff, reconstruction, all 21 package links, Zig version and `zig build --help` were verified with the font-free variant. A full new compile with this reduced variant was **not** performed. The prior 0.0.11 successful compile used the original z2d archive. For a full z2d test suite or if the terminal build requires these test fixtures, obtain the exact original from the user or pinned upstream source (see dependency commit in manifest). Do not alter source package hashes or dependencies just to make a test appear green.
+The original z2d input contained seven standalone test fonts. They are excluded from the supplied archive (`*-no-test-fonts.tar.gz`); its SHA-256 is distinct and the exact excluded paths and original checksum are in INPUTS.json. The original archive may be placed in `inputs` if available; prepare_build verifies and prefers it. In this handoff, reconstruction, all 21 package links, Zig version and `zig build --help` were verified with the font-free variant. Full Linux terminal builds of 0.0.11, 0.0.12 and 0.0.13 with this reduced variant have since succeeded. The prior 0.0.11 successful compile used the original z2d archive. For a full z2d test suite or if the terminal build requires these test fixtures, obtain the exact original from the user or pinned upstream source (see dependency commit in manifest). Do not alter source package hashes or dependencies just to make a test appear green.
 
 The seven required ZIPs include all other original build inputs, original upstream source, Hunspell/dictionary archives, original reference configurations and offline Python test wheels. Duplicate `(1)` archives were omitted after byte comparison. All input integrity information is retained in `INPUTS.json`, `INPUTS.sha256` and `reference/INPUT-ARCHIVES-original.sha256`. GUI/Windows/macOS lazy dependencies not used in the Linux build were not collected; this is not a full offline cross-platform build kit.
 
@@ -43,7 +43,7 @@ strip --strip-all flow-candidate
 ./flow-candidate --health python
 ```
 
-The previous native build accidentally emitted AVX-512 and crashed on the user's Debian machine. Always explicitly target baseline CPU for portable distribution; verify generated code when changing toolchains. The 0.0.11 stripped binary is about 190 MiB uncompressed, 24 MiB in its release archive. Small size optimization does not imply a verified low-memory runtime. Actual performance and physical-machine testing remain open.
+The 0.0.12 and 0.0.13 clean builds use the same flags and retained cache. The previous native build accidentally emitted AVX-512 and crashed on the user's Debian machine. Always explicitly target baseline CPU for portable distribution; verify generated code when changing toolchains. The 0.0.11 stripped binary is about 190 MiB uncompressed, 24 MiB in its release archive. Small size optimization does not imply a verified low-memory runtime. Actual performance and physical-machine testing remain open.
 
 ## Offline language-server test environment
 

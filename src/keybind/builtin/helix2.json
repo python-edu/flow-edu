@@ -6,6 +6,43 @@
         "name": "HX2",
         "press": [
             [
+                "c",
+                [
+                    "enable_selection"
+                ],
+                [
+                    "enter_mode",
+                    "insert"
+                ],
+                [
+                    "helix2_change_cut"
+                ]
+            ],
+            [
+                "j",
+                "helix2_move_down"
+            ],
+            [
+                "k",
+                "helix2_move_up"
+            ],
+            [
+                "down",
+                "helix2_move_down"
+            ],
+            [
+                "up",
+                "helix2_move_up"
+            ],
+            [
+                "g k",
+                "helix2_move_up"
+            ],
+            [
+                "s",
+                "helix2_select_search_matches"
+            ],
+            [
                 "x",
                 "science_lines_down"
             ],
@@ -69,6 +106,23 @@
         "name": "SEL",
         "press": [
             [
+                "c",
+                [
+                    "enable_selection"
+                ],
+                [
+                    "enter_mode",
+                    "insert"
+                ],
+                [
+                    "helix2_change_cut"
+                ]
+            ],
+            [
+                "s",
+                "helix2_select_search_matches"
+            ],
+            [
                 "x",
                 "science_lines_down"
             ],
@@ -125,6 +179,14 @@
             [
                 "f4",
                 "toggle_input_mode"
+            ],
+            [
+                "tab",
+                "helix2_tab"
+            ],
+            [
+                "ctrl+i",
+                "helix2_tab"
             ]
         ]
     }

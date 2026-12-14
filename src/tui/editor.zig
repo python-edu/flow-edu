@@ -396,6 +396,7 @@ pub const Editor = struct {
     buffer: ?*Buffer,
     buffer_manager: *Buffer.Manager,
     pause_undo: bool = false,
+    preserve_change_cursors: bool = false,
     pause_undo_root: ?Buffer.Root = null,
 
     cursels: CurSel.List = .empty,
@@ -427,6 +428,9 @@ pub const Editor = struct {
     last_find_query_match_type: Match.Type = .none,
     last_find_query_find_mode: Buffer.FindMode = .exact,
     find_mode: ?Buffer.FindMode = null,
+    // Raw byte-coordinate ranges from the original Helix2 selection.
+    find_scope: std.ArrayList(Selection) = .empty,
+    find_scope_root: ?Buffer.Root = null,
     find_history: ?std.ArrayList([]const u8) = null,
     find_operation: ?enum { goto_next_match, goto_prev_match } = null,
     highlight_references_state: enum { adding, done } = .done,
@@ -515,6 +519,7 @@ pub const Editor = struct {
     } = null,
     hover_request: ?Cursor = null,
     diagnostic_hover_pending: ?Cursor = null,
+    dismissed_diagnostic_row: ?usize = null,
     file_link_highlight: ?Match = null,
 
     hover_pos: ?HoverPos = null,
@@ -876,6 +881,7 @@ pub const Editor = struct {
         self.cursels.deinit(self.allocator);
         self.cursels_saved.deinit(self.allocator);
         self.matches.deinit(self.allocator);
+        self.find_scope.deinit(self.allocator);
         if (self.last_find_query) |query| self.allocator.free(query);
         if (self.find_history) |*history| {
             for (history.items) |query| self.allocator.free(query);
@@ -1345,6 +1351,7 @@ pub const Editor = struct {
     }
 
     fn buffer_deleted(self: *Self, buffer: *Buffer) void {
+        self.clear_find_scope();
         self.buffer_manager.remove_listener(buffer, self.buffer_listener());
         self.cancel_all_selections();
         self.buffer = null;
@@ -1356,6 +1363,7 @@ pub const Editor = struct {
 
     fn close(self: *Self) !void {
         self.resetCsvLayout();
+        self.clear_find_scope();
         var meta: std.Io.Writer.Allocating = .init(self.allocator);
         defer meta.deinit();
         self.write_state(&meta.writer) catch {};
@@ -1527,7 +1535,7 @@ pub const Editor = struct {
 
     fn update_buf_and_eol_mode(self: *Self, root: Buffer.Root, eol_mode: Buffer.EolMode, utf8_sanitized: bool, now: std.Io.Timestamp) !void {
         const b = self.buffer orelse return error.Stop;
-        self.collapse_duplicate_cursors();
+        if (!self.preserve_change_cursors) self.collapse_duplicate_cursors();
         var sfa_buf: [512]u8 = undefined;
         var sfa: std.heap.BufferFirstAllocator = .init(&sfa_buf, self.allocator);
         const sfa_allocator = sfa.allocator();
@@ -1610,6 +1618,10 @@ pub const Editor = struct {
 
     pub fn resume_undo_history(self: *Self, ctx: Context) Result {
         self.pause_undo = false;
+        if (self.preserve_change_cursors) {
+            self.preserve_change_cursors = false;
+            self.collapse_duplicate_cursors();
+        }
         const b = self.buffer orelse return;
         const root = self.buf_root() catch return;
         const paused_root = self.pause_undo_root orelse return;
@@ -1733,7 +1745,9 @@ pub const Editor = struct {
         self.csv_previous_tab_width = self.tab_width;
         if (enabled and buffer.root.length() <= science_csv.max_bytes and buffer.root.lines() <= science_csv.max_rows) {
             const text = buffer.store_to_string_cached(buffer.root, .lf);
-            const sep = separator orelse self.csv_detected orelse science_csv.detect(text);
+            // Prefer a newly detected consistent delimiter after a buffer edit.
+            // Retain the old delimiter while a partially edited table is ragged.
+            const sep = separator orelse science_csv.detect(text) orelse self.csv_detected;
             if (sep) |ch| {
                 self.csv_layout = science_csv.Layout.build(self.allocator, text, ch, self.metrics, csvWidth, self.tab_width) catch null;
                 if (self.csv_layout != null and separator == null) self.csv_detected = ch;
@@ -2088,6 +2102,7 @@ pub const Editor = struct {
         if (tui.get_selection_style() != .inclusive) return cursor;
         const sel = cursel.selection orelse return cursor;
         if (sel.empty() or sel.is_reversed() or !cursor.eql(sel.end)) return cursor;
+        if (sel.begin.col == 0 and sel.end.col == 0 and sel.end.row > sel.begin.row) return cursor;
         const root = self.buf_root() catch return cursor;
         cursor.move_left(root, self.metrics) catch {};
         return cursor;
@@ -2195,6 +2210,7 @@ pub const Editor = struct {
             for (0..self.draw_rows()) |row| for (0..self.draw_cols()) |col| {
                 const view_col = col + offset;
                 if (hl_col <= view_col) {
+                    if (self.is_point_in_any_selection(@intCast(row), @intCast(col))) continue;
                     self.plane.cursor_move_yx(@intCast(row), @intCast(col));
                     var cell = self.plane.cell_init();
                     _ = self.plane.at_cursor_cell(&cell) catch return;
@@ -2858,7 +2874,8 @@ pub const Editor = struct {
                     .eol => break,
                     else => eol = 1,
                 };
-            if (eol > 0) {
+            // A whitespace-only line may hold an intentional auto-indent.
+            if (eol > 0 and !(col_offset == 0 and curr_indent == eol)) {
                 var trailing = eol;
                 while (trailing > 0) : (trailing -= 1) {
                     const cell_map_entry = cell_map.get_yx(y, trailing);
@@ -3040,6 +3057,7 @@ pub const Editor = struct {
             self.last.cursels = self.cursels.items.len;
         }
 
+        if (primary.cursor.row != self.last.primary.cursor.row) self.dismissed_diagnostic_row = null;
         if (lines != self.last.lines or !primary.cursor.eql(self.last.primary.cursor)) {
             self.maybe_clear_info_box();
             try self.send_editor_pos(lines, &primary.cursor);
@@ -3314,13 +3332,14 @@ pub const Editor = struct {
         if (!std.mem.eql(u8, mode.name, "HX2") and !std.mem.eql(u8, mode.name, "NOR")) return;
         if (self.get_primary().selection != null) return;
         const row = self.get_primary().cursor.row;
+        if (self.dismissed_diagnostic_row == row) return;
         if (self.info_box_state) |state| if (!state.line_diagnostics) return;
         var first = true;
         for (self.diagnostics.items) |*diag| {
             var sel = diag.sel;
             sel.normalize();
-            const end_row = if (sel.end.col == 0 and sel.end.row > sel.begin.row) sel.end.row - 1 else sel.end.row;
-            if (row < sel.begin.row or row > end_row) continue;
+            // The gutter marks the starting row, not every covered row.
+            if (row != sel.begin.row) continue;
             const info = try self.get_info_box();
             if (first) {
                 info.clear();
@@ -4012,7 +4031,19 @@ pub const Editor = struct {
     };
 
     pub fn nudge_insert(self: *Self, nudge: Buffer.Nudge, exclude: *const CurSel, _: usize) void {
-        nudge_insert_cursels(self.cursels.items, nudge, exclude);
+        if (self.preserve_change_cursors) {
+            // Preserve independent insertion points after adjacent cuts.
+            const cursels = self.cursels.items;
+            const exclude_index = for (cursels, 0..) |*item, i| {
+                if (item.*) |*cursel| if (cursel == exclude) break i;
+            } else cursels.len;
+            for (cursels, 0..) |*item, i| if (item.*) |*cursel| {
+                if (cursel == exclude) continue;
+                if (exclude_index < cursels.len and i < exclude_index and
+                    cursel.is_cursor_only() and cursel.cursor.eql(nudge.sel.begin)) continue;
+                cursel.nudge_insert(nudge);
+            };
+        } else nudge_insert_cursels(self.cursels.items, nudge, exclude);
         for (self.matches.items) |*match_| if (match_.*) |*match|
             match.nudge_insert(nudge);
         for (self.word_changes.items) |*match_| if (match_.*) |*match|
@@ -5105,6 +5136,18 @@ pub const Editor = struct {
     }
     pub const delete_forward_meta: Meta = .{ .description = "Delete next character" };
 
+    fn helix2_change_noop(_: Buffer.Root, _: *Cursor, _: Buffer.Metrics) error{Stop}!void {}
+
+    pub fn helix2_change_cut(self: *Self, ctx: Context) Result {
+        const b = try self.buf_for_update();
+        self.preserve_change_cursors = true;
+        errdefer self.preserve_change_cursors = false;
+        const root = try self.cut_to(helix2_change_noop, b.root);
+        try self.update_buf(root, ctx.now);
+        self.clamp(ctx.now);
+    }
+    pub const helix2_change_cut_meta: Meta = .{ .description = "Helix2: cut selections for independent replacement" };
+
     pub fn cut_forward_internal(self: *Self, ctx: Context) Result {
         const b = try self.buf_for_update();
         const root = try self.cut_to(move_cursor_right, b.root);
@@ -5302,35 +5345,38 @@ pub const Editor = struct {
         return if (long and class != .space) .word else class;
     }
 
-    fn science_word_step(root: Buffer.Root, cursor: *Cursor, metrics: Buffer.Metrics, backward: bool, long: bool) void {
+    // Locate the next actual word, returning the skipped-whitespace boundary
+    // separately so single motions never select an intervening empty line.
+    fn science_word_step(root: Buffer.Root, cursor: *Cursor, metrics: Buffer.Metrics, backward: bool, long: bool) ?Cursor {
+        var pos = cursor.*;
         if (backward) {
-            cursor.move_left(root, metrics) catch return;
-            while (science_class(root, cursor.*, metrics, long) == .space)
-                cursor.move_left(root, metrics) catch return;
-            const class = science_class(root, cursor.*, metrics, long);
+            pos.move_left(root, metrics) catch return null;
+            while (science_class(root, pos, metrics, long) == .space)
+                pos.move_left(root, metrics) catch return null;
+            var boundary = pos;
+            boundary.move_right(root, metrics) catch return null;
+            const class = science_class(root, pos, metrics, long);
             while (true) {
-                var previous = cursor.*;
-                previous.move_left(root, metrics) catch return;
-                if (science_class(root, previous, metrics, long) != class) return;
-                cursor.* = previous;
+                var previous = pos;
+                previous.move_left(root, metrics) catch break;
+                if (science_class(root, previous, metrics, long) != class) break;
+                pos = previous;
             }
-        } else {
-            // The final word may include trailing horizontal whitespace, never
-            // the newline or indentation on the following line. A new motion
-            // at EOL can still advance to the next nonempty line.
-            while (cursor.col >= (root.line_width(cursor.row, metrics) catch return))
-                cursor.move_right(root, metrics) catch return;
-            const row = cursor.row;
-            const width = root.line_width(row, metrics) catch return;
-            while (cursor.col < width and science_class(root, cursor.*, metrics, long) == .space)
-                cursor.move_right(root, metrics) catch return;
-            if (cursor.col >= width) return;
-            const class = science_class(root, cursor.*, metrics, long);
-            while (cursor.col < width and science_class(root, cursor.*, metrics, long) == class)
-                cursor.move_right(root, metrics) catch return;
-            while (cursor.col < width and science_class(root, cursor.*, metrics, long) == .space)
-                cursor.move_right(root, metrics) catch return;
+            cursor.* = pos;
+            return boundary;
         }
+        while (science_class(root, pos, metrics, long) == .space)
+            pos.move_right(root, metrics) catch return null;
+        const boundary = pos;
+        const width = root.line_width(pos.row, metrics) catch return null;
+        const class = science_class(root, pos, metrics, long);
+        while (pos.col < width and science_class(root, pos, metrics, long) == class)
+            pos.move_right(root, metrics) catch break;
+        // Retain horizontal trailing whitespace as in 0.0.11, but not newline.
+        while (pos.col < width and science_class(root, pos, metrics, long) == .space)
+            pos.move_right(root, metrics) catch break;
+        cursor.* = pos;
+        return boundary;
     }
 
     fn science_extend_range(cursel: *CurSel, end: Cursor) void {
@@ -5347,14 +5393,14 @@ pub const Editor = struct {
         const root = try self.buf_root();
         const count = science_count(ctx);
         for (self.cursels.items) |*item| if (item.*) |*cursel| {
-            const start = cursel.cursor;
+            var start = cursel.cursor;
             var end = start;
             var n: usize = 0;
             while (n < count) : (n += 1) {
-                const previous = end;
-                science_word_step(root, &end, self.metrics, backward, long);
-                if (end.eql(previous)) break;
+                const boundary = science_word_step(root, &end, self.metrics, backward, long) orelse break;
+                if (n == 0) start = boundary;
             }
+            if (n == 0) continue;
             if (extend) science_extend_range(cursel, end) else science_set_selection(cursel, start, end);
         };
         self.collapse_cursors();
@@ -6048,6 +6094,28 @@ pub const Editor = struct {
     }
     pub const move_or_select_to_char_right_meta: Meta = .{ .arguments = &.{.integer} };
 
+    fn helix2_move_rows(self: *Self, ctx: Context, backward: bool) Result {
+        const root = try self.buf_root();
+        const count = science_count(ctx);
+        for (self.cursels.items) |*item| if (item.*) |*cursel| {
+            const row = if (backward) cursel.cursor.row -| count else @min(cursel.cursor.row +| count, root.lines() - 1);
+            cursel.selection = null;
+            cursel.cursor = .{ .row = row };
+        };
+        self.collapse_cursors();
+        self.clamp(ctx.now);
+    }
+
+    pub fn helix2_move_up(self: *Self, ctx: Context) Result {
+        try self.helix2_move_rows(ctx, true);
+    }
+    pub const helix2_move_up_meta: Meta = .{ .description = "Helix2: move to beginning of line above", .arguments = &.{.integer} };
+
+    pub fn helix2_move_down(self: *Self, ctx: Context) Result {
+        try self.helix2_move_rows(ctx, false);
+    }
+    pub const helix2_move_down_meta: Meta = .{ .description = "Helix2: move to beginning of line below", .arguments = &.{.integer} };
+
     pub fn move_up(self: *Self, ctx: Context) Result {
         const root = try self.buf_root();
         self.with_cursors_const_repeat(root, move_cursor_up, ctx) catch {};
@@ -6151,6 +6219,33 @@ pub const Editor = struct {
         try self.send_editor_jump_destination();
     }
     pub const add_cursor_prev_match_meta: Meta = .{ .description = "Add cursor at previous highlighted match", .arguments = &.{.integer} };
+
+    pub fn helix2_select_search_matches(self: *Self, ctx: Context) Result {
+        if (!self.valid_find_scope()) return;
+        if (self.match_type != .find or self.matches.items.len == 0) {
+            tui.message("Search with / before selecting matches", .{});
+            return;
+        }
+        var count: usize = 0;
+        for (self.matches.items) |item| if (item) |match| {
+            if (!match.begin.eql(match.end)) count += 1;
+        };
+        if (count == 0) return;
+        // The find engine caps its result list; never silently replace a subset.
+        if (self.matches.items.len >= max_matches) {
+            tui.message("Too many search matches to select safely", .{});
+            return;
+        }
+        try self.cursels.ensureTotalCapacity(self.allocator, count);
+        self.cursels.clearRetainingCapacity();
+        for (self.matches.items) |*item| if (item.*) |*match| {
+            if (match.begin.eql(match.end)) continue;
+            self.cursels.appendAssumeCapacity(.{ .cursor = match.end, .selection = match.to_selection() });
+            match.has_selection = true;
+        };
+        self.clamp(ctx.now);
+    }
+    pub const helix2_select_search_matches_meta: Meta = .{ .description = "Helix2: select all explicit search results" };
 
     pub fn add_cursor_all_matches(self: *Self, ctx: Context) Result {
         if (self.matches.items.len == 0) return;
@@ -6943,6 +7038,7 @@ pub const Editor = struct {
     pub const select_par_meta: Meta = .{ .description = "Select paragraph", .arguments = &.{.integer} };
 
     pub fn cancel(self: *Self, _: Context) Result {
+        self.dismissed_diagnostic_row = self.get_primary().cursor.row;
         self.clear_info_box();
         self.file_link_highlight = null;
         self.cancel_all_tabstops();
@@ -7552,6 +7648,12 @@ pub const Editor = struct {
         };
     }
 
+    pub fn completion_followed_by_paren(self: *Self, sel: Selection) bool {
+        const root = self.buf_root() catch return true;
+        const egc, _, _ = root.egc_at(sel.end.row, sel.end.col, self.metrics) catch return false;
+        return std.mem.eql(u8, egc, "(");
+    }
+
     pub fn insert_completion(self: *Self, sel: Selection, text: []const u8, insertTextFormat: usize, text_edits_: cbor.Raw, item: cbor.Raw, now: std.Io.Timestamp) Result {
         const text_edits = self.completion_text_edits(item, text_edits_);
         defer if (!self.completion_resolve.apply_on_arrival) self.reset_completion_resolve();
@@ -7776,7 +7878,7 @@ pub const Editor = struct {
         if (tui.config().completion_trigger != .manual and chars.len > 0 and
             (std.unicode.utf8CountCodepoints(chars) catch 0) == 1)
         {
-            if (science_completion.is_word(chars))
+            if (science_completion.is_word(chars) or std.mem.eql(u8, chars, "."))
                 tp.self_pid().send(.{ "cmd", "science_auto_completion" }) catch {};
         }
     }
@@ -8735,6 +8837,7 @@ pub const Editor = struct {
     pub const close_file_without_saving_meta: Meta = .{ .description = "Close file without saving" };
 
     pub fn find_query(self: *Self, ctx: Context) Result {
+        self.clear_find_scope();
         var query: []const u8 = undefined;
         var match_type: Match.Type = undefined;
         var find_mode: Buffer.FindMode = .exact;
@@ -8752,6 +8855,7 @@ pub const Editor = struct {
     pub const find_query_meta: Meta = .{ .arguments = &.{.string} };
 
     pub fn find_word_at_cursor(self: *Self, ctx: Context) Result {
+        self.clear_find_scope();
         const query: []const u8 = try self.copy_word_at_cursor(self.allocator);
         defer self.allocator.free(query);
         try self.find_in_buffer(query, .find, self.find_mode orelse .auto, ctx);
@@ -8796,6 +8900,50 @@ pub const Editor = struct {
         } else self.last_find_query = self.allocator.dupe(u8, query) catch return;
     }
 
+    pub fn clear_find_scope(self: *Self) void {
+        self.find_scope.clearRetainingCapacity();
+        self.find_scope_root = null;
+    }
+
+    pub fn begin_helix2_find(self: *Self) !bool {
+        self.clear_find_scope();
+        const root = try self.buf_root();
+        for (self.cursels.items) |item| {
+            const cursel = item orelse continue;
+            var sel = cursel.selection orelse continue;
+            if (sel.empty()) continue;
+            sel.normalize();
+            // A previous search result is not a new manually selected scope.
+            if (self.match_type == .find) if (self.find_selection_match(sel)) |match| {
+                if (match.has_selection) continue;
+            };
+            try self.find_scope.append(self.allocator, .{
+                .begin = sel.begin.to_pos(root, self.metrics),
+                .end = sel.end.to_pos(root, self.metrics),
+            });
+        }
+        if (self.find_scope.items.len == 0) return false;
+        self.find_scope_root = root;
+        return true;
+    }
+
+    fn valid_find_scope(self: *Self) bool {
+        const root = self.find_scope_root orelse return true;
+        if (root == (self.buf_root() catch return false)) return true;
+        self.clear_matches();
+        self.find_operation = null;
+        tui.message("Search range changed; start a new search with /", .{});
+        return false;
+    }
+
+    fn find_scope_contains(self: *const Self, begin: Cursor, end: Cursor) bool {
+        if (self.find_scope_root == null) return true;
+        for (self.find_scope.items) |sel| {
+            if (!sel.begin.right_of(begin) and !end.right_of(sel.end)) return true;
+        }
+        return false;
+    }
+
     pub fn find_in_buffer(self: *Self, query: []const u8, match_type: Match.Type, find_mode: Buffer.FindMode, ctx: Context) !void {
         self.set_last_find_query(query, match_type, find_mode);
         self.match_type = match_type;
@@ -8808,6 +8956,7 @@ pub const Editor = struct {
             self: *Self,
             fn cb(find_ctx_: *anyopaque, begin_row: usize, begin_col: usize, end_row: usize, end_col: usize) error{Stop}!void {
                 const find_ctx = @as(*@This(), @ptrCast(@alignCast(find_ctx_)));
+                if (!find_ctx.self.find_scope_contains(.{ .row = begin_row - 1, .col = begin_col }, .{ .row = end_row - 1, .col = end_col })) return;
                 find_ctx.matches += 1;
                 find_ctx.self.add_match_internal(begin_row, begin_col, end_row, end_col);
                 if (find_ctx.matches >= max_matches)
@@ -8818,6 +8967,7 @@ pub const Editor = struct {
         defer self.add_match_done(ctx);
         var find_ctx: FindCtx = .{ .self = self };
         self.init_matches_update();
+        if (!self.valid_find_scope()) return;
         try buf.find_all_ranges(query, &find_ctx, FindCtx.cb, mode, self.allocator);
     }
 
@@ -8866,6 +9016,7 @@ pub const Editor = struct {
                 return;
             }
         }
+        self.find_operation = null;
         self.match_done_token = self.match_token;
         self.need_render();
     }
@@ -8985,6 +9136,7 @@ pub const Editor = struct {
     }
 
     pub fn goto_next_match(self: *Self, ctx: Context) Result {
+        if (!self.valid_find_scope()) return;
         try self.send_editor_jump_source();
         self.cancel_all_selections();
         if (self.matches.items.len == 0) {
@@ -9011,6 +9163,7 @@ pub const Editor = struct {
     pub const move_cursor_prev_match_meta: Meta = .{ .description = "Move cursor to previous highlighted match" };
 
     pub fn goto_prev_match(self: *Self, ctx: Context) Result {
+        if (!self.valid_find_scope()) return;
         try self.send_editor_jump_source();
         self.cancel_all_selections();
         if (self.matches.items.len == 0) {
@@ -9158,7 +9311,7 @@ pub const Editor = struct {
         const root = self.buf_root() catch return;
         self.cancel_all_selections();
         const primary = self.get_primary();
-        try primary.cursor.move_to(root, @intCast(if (line < 1) 0 else line - 1), primary.cursor.col, self.metrics);
+        try primary.cursor.move_to(root, @intCast(if (line < 1) 0 else line - 1), if (std.mem.eql(u8, tui.config().input_mode, "helix2")) 0 else primary.cursor.col, self.metrics);
         self.clamp(ctx.now);
         try self.send_editor_jump_destination();
     }
@@ -9179,7 +9332,7 @@ pub const Editor = struct {
         _ = ctx.args.match(.{tp.extract(&line)}) catch false;
         const root = self.buf_root() catch return;
         const primary = self.get_primary();
-        try primary.cursor.move_to(root, @intCast(if (line < 1) 0 else line - 1), primary.cursor.col, self.metrics);
+        try primary.cursor.move_to(root, @intCast(if (line < 1) 0 else line - 1), if (std.mem.eql(u8, tui.config().input_mode, "helix2")) 0 else primary.cursor.col, self.metrics);
         self.clamp(ctx.now);
         try self.send_editor_jump_destination();
     }
@@ -9547,7 +9700,9 @@ pub const Editor = struct {
         self.completions_request = .pending(cursor.row, cursor.col);
         self.completion_request_root = root;
         self.completion_request_cursor = cursor;
-        self.completion_request_local_visible = command.get_id("update_completion") != null;
+        // A preceding word dropdown may disappear while the dot request is
+        // outstanding. Do not discard the new member result in that case.
+        self.completion_request_local_visible = command.get_id("update_completion") != null and !self.member_completion_context();
         if (tui.config().completion_info_mode == .panel) if (!mv.is_any_panel_view_showing())
             self.clamp_offset(mv.get_panel_height(), ctx.now);
         self.pm_with_primary_cursor_pos(project_manager.completion) catch {
@@ -9568,12 +9723,31 @@ pub const Editor = struct {
     }
     pub const science_auto_completion_meta: Meta = .{};
 
+    // The dropdown can disappear between queuing and handling this command.
+    // Dispatch to its command only while it is still registered.
+    pub fn science_cancel_empty_completion(_: *Self, ctx: Context) Result {
+        if (command.get_id("completion_cancel_if_empty") != null)
+            try command.executeName("completion_cancel_if_empty", .empty_from(ctx));
+    }
+    pub const science_cancel_empty_completion_meta: Meta = .{};
+
     pub fn completion(self: *Self, ctx: Context) Result {
         if (tui.mini_mode() != null or (tui.input_mode_outer() != null and command.get_id("update_completion") == null)) return;
         if (!self.member_completion_context()) _ = try self.show_local_completion(ctx, 1);
         try self.request_lsp_completion(ctx);
     }
     pub const completion_meta: Meta = .{ .description = "Language: Show completions at cursor" };
+
+    pub fn helix2_tab(self: *Self, ctx: Context) Result {
+        if (self.pop_tabstop()) return;
+        const root = self.buf_root() catch return;
+        const cursor = self.get_primary().cursor;
+        if (self.has_secondary_cursors() or self.get_primary().selection != null or
+            cursor.col <= find_first_non_ws(root, cursor.row, self.metrics))
+            return self.indent_at(ctx);
+        return self.completion(ctx);
+    }
+    pub const helix2_tab_meta: Meta = .{ .description = "Complete text or indent leading whitespace" };
 
     pub fn show_symbols(self: *Self, _: Context) Result {
         const file_path = self.file_path orelse return;
@@ -10118,10 +10292,20 @@ pub const Editor = struct {
 
     pub fn update_completion_triggers(self: *Self) void {
         self.clear_event_triggers();
+        // Keep dot completion available even while the server is initializing.
+        self.add_default_symbol_triggers();
         if (self.file_type) |ft| if (ft.language_server) |ls| if (ls.len > 0) {
             const lsp_arg0 = ls[0];
             const info = (tui.mainview() orelse return).lsp_info.table.get(lsp_arg0) orelse return;
             self.add_completion_triggers(info.trigger_characters.items);
+            // If the user typed a member access before the server announced
+            // its capabilities, retry at the current cursor once it is ready.
+            if (tui.get_active_editor() == self and self.member_completion_context()) {
+                if (tui.input_mode()) |mode| {
+                    if (std.mem.eql(u8, mode.name, "INS"))
+                        tp.self_pid().send(.{ "cmd", "science_auto_completion" }) catch {};
+                }
+            }
         };
     }
 
@@ -10132,7 +10316,9 @@ pub const Editor = struct {
 
     fn add_completion_triggers(self: *Self, triggers: []const []const u8) void {
         const id = command.get_name_id("completion");
-        for (triggers) |char| if (char.len > 0)
+        // Avoid unsolicited LSP menus on quotes, parentheses, etc. A dot
+        // is the only punctuation that starts automatic member completion.
+        for (triggers) |char| if (std.mem.eql(u8, char, "."))
             self.add_symbol_trigger(char[0], id, .insert) catch {};
     }
 
@@ -10164,6 +10350,9 @@ pub const Editor = struct {
             .every_keystroke => return self.run_triggers_every_keystroke(cursel, char, event),
             .automatic => {},
         }
+        // Single-character typing already queues science_auto_completion
+        // after the buffer is updated. Do not send a duplicate dot request.
+        if (event == .insert and char == '.') return;
         switch (char) {
             '\n', '\t', ' ' => return,
             else => {},
@@ -10248,7 +10437,14 @@ pub const Editor = struct {
         }
         if (tui.mini_mode() != null or (tui.input_mode_outer() != null and !updating)) return false;
         const dropdown = @import("mode/overlay/completion_dropdown.zig");
-        if (self.member_completion_context()) {
+        const member_context = self.member_completion_context();
+        const query = self.guest_completion_range();
+        const private_requested = if (member_context) blk: {
+            const root = self.buf_root() catch break :blk false;
+            const egc, _, _ = query.begin.egc_at(root, self.metrics) catch break :blk false;
+            break :blk query.begin.col < self.get_primary().cursor.col and std.mem.eql(u8, egc, "_");
+        } else false;
+        if (member_context) {
             // Member results describe the object, not unrelated buffer words.
             self.completions.deinit(self.allocator);
             const cursor = self.get_primary().cursor;
@@ -10259,6 +10455,7 @@ pub const Editor = struct {
             var item: []const u8 = undefined;
             if (!try cbor.matchValue(&iter, cbor.extract_cbor(&item))) break;
             const label = dropdown.get_values(item).label;
+            if (member_context and !private_requested and std.mem.startsWith(u8, label, "_")) continue;
             var prior: []const u8 = self.completions.data.items;
             var duplicate = false;
             while (prior.len > 0) {
@@ -10279,7 +10476,10 @@ pub const Editor = struct {
             if (!duplicate) try self.completions.data.appendSlice(self.allocator, item);
         }
         if (updating) {
-            try command.executeName("update_completion", .empty_from(ctx));
+            if (self.completions.data.items.len == 0)
+                try command.executeName("palette_menu_cancel", .empty_from(ctx))
+            else
+                try command.executeName("update_completion", .empty_from(ctx));
             return false;
         }
         return self.completions.data.items.len > 0;

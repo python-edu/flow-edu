@@ -8,6 +8,8 @@ const tui = @import("../../tui.zig");
 pub const Type = @import("palette.zig").Create(@This());
 
 pub const label = "Search commands";
+pub const input_prefix = ": ";
+pub const placement = .lower_left;
 pub const name = "󱊒 command";
 pub const description = "command";
 

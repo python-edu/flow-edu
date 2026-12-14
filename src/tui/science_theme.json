@@ -81,7 +81,7 @@
   },
   "editor_information": {
     "fg": {
-      "color": "#C2C9D4",
+      "color": "#B8B18F",
       "alpha": 255
     },
     "bg": {
@@ -92,7 +92,7 @@
   },
   "editor_hint": {
     "fg": {
-      "color": "#C2C9D4",
+      "color": "#B8B18F",
       "alpha": 255
     },
     "bg": {
