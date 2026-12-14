@@ -10,6 +10,7 @@ const CompletionItemKind = @import("lsp_types").CompletionItemKind;
 const tui = @import("../../tui.zig");
 pub const Type = @import("dropdown.zig").Create(@This());
 const ed = @import("../../editor.zig");
+const science_completion = @import("../../science_completion.zig");
 const module_name = @typeName(@This());
 const Widget = @import("../../Widget.zig");
 const info_view = @import("../../info_view.zig");
@@ -45,6 +46,23 @@ pub const ValueType = struct {
     info_box_layer: ?*tui.WidgetLayerBox = null,
 };
 pub const defaultValue: ValueType = .{};
+
+pub fn value_source(values: Values) science_completion.Source {
+    if (!(cbor.match(values.item.bytes, cbor.null_) catch false)) return .lsp;
+    return if (std.mem.eql(u8, values.label_description, "buffer")) .buffer else .open_buffers;
+}
+
+pub fn entry_rank(entry: *const Entry) usize {
+    return science_completion.rank(tui.config().completion_sources, value_source(get_values(entry.cbor)));
+}
+
+pub fn entry_is_local(entry: *const Entry) bool {
+    return value_source(get_values(entry.cbor)) != .lsp;
+}
+
+pub fn entry_matches(entry: *const Entry, query: []const u8) bool {
+    return !entry_is_local(entry) or (query.len > 0 and entry.label.len > query.len and std.mem.startsWith(u8, entry.label, query));
+}
 
 var max_description: usize = 0;
 
@@ -88,6 +106,9 @@ pub fn load_entries(self: *Type) !usize {
 
     const less_fn = struct {
         fn less_fn(_: void, lhs: Entry, rhs: Entry) bool {
+            const lrank = entry_rank(&lhs);
+            const rrank = entry_rank(&rhs);
+            if (lrank != rrank) return lrank < rrank;
             const sort_text_equal = std.mem.eql(u8, lhs.sort_text, rhs.sort_text);
             const lhs_str = if (!sort_text_equal and lhs.sort_text.len > 0) lhs.sort_text else lhs.label;
             const rhs_str = if (!sort_text_equal and rhs.sort_text.len > 0) rhs.sort_text else rhs.label;
@@ -163,8 +184,16 @@ fn maybe_update_query(self: *Type, cursor: Buffer.Cursor) error{OutOfMemory}!voi
             try update_query_text(self, cursor);
     } else try update_query_text(self, cursor);
 
-    if (self.match_count == 0)
-        tp.self_pid().send(.{ "cmd", "completion" }) catch |e| self.logger.err(module_name, e);
+    // A separator terminates a word. A fresh letter will refresh the menu via
+    // science_auto_completion, so do not queue a stale cancel for zero matches.
+    if (!science_completion.valid_prefix(query)) {
+        for (self.entries.items) |*entry| {
+            if (entry_is_local(entry)) {
+                tp.self_pid().send(.{ "cmd", "palette_menu_cancel" }) catch |e| self.logger.err(module_name, e);
+                break;
+            }
+        }
+    }
 }
 
 fn update_query_text(self: *Type, cursor: ed.Cursor) error{OutOfMemory}!void {
@@ -386,6 +415,9 @@ fn get_insert_selection(editor: *ed.Editor, values: Values, query: ?Selection) S
 }
 
 pub fn complete(self: *Type, _: ?*Type.ButtonType) !void {
+    const mode = tui.config().input_mode;
+    if (std.mem.startsWith(u8, mode, "science") or std.mem.startsWith(u8, mode, "helix") or std.mem.startsWith(u8, mode, "vim"))
+        return command.executeName("palette_menu_down", .empty());
     self.activate_selected();
 }
 
@@ -411,6 +443,13 @@ pub fn updated(self: *Type, button_: ?*Type.ButtonType) !void {
     const mv = tui.mainview() orelse return;
     const values = get_values(button.opts.label);
     self.value.editor.resolve_completion(values.item, values.additionalTextEdits);
+    if (cbor.match(values.item.bytes, cbor.null_) catch false) {
+        if (self.value.info_box_layer) |layer| {
+            layer.deinit(self.allocator);
+            self.value.info_box_layer = null;
+        }
+        return;
+    }
     switch (tui.config().completion_info_mode) {
         .none => {},
         .box => try show_info_box(self, button, values),
@@ -512,9 +551,6 @@ const cmds = struct {
     const Result = command.Result;
 
     pub fn update_completion(self: *Type, _: Ctx) Result {
-        if (tui.config().completion_trigger == .automatic and self.value.editor.get_last_trigger_char() == null)
-            return tp.self_pid().send(.{ "cmd", "palette_menu_cancel" }) catch |e| self.logger.err(module_name, e);
-
         clear_entries(self);
         self.longest_hint = try load_entries(self);
         try update_query_text(self, self.value.editor.get_primary().cursor);

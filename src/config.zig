@@ -132,6 +132,9 @@ mouse_scroll_alternate: MouseModifier = .shift,
 
 start_debugger_on_crash: bool = false,
 
+// Local completion is independent of the language server.
+completion_sources: []const []const u8 = &.{ "buffer", "open_buffers", "lsp" },
+completion_min_chars: usize = 2,
 completion_trigger: CompletionTrigger = .automatic,
 completion_style: CompletionStyle = .dropdown,
 completion_insert_mode: CompletionInsertMode = .insert,

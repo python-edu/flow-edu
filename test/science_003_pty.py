@@ -130,7 +130,8 @@ def empty_case():
 
 def main():
     version = subprocess.check_output([BINARY, '--version'])
-    assert version.startswith(b'Flow Science 0.0.3'), version
+    assert version.startswith(b'Flow Science '), version
+    assert tuple(map(int, version.split()[2].split(b'.'))) >= (0, 0, 3), version
     print('version: PASS', flush=True)
     prose = b'one   two\tthree four five six\n'
     code = b'data.mean() + value other\n'

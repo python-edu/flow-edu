@@ -592,7 +592,8 @@
             ["up", "palette_menu_up"],
             ["down", "palette_menu_down"],
             ["enter", "palette_menu_activate"],
-            ["tab", "palette_menu_complete"]
+            ["tab", "palette_menu_complete"],
+            ["shift+tab", "palette_menu_up"]
         ]
     },
     "overlay/menu": {

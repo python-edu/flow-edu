@@ -1245,8 +1245,13 @@ pub fn highlight_references(self: *Self, from: tp.pid_ref, source_location: *con
 
 pub const CompletionError = LSPClient.CompletionError;
 pub fn completion(self: *Self, from: tp.pid_ref, source_location: *const SourceLocation) StartLspError!void {
-    const client = try self.get_lsp_client_for_file(source_location.src.path);
-    return client.completion(from, source_location);
+    const client = self.get_lsp_client_for_file(source_location.src.path) catch {
+        from.send(.{ "cmd", "add_completion_done", .{ source_location.src.path, source_location.src.line, source_location.src.column } }) catch {};
+        return;
+    };
+    client.completion(from, source_location) catch {
+        from.send(.{ "cmd", "add_completion_done", .{ source_location.src.path, source_location.src.line, source_location.src.column } }) catch {};
+    };
 }
 
 pub fn completion_resolve(self: *Self, from: tp.pid_ref, file_path: []const u8, token: u32, item: []const u8) StartLspError!void {

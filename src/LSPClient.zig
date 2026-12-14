@@ -1246,6 +1246,8 @@ pub fn completion(self: *Self, from: tp.pid_ref, source_location: *const SourceL
             } else if (try cbor.match(response.buf, .{ "child", tp.string, "result", tp.map })) {
                 if (try cbor.match(response.buf, .{ tp.any, tp.any, tp.any, tp.extract_cbor(&result) }))
                     try send_completion_list(self_.from.ref(), self_.file_path, self_.row, self_.col, result);
+            } else {
+                send_completion_done(self_.from.ref(), self_.file_path, self_.row, self_.col);
             }
         }
     } = .{

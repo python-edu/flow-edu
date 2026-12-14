@@ -3379,7 +3379,7 @@ const cmds = struct {
         })) return error.InvalidAddDiagnosticArgument;
         var file_path_buf: [std.fs.max_path_bytes]u8 = undefined;
         file_path = project_manager.normalize_file_path(file_path, &file_path_buf);
-        if (self.get_active_editor()) |editor| if (std.mem.eql(u8, file_path, editor.file_path orelse "")) {
+        if (self.get_editor_for_file(file_path)) |editor| {
             const open_completions = try editor.add_completion_done(.empty_from(ctx));
             if (open_completions) {
                 switch (tui.config().completion_style) {
@@ -3388,7 +3388,7 @@ const cmds = struct {
                 }
                 tui.need_render(@src());
             }
-        };
+        }
     }
     pub const add_completion_done_meta: Meta = .{
         .arguments = &.{

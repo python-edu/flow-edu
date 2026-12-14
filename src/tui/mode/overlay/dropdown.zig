@@ -335,8 +335,14 @@ pub fn Create(options: type) type {
             var match_count: usize = 0;
 
             for (self.entries.items) |*entry| {
+                if (@hasDecl(options, "entry_matches") and !options.entry_matches(entry, query)) continue;
                 const match = searcher.scoreMatches(entry.label, query);
-                if (match.score) |_| match_count += 1;
+                if (@hasDecl(options, "entry_rank")) {
+                    if (!options.entry_is_local(entry) and match.score == null) continue;
+                }
+                if (match.score) |_| match_count += 1 else if (@hasDecl(options, "entry_rank")) {
+                    if (options.entry_is_local(entry)) match_count += 1;
+                }
                 const match_positions = try self.allocator.dupe(usize, match.matches);
                 errdefer self.allocator.free(match_positions);
                 (try scored.addOne(self.allocator)).* = .{
@@ -346,6 +352,11 @@ pub fn Create(options: type) type {
             }
             const less_fn = struct {
                 fn less_fn(_: void, lhs: Scored, rhs: Scored) bool {
+                    if (@hasDecl(options, "entry_rank")) {
+                        const lrank = options.entry_rank(lhs.match.entry);
+                        const rrank = options.entry_rank(rhs.match.entry);
+                        if (lrank != rrank) return lrank < rrank;
+                    }
                     return if (lhs.score == rhs.score)
                         std.mem.order(u8, lhs.match.entry.sort_text, rhs.match.entry.sort_text) == .lt
                     else

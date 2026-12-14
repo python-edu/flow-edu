@@ -18,6 +18,7 @@ const file_link = @import("file_link");
 const syntax_validator = @import("syntax_validator");
 const richdoc = @import("richdoc");
 const jump_labels = @import("jump_labels.zig");
+const science_completion = @import("science_completion.zig");
 
 const Plane = @import("renderer").Plane;
 const Cell = @import("renderer").Cell;
@@ -503,6 +504,9 @@ pub const Editor = struct {
     completions: CompletionState = .empty,
     completions_request: ?CompletionState = .done,
     completions_refresh_pending: bool = false,
+    completion_request_root: ?Buffer.Root = null,
+    completion_request_cursor: Cursor = .{},
+    completion_request_local_visible: bool = false,
     code_actions: struct {
         token: u32 = 0,
         root: usize = 0,
@@ -548,6 +552,7 @@ pub const Editor = struct {
         row: usize = 0,
         col: usize = 0,
         is_complete: bool = true,
+        count: usize = 0,
 
         const empty: @This() = .{};
         const done: ?@This() = null;
@@ -7292,7 +7297,7 @@ pub const Editor = struct {
         const token: u32 = @max(1, @as(u32, @truncate(std.hash.Wyhash.hash(0, item.bytes))));
         if (self.completion_resolve.token == token) return;
         self.reset_completion_resolve();
-        if (item.bytes.len == 0 or has_text_edits(text_edits)) return;
+        if (item.bytes.len == 0 or (cbor.match(item.bytes, cbor.null_) catch false) or has_text_edits(text_edits)) return;
         if (!completion_item_has_data(item) and !self.can_resolve_completions()) return;
         self.completion_resolve.token = token;
         project_manager.completion_resolve(self.file_path orelse return, token, item) catch |e|
@@ -7453,7 +7458,13 @@ pub const Editor = struct {
         var chars: []const u8 = undefined;
         if (!try ctx.args.match(.{tp.extract(&chars)}))
             return error.InvalidInsertCharsArgument;
-        return self.insert_cursels(chars, ctx.now);
+        try self.insert_cursels(chars, ctx.now);
+        if (tui.config().completion_trigger != .manual and chars.len > 0 and
+            (std.unicode.utf8CountCodepoints(chars) catch 0) == 1)
+        {
+            if (science_completion.is_word(chars))
+                tp.self_pid().send(.{ "cmd", "science_auto_completion" }) catch {};
+        }
     }
     pub const insert_chars_meta: Meta = .{ .arguments = &.{.string} };
 
@@ -8883,19 +8894,128 @@ pub const Editor = struct {
     }
     pub const references_meta: Meta = .{ .description = "Language: Find all references" };
 
-    pub fn completion(self: *Self, ctx: Context) Result {
-        const mv = tui.mainview() orelse return;
+    const LocalCompletion = struct {
+        data: std.ArrayList(u8) = .empty,
+        eligible: bool = false,
+    };
+
+    fn local_completion(self: *Self, min_chars: usize) !LocalCompletion {
+        const buffer = self.buffer orelse return .{};
+        const root = buffer.root;
+        // A very long line can make even cursor-to-prefix conversion expensive.
+        if (root.length() > science_completion.max_buffer_bytes or self.has_secondary_cursors()) return .{};
         const cursor = self.get_primary().cursor;
-        if (self.completions_request) |request| {
-            if (request.row != cursor.row or request.col != cursor.col)
+        var begin = cursor;
+        var end = cursor;
+        var n: usize = 0;
+        while (begin.col > 0 and n < science_completion.max_word_bytes) {
+            var prev = begin;
+            prev.move_left(root, self.metrics) catch break;
+            const egc, _, _ = prev.egc_at(root, self.metrics) catch break;
+            if (!science_completion.is_word(egc)) break;
+            begin = prev;
+            n += 1;
+        }
+        if (n < @max(1, min_chars) or n == science_completion.max_word_bytes) return .{};
+        const prefix = try self.get_selection(.{ .begin = begin, .end = cursor }, self.allocator);
+        defer self.allocator.free(prefix);
+        if (prefix.len > science_completion.max_word_bytes) return .{};
+        var suffix_count: usize = 0;
+        while (suffix_count < science_completion.max_word_bytes) : (suffix_count += 1) {
+            const egc, _, _ = end.egc_at(root, self.metrics) catch break;
+            if (!science_completion.is_word(egc)) break;
+            end.move_right(root, self.metrics) catch break;
+        }
+        var words: std.ArrayList(science_completion.Word) = .empty;
+        defer words.deinit(self.allocator);
+        var budget: usize = science_completion.max_total_bytes;
+        const sources = tui.config().completion_sources;
+        var seen_buffer = false;
+        var seen_other = false;
+        for (sources) |source| {
+            if (std.mem.eql(u8, source, "buffer") and !seen_buffer) {
+                seen_buffer = true;
+                if (root.length() <= budget) {
+                    try science_completion.collect(buffer.store_to_string_cached(root, .lf), prefix, .buffer, &words, self.allocator);
+                    budget -|= root.length();
+                }
+            } else if (std.mem.eql(u8, source, "open_buffers") and !seen_other) {
+                seen_other = true;
+                var it = self.buffer_manager.buffers.valueIterator();
+                var visited: usize = 0;
+                while (it.next()) |other_| {
+                    visited += 1;
+                    if (visited > 64 or words.items.len >= science_completion.max_results or budget == 0) break;
+                    const other = other_.*;
+                    if (other == buffer or other.is_hidden() or other.ephemeral == .generated) continue;
+                    const len = other.root.length();
+                    if (len > science_completion.max_buffer_bytes or len > budget) continue;
+                    try science_completion.collect(other.store_to_string_cached(other.root, .lf), prefix, .open_buffers, &words, self.allocator);
+                    budget -|= len;
+                }
+            }
+        }
+        if (words.items.len == 0) return .{ .eligible = true };
+        return .{ .eligible = true, .data = try science_completion.encode(self.allocator, words.items, self.file_path orelse "", cursor.row, try root.get_line_width_to_pos(begin.row, begin.col, self.metrics), try root.get_line_width_to_pos(cursor.row, cursor.col, self.metrics), try root.get_line_width_to_pos(end.row, end.col, self.metrics)) };
+    }
+
+    fn show_local_completion(self: *Self, ctx: Context, min_chars: usize) !bool {
+        const updating = command.get_id("update_completion") != null;
+        if (tui.mini_mode() != null or (tui.input_mode_outer() != null and !updating)) return false;
+        const result: LocalCompletion = self.local_completion(min_chars) catch .{};
+        self.completions.deinit(self.allocator);
+        const cursor = self.get_primary().cursor;
+        self.completions = .{ .data = result.data, .row = cursor.row, .col = cursor.col };
+        if (updating) {
+            if (result.data.items.len == 0) {
+                try command.executeName("palette_menu_cancel", .empty_from(ctx));
+            } else {
+                try command.executeName("update_completion", .empty_from(ctx));
+            }
+        } else if (result.data.items.len > 0) {
+            try tui.open_overlay(@import("mode/overlay/completion_dropdown.zig").Type, .empty_from(ctx));
+        }
+        self.need_render();
+        return result.eligible;
+    }
+
+    fn request_lsp_completion(self: *Self, ctx: Context) Result {
+        if (science_completion.rank(tui.config().completion_sources, .lsp) == science_completion.disabled_rank) return;
+        const mv = tui.mainview() orelse return;
+        const ft = self.file_type orelse return;
+        const ls = ft.language_server orelse return;
+        if (ls.len == 0 or !mv.lsp_info.table.contains(ls[0]) or !bin_path.can_execute(self.allocator, ls[0])) return;
+        const cursor = self.get_primary().cursor;
+        const root = self.buf_root() catch return;
+        if (self.completions_request != null) {
+            if (self.completion_request_root != root or !self.completion_request_cursor.eql(cursor))
                 self.completions_refresh_pending = true;
             return;
-        } else {
-            self.completions_request = .pending(cursor.row, cursor.col);
         }
+        self.completions_request = .pending(cursor.row, cursor.col);
+        self.completion_request_root = root;
+        self.completion_request_cursor = cursor;
+        self.completion_request_local_visible = command.get_id("update_completion") != null;
         if (tui.config().completion_info_mode == .panel) if (!mv.is_any_panel_view_showing())
             self.clamp_offset(mv.get_panel_height(), ctx.now);
-        return self.pm_with_primary_cursor_pos(project_manager.completion);
+        self.pm_with_primary_cursor_pos(project_manager.completion) catch {
+            self.completions_request = .done;
+        };
+    }
+
+    pub fn science_auto_completion(self: *Self, ctx: Context) Result {
+        if (tui.config().completion_trigger == .manual) return;
+        if (tui.mini_mode() != null or (tui.input_mode_outer() != null and command.get_id("update_completion") == null)) return;
+        const eligible = try self.show_local_completion(ctx, tui.config().completion_min_chars);
+        if (eligible or tui.config().completion_trigger == .every_keystroke)
+            try self.request_lsp_completion(ctx);
+    }
+    pub const science_auto_completion_meta: Meta = .{};
+
+    pub fn completion(self: *Self, ctx: Context) Result {
+        if (tui.mini_mode() != null or (tui.input_mode_outer() != null and command.get_id("update_completion") == null)) return;
+        _ = try self.show_local_completion(ctx, 1);
+        try self.request_lsp_completion(ctx);
     }
     pub const completion_meta: Meta = .{ .description = "Language: Show completions at cursor" };
 
@@ -9541,34 +9661,57 @@ pub const Editor = struct {
         const request = if (self.completions_request) |*p| p else return;
         request.row = row;
         request.col = col;
+        if (request.count >= 256 or msg.buf.len > (1024 * 1024) -| request.data.items.len) return;
         try request.data.appendSlice(self.allocator, msg.buf);
+        request.count += 1;
         request.is_complete = is_incomplete;
     }
 
     pub fn add_completion_done(self: *Self, ctx: Context) anyerror!bool {
-        self.completions.deinit(self.allocator);
-        self.completions = if (self.completions_request) |*request| request.* else .empty;
+        var request = self.completions_request orelse return false;
         self.completions_request = .done;
-
-        if (command.log_execute) {
-            var iter: []const u8 = self.completions.data.items;
-            var count: usize = 0;
-            while (iter.len > 0) : (count += 1) try cbor.skipValue(&iter);
-            self.logger.print("completions: {d}", .{count});
+        defer request.deinit(self.allocator);
+        const current = self.completion_request_root == self.get_current_root() and
+            self.completion_request_cursor.eql(self.get_primary().cursor);
+        const active = tui.get_active_editor() == self;
+        const updating = active and command.get_id("update_completion") != null;
+        const refresh = self.completions_refresh_pending;
+        self.completions_refresh_pending = false;
+        if (!active or !current or (self.completion_request_local_visible and !updating)) {
+            if (refresh and updating) try self.request_lsp_completion(ctx);
+            return false;
         }
-
-        var open_completions = self.completions.data.items.len > 0;
-        const update_completion = "update_completion";
-        if (command.get_id(update_completion)) |cmd_id| {
-            try tp.self_pid().send(.{ "cmd", cmd_id });
-            open_completions = false;
+        if (tui.mini_mode() != null or (tui.input_mode_outer() != null and !updating)) return false;
+        const dropdown = @import("mode/overlay/completion_dropdown.zig");
+        var iter: []const u8 = request.data.items;
+        while (iter.len > 0) {
+            var item: []const u8 = undefined;
+            if (!try cbor.matchValue(&iter, cbor.extract_cbor(&item))) break;
+            const label = dropdown.get_values(item).label;
+            var prior: []const u8 = self.completions.data.items;
+            var duplicate = false;
+            while (prior.len > 0) {
+                var entry: []const u8 = undefined;
+                if (!try cbor.matchValue(&prior, cbor.extract_cbor(&entry))) break;
+                const values = dropdown.get_values(entry);
+                if (std.mem.eql(u8, label, values.label)) {
+                    const existing_rank = science_completion.rank(tui.config().completion_sources, dropdown.value_source(values));
+                    const lsp_rank = science_completion.rank(tui.config().completion_sources, .lsp);
+                    if (lsp_rank < existing_rank) {
+                        const offset = @intFromPtr(entry.ptr) - @intFromPtr(self.completions.data.items.ptr);
+                        try self.completions.data.replaceRange(self.allocator, offset, entry.len, item);
+                    }
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (!duplicate) try self.completions.data.appendSlice(self.allocator, item);
         }
-
-        if (self.completions_refresh_pending) {
-            self.completions_refresh_pending = false;
-            try self.completion(.empty_from(ctx));
+        if (updating) {
+            try command.executeName("update_completion", .empty_from(ctx));
+            return false;
         }
-        return open_completions;
+        return self.completions.data.items.len > 0;
     }
 
     pub fn select(self: *Self, ctx: Context) Result {

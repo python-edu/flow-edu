@@ -267,6 +267,8 @@
         "init_command": ["pause_undo_history"],
         "deinit_command": ["resume_undo_history"],
         "press": [
+            ["ctrl+space", "completion"],
+            ["ctrl+x", "completion"],
             ["alt+page_up", "science_previous_pane"],
             ["alt+page_down", "science_next_pane"],
             ["ctrl+page_up", "science_previous_buffer"],
