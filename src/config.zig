@@ -141,6 +141,11 @@ spellcheck_enable: bool = true,
 spellcheck_languages: []const []const u8 = &.{ "pl_PL", "en_US" },
 spellcheck_color: []const u8 = "#B77B65",
 
+// Presentation-only CSV/TSV alignment. Empty separator selects auto-detection.
+csv_table_view: bool = true,
+csv_separator: []const u8 = "",
+csv_tab_marker: []const u8 = "⇥",
+
 completion_trigger: CompletionTrigger = .automatic,
 completion_style: CompletionStyle = .dropdown,
 completion_insert_mode: CompletionInsertMode = .insert,

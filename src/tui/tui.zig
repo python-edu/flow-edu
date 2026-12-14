@@ -3006,6 +3006,25 @@ const cmds = struct {
     }
     pub const switch_buffers_meta: Meta = .{ .description = "Switch buffers" };
 
+    pub fn csv_separator(self: *Self, ctx: Ctx) Result {
+        var value: []const u8 = undefined;
+        if (try ctx.args.match(.{tp.extract(&value)}))
+            return command.executeName("set_csv_separator", command.fmt(.{value}));
+        return enter_mini_mode(self, struct {
+            pub const Type = @import("mode/mini/text_input.zig").Create(@This());
+            pub const create = Type.create;
+            pub fn name(_: *Type) []const u8 {
+                return "CSV separator (auto/tab/character)";
+            }
+            pub fn select(mode: *Type) void {
+                const val = mode.mini_editor.bytes();
+                tp.self_pid().send(.{ "cmd", "set_csv_separator", .{val} }) catch {};
+                command.executeName("exit_mini_mode", .empty()) catch {};
+            }
+        }, ctx);
+    }
+    pub const csv_separator_meta: Meta = .{ .description = "csv-separator: Set CSV delimiter", .arguments = &.{.string} };
+
     pub fn add_task(self: *Self, ctx: Ctx) Result {
         var task: []const u8 = undefined;
         if (try ctx.args.match(.{tp.extract(&task)}))

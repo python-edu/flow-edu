@@ -19,6 +19,7 @@ const syntax_validator = @import("syntax_validator");
 const richdoc = @import("richdoc");
 const jump_labels = @import("jump_labels.zig");
 const science_completion = @import("science_completion.zig");
+const science_csv = @import("science_csv.zig");
 
 const Plane = @import("renderer").Plane;
 const Cell = @import("renderer").Cell;
@@ -483,6 +484,15 @@ pub const Editor = struct {
     spell_key: ?SpellKey = null,
     spell_flags: [spell_worker.max_rows]u8 = @splat('0'),
     spell_action: ?usize = null,
+    csv_layout: ?science_csv.Layout = null,
+    csv_root: ?Buffer.Root = null,
+    csv_enabled: ?bool = null,
+    csv_separator_override: ?u8 = null,
+    csv_force_auto: bool = false,
+    csv_detected: ?u8 = null,
+    csv_previous_separator: ?u8 = null,
+    csv_previous_enabled: bool = false,
+    csv_previous_tab_width: usize = 0,
 
     insert_triggers: std.ArrayList(TriggerSymbol) = .empty,
     delete_triggers: std.ArrayList(TriggerSymbol) = .empty,
@@ -839,6 +849,7 @@ pub const Editor = struct {
     }
 
     fn deinit(self: *Self) void {
+        self.resetCsvLayout();
         if (self.scroll_layer) |*sl| sl.deinit();
         var meta: std.Io.Writer.Allocating = .init(self.allocator);
         defer meta.deinit();
@@ -986,6 +997,7 @@ pub const Editor = struct {
 
     fn max_view_col(self: *const Self) usize {
         const buffer = self.buffer orelse return 0;
+        if (self.csv_layout) |*layout| return (layout.max_width + 1) -| self.view.cols;
         return self.view.max_col(buffer);
     }
 
@@ -1008,7 +1020,7 @@ pub const Editor = struct {
         dest.col = self.hscroll_anim.dest().cell;
         switch (direction) {
             .left => dest.move_left(n) catch {},
-            .right => if (self.buffer) |buffer| dest.move_right(buffer, n) catch {},
+            .right => dest.col = @min(self.max_view_col(), dest.col + n),
         }
         self.hscroll_anim.glide_to(.at(dest.col), tui.scroll_animation_timing());
         tui.need_render(@src());
@@ -1340,6 +1352,7 @@ pub const Editor = struct {
     }
 
     fn close(self: *Self) !void {
+        self.resetCsvLayout();
         var meta: std.Io.Writer.Allocating = .init(self.allocator);
         defer meta.deinit();
         self.write_state(&meta.writer) catch {};
@@ -1663,6 +1676,121 @@ pub const Editor = struct {
         if (self.info_box_layer) |layer| layer.widget().update();
     }
 
+    fn isCsvPath(self: *const Self) bool {
+        const path = self.file_path orelse return false;
+        const ext = std.fs.path.extension(path);
+        return std.ascii.eqlIgnoreCase(ext, ".csv") or std.ascii.eqlIgnoreCase(ext, ".tsv");
+    }
+
+    fn isCsv(self: *const Self) bool {
+        return self.isCsvPath() or (self.csv_enabled orelse false);
+    }
+
+    fn resetCsvLayout(self: *Self) void {
+        if (self.csv_layout) |*layout| layout.deinit();
+        self.csv_layout = null;
+        self.csv_root = null;
+        self.csv_enabled = null;
+        self.csv_separator_override = null;
+        self.csv_force_auto = false;
+        self.csv_detected = null;
+    }
+
+    fn csvWidth(metrics: Buffer.Metrics, text: []const u8, raw: usize) usize {
+        // Cheap path for the overwhelmingly common numeric/ASCII data.
+        var col = raw;
+        for (text) |ch| {
+            if (ch == '\t') {
+                col += metrics.tab_width - col % metrics.tab_width;
+            } else if (ch >= 32 and ch < 127) {
+                col += 1;
+            } else return metrics.egc_chunk_width(metrics, text, raw);
+        }
+        return col - raw;
+    }
+
+    // Cache by immutable buffer root. The bounded layout is recomputed only
+    // when the contents or relevant configuration change, not on every frame.
+    fn updateCsvLayout(self: *Self) void {
+        const buffer = self.buffer orelse return;
+        const enabled = !buffer.is_ephemeral() and (self.csv_enabled orelse (self.isCsvPath() and tui.config().csv_table_view));
+        const configured = tui.config().csv_separator;
+        const separator: ?u8 = self.csv_separator_override orelse if (!self.csv_force_auto and configured.len == 1 and science_csv.validSeparator(configured[0])) configured[0] else null;
+        if (self.csv_root == buffer.root and self.csv_previous_enabled == enabled and self.csv_previous_separator == separator and self.csv_previous_tab_width == self.tab_width) return;
+        const was_aligned = self.csv_layout != null;
+        if (self.csv_layout) |*layout| layout.deinit();
+        self.csv_layout = null;
+        self.csv_root = buffer.root;
+        self.csv_previous_enabled = enabled;
+        self.csv_previous_separator = separator;
+        self.csv_previous_tab_width = self.tab_width;
+        if (enabled and buffer.root.length() <= science_csv.max_bytes and buffer.root.lines() <= science_csv.max_rows) {
+            const text = buffer.store_to_string_cached(buffer.root, .lf);
+            const sep = separator orelse self.csv_detected orelse science_csv.detect(text);
+            if (sep) |ch| {
+                self.csv_layout = science_csv.Layout.build(self.allocator, text, ch, self.metrics, csvWidth, self.tab_width) catch null;
+                if (self.csv_layout != null and separator == null) self.csv_detected = ch;
+            }
+        }
+        if (was_aligned != (self.csv_layout != null)) {
+            const cursor = self.csvVisualCursor(self.get_primary().cursor);
+            self.view.col = cursor.col -| (self.view.cols -| 1);
+            self.hscroll_anim.jump_to(.at(self.view.col));
+        }
+    }
+
+    inline fn csvVisualCol(self: *const Self, row: usize, col: usize) usize {
+        return if (self.csv_layout) |*layout| layout.visualCol(row, col) else col;
+    }
+    inline fn csvRawCol(self: *const Self, row: usize, col: usize) usize {
+        return if (self.csv_layout) |*layout| layout.rawCol(row, col) else col;
+    }
+    fn csvVisualCursor(self: *const Self, cursor: Cursor) Cursor {
+        var pos = cursor;
+        pos.col = self.csvVisualCol(pos.row, pos.col);
+        return pos;
+    }
+    fn moveMouseCursor(self: *const Self, cursor: *Cursor, root: Buffer.Root, y: usize, x: usize) !void {
+        var view = self.view;
+        view.col = 0;
+        try cursor.move_abs(root, &view, y, self.csvRawCol(self.view.row + y, self.view.col + x), self.metrics);
+    }
+
+    pub fn csv(self: *Self, ctx: Context) Result {
+        const buffer = self.buffer orelse return;
+        if (buffer.is_ephemeral()) return;
+        self.csv_enabled = !(self.csv_enabled orelse (self.isCsvPath() and tui.config().csv_table_view));
+        self.csv_root = null;
+        self.updateCsvLayout();
+        self.clamp(ctx.now);
+        tui.need_render(@src());
+    }
+    pub const csv_meta: Meta = .{ .description = "csv: Toggle aligned delimited text view" };
+
+    pub fn set_csv_separator(self: *Self, ctx: Context) Result {
+        const buffer = self.buffer orelse return;
+        if (buffer.is_ephemeral()) return;
+        var value: []const u8 = "";
+        if (!try ctx.args.match(.{tp.extract(&value)})) return;
+        if (std.mem.eql(u8, value, "auto") or value.len == 0) {
+            self.csv_separator_override = null;
+            self.csv_force_auto = true;
+            self.csv_detected = null;
+        } else if (std.mem.eql(u8, value, "tab")) {
+            self.csv_separator_override = '\t';
+            self.csv_force_auto = false;
+        } else if (value.len == 1 and science_csv.validSeparator(value[0])) {
+            self.csv_separator_override = value[0];
+            self.csv_force_auto = false;
+        } else return;
+        self.csv_enabled = true;
+        self.csv_root = null;
+        self.updateCsvLayout();
+        self.clamp(ctx.now);
+        tui.need_render(@src());
+    }
+    pub const set_csv_separator_meta: Meta = .{ .arguments = &.{.string} };
+
     pub fn render(self: *Self, theme: *const Widget.Theme, focused: bool, now: std.Io.Timestamp) bool {
         const frame = tracy.initZone(@src(), .{ .name = "editor render" });
         defer frame.deinit();
@@ -1676,6 +1804,7 @@ pub const Editor = struct {
             error.Stop => {},
             else => self.logger.err("update_syntax", e),
         };
+        self.updateCsvLayout();
         self.updateSpellcheck() catch {};
         if (self.style_cache) |*cache| {
             if (self.style_cache_theme.ptr != theme.name.ptr) {
@@ -1722,6 +1851,7 @@ pub const Editor = struct {
             theme: *const Widget.Theme,
             hl_row: ?usize,
             leading: bool = true,
+            clipped: bool = false,
             cell_map: CellMap,
 
             fn walker(ctx_: *anyopaque, leaf: *const Buffer.Leaf, _: Buffer.Metrics) Buffer.Walker {
@@ -1749,8 +1879,31 @@ pub const Editor = struct {
                 chunk.len = leaf.buf.len;
 
                 while (chunk.len > 0) {
-                    if (ctx.buf_col >= view.col + self_.draw_cols())
+                    const visual_col = self_.csvVisualCol(ctx.buf_row, ctx.buf_col);
+                    const aligned = self_.csv_layout != null;
+                    if (aligned) {
+                        const start_x = @min(visual_col -| view.col, self_.draw_cols());
+                        while (ctx.x < start_x) : (ctx.x += 1) {
+                            n.cursor_move_yx(@intCast(ctx.y), @intCast(ctx.x));
+                            var padding = n.cell_init();
+                            _ = n.cell_load(&padding, " ") catch {};
+                            self_.render_focused_line_cell(ctx.buf_row, &padding);
+                            if (ctx.hl_row) |hl_row| if (hl_row == ctx.buf_row)
+                                self_.render_line_highlight_cell(ctx.theme, &padding);
+                            if (is_vcs_changed_row(ctx.vcs_changes, &ctx.vcs_change_idx, ctx.buf_row)) self_.render_vcs_changed_line_cell(ctx.theme, &padding);
+                            self_.render_matches(&ctx.match_idx, ctx.theme, &padding);
+                            self_.render_selections(ctx.theme, &padding);
+                            _ = n.putc(&padding) catch {};
+                        }
+                    }
+                    if (visual_col >= view.col + self_.draw_cols()) {
+                        ctx.clipped = true;
                         break;
+                    }
+                    if (aligned) {
+                        ctx.x = visual_col -| view.col;
+                        n.cursor_move_yx(@intCast(ctx.y), @intCast(ctx.x));
+                    }
                     var cell = n.cell_init();
                     const c = &cell;
                     switch (chunk[0]) {
@@ -1767,7 +1920,17 @@ pub const Editor = struct {
                         chunk = chunk[bytes..];
                         continue;
                     }
-                    var cell_map_val: CellType = switch (chunk[0]) {
+                    const delimiter = if (self_.csv_layout) |*layout| layout.isSeparator(ctx.buf_row, ctx.buf_col) else false;
+                    if (delimiter and chunk[0] == '\t') {
+                        const marker = tui.config().csv_tab_marker;
+                        const value = if (marker.len > 0 and marker.len <= 16 and std.unicode.utf8ValidateSlice(marker) and csvWidth(self_.metrics, marker, 0) == 1 and marker[0] >= 32) marker else "⇥";
+                        var marker_buf: [16:0]u8 = undefined;
+                        @memcpy(marker_buf[0..value.len], value);
+                        marker_buf[value.len] = 0;
+                        _ = n.cell_load(c, marker_buf[0..value.len :0]) catch {};
+                    }
+                    if (delimiter) c.set_style(ctx.theme.editor_whitespace);
+                    var cell_map_val: CellType = if (delimiter) .character else switch (chunk[0]) {
                         32 => .space,
                         9 => .tab,
                         else => .character,
@@ -1782,13 +1945,13 @@ pub const Editor = struct {
                     self_.render_selections(ctx.theme, c);
 
                     var advance = colcount;
-                    if (ctx.buf_col < view.col) {
-                        advance = if (ctx.buf_col + advance >= view.col)
-                            ctx.buf_col + advance - view.col
+                    if (visual_col < view.col) {
+                        advance = if (visual_col + advance >= view.col)
+                            visual_col + advance - view.col
                         else
                             0;
                     }
-                    if (ctx.buf_col >= view.col) {
+                    if (visual_col >= view.col) {
                         _ = n.putc(c) catch {};
                         ctx.cell_map.set_yx(ctx.y, ctx.x, .{ .cell_type = cell_map_val });
                         if (cell_map_val == .tab) cell_map_val = .extension;
@@ -1818,7 +1981,12 @@ pub const Editor = struct {
                 }
 
                 if (leaf.eol) {
-                    if (ctx.buf_col >= view.col) {
+                    const end_col = self_.csvVisualCol(ctx.buf_row, ctx.buf_col);
+                    if (self_.csv_layout != null and !ctx.clipped) {
+                        ctx.x = end_col -| view.col;
+                        if (ctx.x < self_.draw_cols()) n.cursor_move_yx(@intCast(ctx.y), @intCast(ctx.x));
+                    }
+                    if (end_col >= view.col and (self_.csv_layout == null or (!ctx.clipped and ctx.x < self_.draw_cols()))) {
                         const vcs_changed = is_vcs_changed_row(ctx.vcs_changes, &ctx.vcs_change_idx, ctx.buf_row);
                         var c = ctx.self.render_eol(n);
                         self_.render_focused_line_cell(ctx.buf_row, &c);
@@ -1841,6 +2009,7 @@ pub const Editor = struct {
                     ctx.y += 1;
                     ctx.x = 0;
                     ctx.leading = true;
+                    ctx.clipped = false;
                     if (ctx.y >= self_.draw_rows()) return Buffer.Walker.stop;
                     n.cursor_move_yx(@intCast(ctx.y), @intCast(ctx.x));
                 }
@@ -1880,23 +2049,27 @@ pub const Editor = struct {
             self.plane.home();
             _ = root.walk_from_line_begin_const(self.view.row, ctx.walker, &ctx_, self.metrics) catch {};
         }
-        switch (self.render_syntax(theme, cache, root) catch .plain) {
-            .with_diffs => self.render_diff_words(theme, root) catch {},
-            else => {},
+        if (self.csv_layout == null) {
+            switch (self.render_syntax(theme, cache, root) catch .plain) {
+                .with_diffs => self.render_diff_words(theme, root) catch {},
+                else => {},
+            }
+            if (self.inline_vcs_diff() != .none and tui.config().inline_vcs_diff_show_deletions)
+                self.render_word_deletions(theme);
         }
-        if (self.inline_vcs_diff() != .none and tui.config().inline_vcs_diff_show_deletions)
-            self.render_word_deletions(theme);
         self.render_cursors(ctx_.cell_map, focused) catch {};
-        self.render_whitespace_map(theme, ctx_.cell_map) catch {};
-        const pc_row_diag = if (tui.config().inline_diagnostics.show_undercurl() or tui.config().inline_diagnostics.show_text())
-            self.render_diagnostics(theme, pc_row, hl_row, ctx_.cell_map)
-        else
-            false;
-        if (tui.config().inline_vcs_blame and !pc_row_diag)
-            self.render_blame(theme, hl_row, ctx_.cell_map, now) catch {};
-        self.render_column_highlights() catch {};
+        if (self.csv_layout == null) {
+            self.render_whitespace_map(theme, ctx_.cell_map) catch {};
+            const pc_row_diag = if (tui.config().inline_diagnostics.show_undercurl() or tui.config().inline_diagnostics.show_text())
+                self.render_diagnostics(theme, pc_row, hl_row, ctx_.cell_map)
+            else
+                false;
+            if (tui.config().inline_vcs_blame and !pc_row_diag)
+                self.render_blame(theme, hl_row, ctx_.cell_map, now) catch {};
+            self.render_column_highlights() catch {};
+            self.render_file_link_highlight(theme);
+        }
         self.render_jump_labels(theme);
-        self.render_file_link_highlight(theme);
     }
 
     fn render_cursors(self: *Self, cell_map: CellMap, focused: bool) !void {
@@ -1978,6 +2151,7 @@ pub const Editor = struct {
     fn render_column_highlights(self: *Self) !void {
         const frame = tracy.initZone(@src(), .{ .name = "column highlights" });
         defer frame.deinit();
+        if (self.isCsv()) return;
         const global_cols = tui.highlight_columns();
         if (global_cols.len == 0) return;
         const hl_cols: []const u16 = if (tui.config().highlight_columns_by_language) blk: {
@@ -2745,7 +2919,7 @@ pub const Editor = struct {
         const x: u32 = if (x_ < 0) return false else @intCast(x_);
         const sel = sel_;
         const row = self.view.row + y;
-        const col = self.view.col + x;
+        const col = self.csvRawCol(row, self.view.col + x);
         const b_col: usize = if (sel.begin.row < row) 0 else sel.begin.col;
         const e_col: usize = if (row < sel.end.row) std.math.maxInt(u32) else sel.end.col;
         return sel.begin.row <= row and row <= sel.end.row and b_col <= col and col < e_col;
@@ -2773,21 +2947,23 @@ pub const Editor = struct {
         const row = self.view.row + y;
         if (row < sel.begin.row) return true;
         const x: u32 = if (x_ < 0) return true else @intCast(x_);
-        const col = self.view.col + x;
+        const col = self.csvRawCol(row, self.view.col + x);
         return row == sel.begin.row and col < sel.begin.col;
     }
 
     inline fn screen_cursor(self: *const Self, cursor: *const Cursor) ?Cursor {
-        return if (self.view.is_visible(cursor)) .{
-            .row = cursor.row - self.view.row,
-            .col = cursor.col - self.view.col,
+        const visual = self.csvVisualCursor(cursor.*);
+        return if (self.view.is_visible(&visual)) .{
+            .row = visual.row - self.view.row,
+            .col = visual.col - self.view.col,
         } else null;
     }
 
     inline fn drawn_cursor(self: *const Self, cursor: *const Cursor) ?Cursor {
         if (!self.is_row_drawn(cursor.row)) return null;
-        if (cursor.col < self.view.col or cursor.col >= self.view.col + self.draw_cols()) return null;
-        return .{ .row = cursor.row - self.view.row, .col = cursor.col - self.view.col };
+        const col = self.csvVisualCol(cursor.row, cursor.col);
+        if (col < self.view.col or col >= self.view.col + self.draw_cols()) return null;
+        return .{ .row = cursor.row - self.view.row, .col = col - self.view.col };
     }
 
     inline fn is_row_drawn(self: *const Self, row: usize) bool {
@@ -3017,10 +3193,11 @@ pub const Editor = struct {
         const end_row = if (range.end.row > begin.row and range.end.col == 0) range.end.row - 1 else range.end.row;
         const view_end = self.view.row + self.view.rows;
         if (self.view.rows == 0 or end_row < self.view.row or begin.row >= view_end) return false;
-        if (begin.col < self.view.col or begin.col >= self.view.col + self.view.cols) return false;
+        const visual_begin = self.csvVisualCol(begin.row, begin.col);
+        if (visual_begin < self.view.col or visual_begin >= self.view.col + self.view.cols) return false;
         const top: usize = @intCast(@max(0, self.plane.abs_y()));
         const bottom = top + self.plane.dim_y();
-        const x = @as(usize, @intCast(@max(0, self.plane.abs_x()))) + begin.col - self.view.col;
+        const x = @as(usize, @intCast(@max(0, self.plane.abs_x()))) + visual_begin - self.view.col;
         const above_end = top + (begin.row -| self.view.row);
         const start = if (end_row < view_end) top + end_row - self.view.row + 1 else bottom;
         var rows: info_view.BoxRows = .{ .start = start, .below = bottom -| start, .above_end = above_end, .above = above_end -| top };
@@ -3167,8 +3344,10 @@ pub const Editor = struct {
     }
 
     fn clamp_abs_offset(self: *Self, abs: bool, offset: usize, now: std.Io.Timestamp) void {
+        self.updateCsvLayout();
         var dest: View = self.view;
-        dest.clamp_offset(&self.get_primary().cursor, abs, offset);
+        const visual = self.csvVisualCursor(self.get_primary().cursor);
+        dest.clamp_offset(&visual, abs, offset);
         self.update_scroll_dest_abs(dest.row, now);
         if (dest.col != self.view.col) self.hscroll_anim.jump_to(.at(dest.col));
         self.view.col = dest.col;
@@ -3468,7 +3647,7 @@ pub const Editor = struct {
         if (primary.selection) |_| extend_selection_to(primary, root, self.metrics, dest);
         primary.cursor = dest;
         primary.check_selection(root, self.metrics);
-        if (self.view.is_visible(&primary.cursor))
+        if (self.screen_cursor(&primary.cursor) != null)
             self.clamp(ctx.now)
         else
             try self.scroll_view_center(ctx);
@@ -4129,7 +4308,7 @@ pub const Editor = struct {
         const root = self.buf_root() catch return;
         if (actions.alt_click) {
             var at: Cursor = .{};
-            at.move_abs(root, &self.view, @intCast(y), @intCast(x), self.metrics) catch return;
+            self.moveMouseCursor(&at, root, @intCast(y), @intCast(x)) catch return;
             if (self.remove_cursor_at(at))
                 return;
             try self.push_cursor();
@@ -4140,7 +4319,7 @@ pub const Editor = struct {
         primary.disable_selection(root, self.metrics);
         self.selection_mode = .char;
         try self.send_editor_jump_source();
-        primary.cursor.move_abs(root, &self.view, @intCast(y), @intCast(x), self.metrics) catch return;
+        self.moveMouseCursor(&primary.cursor, root, @intCast(y), @intCast(x)) catch return;
         self.collapse_cursors();
         self.clamp_mouse(root_mod.get_now());
         try self.send_editor_jump_destination();
@@ -4166,7 +4345,7 @@ pub const Editor = struct {
         const root = self.buf_root() catch return;
         primary.disable_selection(root, self.metrics);
         self.selection_mode = .word;
-        primary.cursor.move_abs(root, &self.view, @intCast(y), @intCast(x), self.metrics) catch return;
+        self.moveMouseCursor(&primary.cursor, root, @intCast(y), @intCast(x)) catch return;
         self.selection_drag_initial = self.select_word_at_cursor(primary) catch |e| switch (e) {
             error.Stop => primary.to_selection_normal(),
         };
@@ -4180,7 +4359,7 @@ pub const Editor = struct {
         const root = self.buf_root() catch return;
         primary.disable_selection(root, self.metrics);
         self.selection_mode = .line;
-        primary.cursor.move_abs(root, &self.view, @intCast(y), @intCast(x), self.metrics) catch return;
+        self.moveMouseCursor(&primary.cursor, root, @intCast(y), @intCast(x)) catch return;
         blk: {
             self.select_line_at_cursor(root, primary, .exclude_eol) catch |e| switch (e) {
                 error.Stop => {
@@ -4200,7 +4379,7 @@ pub const Editor = struct {
         const primary = self.get_primary();
         const root = self.buf_root() catch return;
         const sel = primary.enable_selection(root, self.metrics);
-        sel.end.move_abs(root, &self.view, @intCast(y_), @intCast(x_), self.metrics) catch return;
+        self.moveMouseCursor(&sel.end, root, @intCast(y_), @intCast(x_)) catch return;
         if (x < 0) {
             const overshoot: usize = @intCast(-x);
             sel.end.col = sel.end.col -| overshoot;
@@ -4261,7 +4440,7 @@ pub const Editor = struct {
         const primary = self.get_primary();
         self.selection_mode = .char;
         try self.send_editor_jump_source();
-        primary.cursor.move_abs(root, &self.view, @intCast(y), @intCast(x), self.metrics) catch return;
+        self.moveMouseCursor(&primary.cursor, root, @intCast(y), @intCast(x)) catch return;
         self.collapse_cursors();
         self.clamp_mouse(root_mod.get_now());
         try self.send_editor_jump_destination();
@@ -4273,7 +4452,7 @@ pub const Editor = struct {
     pub fn update_hover_pos(self: *Self, y: usize, x: usize) void {
         const pos: HoverPos = .{
             .row = self.view.row + y,
-            .col = self.view.col + x,
+            .col = self.csvRawCol(self.view.row + y, self.view.col + x),
         };
         self.hover_pos = pos;
         if (self.last_hover_pos) |last| if (last.row == pos.row and last.col == pos.col)
@@ -7768,7 +7947,7 @@ pub const Editor = struct {
     const SpellLine = struct { text: []u8, mask: []u8 };
 
     fn spellKey(self: *const Self) ?SpellKey {
-        if (!tui.config().spellcheck_enable or tui.config().spellcheck_languages.len == 0) return null;
+        if (self.isCsv() or !tui.config().spellcheck_enable or tui.config().spellcheck_languages.len == 0) return null;
         const buffer = self.buffer orelse return null;
         if (buffer.is_ephemeral()) return null;
         const name = if (self.file_type) |ft| ft.name else "text";
@@ -8902,7 +9081,7 @@ pub const Editor = struct {
             self.metrics,
         );
         if (have_sel) primary.selection = sel;
-        if (self.view.is_visible(&primary.cursor))
+        if (self.screen_cursor(&primary.cursor) != null)
             self.clamp(ctx.now)
         else
             try self.scroll_view_center(.empty_from(ctx));
@@ -8998,7 +9177,7 @@ pub const Editor = struct {
         const eol_mode = self.buf_eol_mode() catch return;
         const primary = self.get_primary();
         primary.cursor = root.byte_offset_to_line_and_col(offset, self.metrics, eol_mode);
-        if (self.view.is_visible(&primary.cursor))
+        if (self.screen_cursor(&primary.cursor) != null)
             self.clamp(ctx.now)
         else
             try self.scroll_view_center(.empty_from(ctx));
@@ -9616,7 +9795,7 @@ pub const Editor = struct {
 
     pub fn hover_at_abs(self: *Self, y: usize, x: usize) Result {
         const row: usize = self.view.row + y;
-        const col: usize = self.view.col + x;
+        const col: usize = self.csvRawCol(row, self.view.col + x);
         return self.hover_at(row, col);
     }
 
