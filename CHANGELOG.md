@@ -1,0 +1,19 @@
+# Flow Science — changelog
+
+Private evaluation history, exact upstream baseline `13fa7aff`. Each version is represented by an incremental patch in the handoff history. Earlier results apply to the binary tested at that time, not automatically to later releases.
+
+| Version | Changes |
+| --- | --- |
+| 0.0.1 | Embedded theme and defaults; language-specific overflow shading; Flow default profile. |
+| 0.0.2 | Vertical/horizontal split CLI and commands; pane headers, focus and buffer navigation shortcuts. |
+| 0.0.3 | Initial Science modal profile with counted line/word selections and boundary movements. |
+| 0.0.4 | Local/open-buffer completion, automatic after two chars, priority before LSP, bounded scans. |
+| 0.0.5 | Optional flat TOML, isolated config/state, health and config CLI/palette. |
+| 0.0.6 | Embedded Hunspell Polish/English; async bounded visible-line spell checker, gutter markers, user words. |
+| 0.0.7 | Python LSP routing: ty primary, Ruff diagnostics/actions, Jedi fallback; configurable policies. |
+| 0.0.8 | Editable display-only CSV/TSV alignment, quote-aware delimiter detection and visual/raw coordinate mapping. First portable trial initially crashed on AVX-512; fixed by explicit baseline x86-64 CPU target. |
+| 0.0.9 | Science → Helix2, F4 order, quiet visual defaults, corrected selection cursor and repeated x, gh/gl/gs, paired text objects, Python suite indentation, strict prefix completion, concise menu/signature, F1 docs, autoimport off, dot completion. |
+| 0.0.10 | i inserts without replacing, final w stays on line, keypad/Num Lock, empty menu/Enter, contiguous palette search, muted search/preview, diagnostics on row, spelling in CSV and Python strings, suggestions/add word. Numerical completions retained. |
+| 0.0.11 | Numbered spelling corrections, Tab completion, automatic dot completion, hidden private members until underscore, dropdown placement, no blank-indent dots, muted yellow-grey hints, Esc diagnostics, r replacement, U redo, lower-left command palette. |
+
+0.0.11 built and packaged for Linux; awaiting further user acceptance on physical hardware. No claim of stable 0.1.0 or full upstream parity. See RELEASE-AUDIT.md retained in project bundle for original release record and TESTING.md for exact test evidence.

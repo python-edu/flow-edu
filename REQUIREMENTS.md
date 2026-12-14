@@ -1,16 +1,13 @@
-# Flow Science — specification v0.4
+# Flow Science — specification v0.5
 
-Status: requirements and source baseline received, 2026-12-13. Not an implemented editor.
+Updated 2026-12-14 at evaluation build 0.0.11. This is the current requirements baseline, not a declaration that all requirements are implemented. The original v0.4 is preserved in the handoff reference directory. Later explicit decisions below supersede earlier proposals. See PROJECT_STATUS.md for implementation gaps.
 
 ## Project baseline
 
-- Upstream: https://github.com/neurocyte/flow
-- Selected baseline: `13fa7affadecadcf60d75a0676509c21196ee155` (nightly v0.7.2-2240-g13fa7aff, 2026-12-08).
-- Upstream license: MIT; preserve notices and audit all redistributed dependencies, themes and dictionaries.
-- Build toolchain: Zig 0.17 development series, exact compatible revision to be established from upstream CI. Upstream documents `zig build -Doptimize=fast`.
-- Reference stable binary: v0.7.2, 2026-02-14, Zig 0.15.2.
-- Both reference Linux binaries executed successfully for `--version`, `--help`, and `--list-languages`. Neither advertises `--vsplit` or `--health`. Interactive editing and performance have not yet been tested.
-- The upstream source archive `flow-source.tar.gz` has been received and extracted for inspection. The local Git branch `science` is clean at `13fa7aff`, as reported by the user. Source `LICENSE` confirms MIT; `build.zig.zon` specifies minimum Zig 0.17.0. Zig is not installed on the user’s Debian machine; the exact compatible development revision remains to be determined. No source modification or compilation has yet been performed. The source archive is a Git snapshot, not a dependency bundle or a Git repository.
+- Upstream: https://github.com/neurocyte/flow, exact commit `13fa7affadecadcf60d75a0676509c21196ee155` (nightly v0.7.2-2240-g13fa7aff). MIT; preserve notices. Public redistribution requires complete dependency/theme/dictionary licensing audit.
+- Project name: Flow Science. Editing profile name: Helix2, not Science. Existing config directory remains `flow-science`.
+- Current private evaluation build: 0.0.11, Linux x86-64 musl, baseline CPU, Zig 0.17.0; see BUILD.md. Never use native CPU for a distribution binary.
+- User repository: `~/flow-science`, branch `science`; test install: `~/flow-science-test/flow-science`. One distribution archive name `flow-science.tar.gz`, overwrite only the existing test install, not the repo. No automatic push.
 
 ## Core principles
 
@@ -22,14 +19,14 @@ Status: requirements and source baseline received, 2026-12-13. Not an implemente
 
 ## Modes and editing
 
-- Default non-modal profile based on Flow, aligned with VS Code conventions; separate Vim and Helix compatibility profiles and an enhanced Helix-derived Science profile.
-- Switch profiles easily at runtime; persist preference. Full editor functionality in each mode, with compatibility of editing, motions, selections, counts and keymaps as the target; no requirement to reproduce Vim's scripting/plugin ecosystem.
+- Default non-modal profile based on Flow, aligned with VS Code conventions; separate Vim and Helix compatibility profiles and an enhanced Helix-derived profile named Helix2 (formerly Science).
+- F4 cycles Flow → Helix2 → Helix → Vim → Emacs → Flow; default Flow on fresh state, remember the last selected mode. Migrate legacy `science` to `helix2`; normal status `HX2`. Full editor functionality in each mode, with compatibility of editing, motions, selections, counts and keymaps as the target; no requirement to reproduce Vim's scripting/plugin ecosystem.
 - Preserve multi-selection, multiple cursors, search/replace, undo/redo, mouse, system clipboard, language-specific indentation and buffer navigation.
-- Science: `x` selects the entire current line; `5x` selects five complete lines including current line downward; `5X` similarly upward, independent of cursor column. Clamp at file boundaries. Specify repeated commands and selection direction in tests.
-- Science: proposed `g0` / `g9` move to physical beginning/end of line; `vg0` / `vg9` extend selection to these boundaries. Proposed `g1` / `vg1` move/select to the first non-whitespace character. These sequences are unassigned in the inspected upstream Helix keymap, but dispatcher and selection semantics must be tested. Retain `gh`, `gl`, `gs` as compatible aliases where practical; an optional single-key alternative for first non-whitespace remains open.
-- Preserve all bare digits for numeric counts in Science, including `9x`, `90x` and `19x`. No timing-based ambiguity or special count prefix. Preserve original Vim/Helix profiles.
-- Science: `4w` / `4W` select four word motions forward; `4b` / `4B` select four word motions backward. Lowercase uses word boundaries (including punctuation as appropriate for code); uppercase uses whitespace-delimited WORDs. Whitespace runs do not consume a separate count. Define exact selection boundaries and handling of punctuation, underscore, Unicode, tabs, starting inside a word, newline and EOF; verify symmetric behavior and clipping. Original Vim motions remain navigation in Vim Normal mode. Upstream Helix already binds w/W/b/B to forward/backward short/long word operations; correct count and selection behavior rather than replace them unnecessarily. Review other Helix/Vim simplifications only where useful and conflict-free.
-- Completion menu follows Helix-style navigation (Tab/Shift+Tab, Enter accept, Escape dismiss), with native non-modal conventions in the VS Code profile. No automatic acceptance of unconfirmed proposals.
+- Helix2: `x` selects the entire current line; `5x` selects five complete lines including current line downward; `5X` similarly upward, independent of cursor column. Clamp at file boundaries. Repeated `x` extends to the next whole line; `X` works upwards. Test both directions, repeated counts and visual cursor/selection agreement.
+- Helix2: `gh`, `gl`, `gs` select to physical beginning, end and first nonblank position respectively; `Home`/`End` navigate without selection in Normal mode. `v` extends selections; do not require it for common range motions. Retire the proposed `g0`, `g9`, `g1` shortcuts in Helix2. Preserve upstream Helix and Vim mappings where practical.
+- Preserve all bare digits for numeric counts in Helix2, including `9x`, `90x` and `19x`. No timing-based ambiguity or special count prefix. Preserve original Vim/Helix profiles.
+- Helix2: `4w` / `4W` select four word motions forward; `4b` / `4B` select four word motions backward. Lowercase uses word boundaries (including punctuation as appropriate for code); uppercase uses whitespace-delimited WORDs. Whitespace runs do not consume a separate count. Define exact selection boundaries and handling of punctuation, underscore, Unicode, tabs, starting inside a word, newline and EOF; verify symmetric behavior and clipping. Original Vim motions remain navigation in Vim Normal mode. Upstream Helix already binds w/W/b/B to forward/backward short/long word operations; correct count and selection behavior rather than replace them unnecessarily. Review other Helix/Vim simplifications only where useful and conflict-free.
+- Completion menu follows Helix-style navigation (Tab/Shift+Tab, Enter accept, Escape dismiss). In Helix2 Insert, Tab requests completion outside leading indentation and indents in leading whitespace; snippet tabstops retain priority. Ctrl+x remains an inherited compatibility shortcut, not the preferred invocation. Native non-modal conventions in the Flow profile. No automatic acceptance of unconfirmed proposals.
 
 ## Splits and commands
 
@@ -41,20 +38,20 @@ Status: requirements and source baseline received, 2026-12-13. Not an implemente
 
 ## Visual defaults
 
-- Use actual approved `onedark-science` palette from the supplied Helix archive, not prior illustrative colors. Background #20242B, foreground #C2C9D4, keyword #B694CC, function/method #61AFEF, string #90B084, comment #848D88, decorator #6EA9D0, bracket #C5D4EA, current-line/ruler background #171B20, text selection #2C3846, primary error #FF5252.
+- Use actual approved `onedark-science` palette from the supplied Helix archive, not prior illustrative colors. Background #20242B, foreground #C2C9D4, keyword #B694CC, function/method #61AFEF, string #90B084, comment #848D88, decorator #6EA9D0, bracket #C5D4EA, current-line/ruler background #171B20, text selection/search match #405266 (supersedes the original #2C3846 proposal), primary error #FF5252.
 - Relative line numbers with absolute active line, current-line highlighting, language-specific overflow background, buffer/pane headers, mode-specific cursor shapes, minimal status bar, tabs/indent guides, configurable whitespace indicators, no distracting animations by default.
 - Replace narrow ruler stripes with Flow-style continuous overflow background: normal background in display columns 1–N, darker background from N+1 to the right edge, including empty cells. Exclude line-number gutter; account for tabs, wide Unicode, horizontal scrolling, wrapping and split panes; selection and cursor remain legible. Make color, width and enable/disable configurable per language or file type.
 - Python: N=79 (overflow starts at column 80), consistent with PEP 8; Ruff formatting/checking target 79 where supported, while respecting explicit project settings. PEP 8 separately recommends 72 characters for comments and docstrings; do not introduce a second visual boundary by default. Reference: https://peps.python.org/pep-0008/.
 - Markdown, plain text and other prose-oriented formats: N=120 (overflow starts at column 121). Visual guidance does not imply hard wrapping, reflow or file modification; wrapping is independently configurable.
 - Other programming languages: configurable defaults informed by established conventions. Initial proposed examples: Rust 100 (https://doc.rust-lang.org/style-guide/); JS/TS/HTML/CSS 80 (Prettier print width is a formatting target, not a hard limit: https://prettier.io/docs/options.html); Go no rigid limit (https://go.dev/doc/effective_go), optional guide off by default. Unknown programming languages provisionally 100, pending language-by-language review. CSV/table view has no overflow boundary by default. Do not equate editor display width with formatter character counts in Unicode or tabbed content.
-- Diagnostics in gutter, not intrusive underlines, background highlights or automatic panels. Code errors red; spelling errors a distinct muted reddish color (proposed muted warm red-orange #B77B65, subject to visual approval; lower contrast than #FF5252). Detailed diagnostics only on demand or configured cursor/hover behavior.
+- Diagnostics in gutter, not intrusive underlines, background highlights or automatic panels. Code errors red; spelling errors a distinct muted reddish color (proposed muted warm red-orange #B77B65, subject to visual approval; lower contrast than #FF5252). Detailed diagnostics automatically on a marked line in normal Helix2 mode, not on all rows covered by a multiline diagnostic, and on demand. Esc dismisses until changing row. Information/hints #B8B18F, warning #E5C07B, spelling #B77B65. Do not mask valid diagnostics.
 - Several respected light/dark themes, verified licenses; editable custom themes and inheritance; TOML preferred with Helix-like capture names, live preview/reload if safe. Correct function/method capture precedence and ordinary bracket highlighting; compare known Python highlighting issues.
 
 ## Completion and spelling
 
 - Built-in text completion is the primary feature, independent of language server and network. Current buffer first, other open buffers second, LSP third by default; configurable sources/order. Unicode-aware word matching, deduplicate results, configurable trigger length default 2, manual invocation, optional delay, no blocking edits or stale results.
 - Incremental or bounded word index; cancellation/debounce and limits for large files. No whole-project indexing required by default.
-- Built-in offline spell checking with Polish/English initially, multiple language dictionaries simultaneously, user dictionary and easy language additions; prose, Markdown, comments and docstrings. Skip code identifiers, URLs and non-prose regions by default. Check incrementally, suggest replacements only on request. Audit library/dictionary licensing before distribution.
+- Built-in offline spell checking with Polish/English initially, multiple language dictionaries simultaneously, user dictionary and easy language additions; prose, Markdown, comments, docstrings, ordinary string text and CSV/TSV text cells; extend to other languages via recognized syntax captures. Skip code identifiers, URLs, numbers and technical tokens by default. Check incrementally, suggest replacements only on request. Audit library/dictionary licensing before distribution.
 
 ## Delimited data / CSV view
 
@@ -62,7 +59,7 @@ Status: requirements and source baseline received, 2026-12-13. Not an implemente
 - Detect common delimiters (comma, semicolon, tab, pipe and other plausible separators) from a bounded sample using consistent field counts and quote-aware parsing; allow explicit custom delimiter and override when detection is ambiguous. A literal tab is represented by a configurable visible marker in aligned view. No promise of perfect automatic detection for arbitrary delimiters.
 - Preserve quoted fields, escaped quotes, separators inside quotes, empty cells, trailing separators, Unicode and original line endings. Handle multiline quoted fields correctly or fall back safely to raw view for unsupported cases; never silently reinterpret or rewrite values.
 - Align columns using virtual display padding only; separators remain visible, with cursor, mouse, selection, editing, copy/paste and horizontal scrolling mapped to original buffer positions. Virtual padding must not enter saved files or copied text. Text left-aligned, optional numerical right alignment; avoid reformatting values.
-- Compute column widths with bounded/incremental work; cap pathological widths and gracefully fall back to raw view for large or malformed data. No UI stalls on VMs. First implement read-only rendering prototype, then enable editing only after mapping and round-trip tests pass. Proposed commands `:table` / `:table-off`, also available in command palette; final naming/default auto-activation to be decided after prototype.
+- Compute column widths with bounded/incremental work; cap pathological widths and gracefully fall back to raw view for large or malformed data. No UI stalls on VMs. First implement read-only rendering prototype, then enable editing only after mapping and round-trip tests pass. Implemented names: `:csv` toggle and `:csv-separator` explicit delimiter/auto. Auto-align CSV/TSV by default; `csv_table_view`, `csv_separator`, `csv_tab_marker` are configurable.
 
 ## Language integrations
 
@@ -78,23 +75,20 @@ Status: requirements and source baseline received, 2026-12-13. Not an implemente
 - Markdown: syntax and code fences, text completion, spelling, wrap, headings navigation, optional list continuation; preview only if lightweight, possibly browser-based on request.
 - Reuse existing command-output/terminal facilities if reliable; no new terminal emulator and no additional terminal complexity required for initial release.
 
-## Development sequence
+## Decisions from hands-on trials 0.0.8–0.0.11
 
-1. Fetch exact upstream commit, determine compatible Zig from CI, reproduce upstream build and establish baseline tests. Keep current installed editors intact.
-2. Audit existing keymap dispatcher, numeric counts, split layout/focus/CLI, command palette, syntax and config. Implement short split CLI and pane header/focus first, then Science motions with regression tests.
-3. Embed Science defaults and health report; introduce TOML incrementally, with compatibility and clear precedence.
-4. Built-in buffer completion (highest functional priority), responsive menu, multilingual spell checking.
-5. LSP feature routing and automatic detection, Python workflow and syntax corrections; language-specific overflow shading and a bounded CSV/table view prototype with round-trip tests.
-6. Cross-platform builds, performance and stability tests (including VMs), licensing, packaging and documentation. No release without passing baseline and regression tests.
+- Editing semantics: preserve Helix's selection-first workflow and simplify inconsistent motions. `w`, `b`, `W`, `B`, `f`, `F`, `t`, `T` select the traversed range; a single final-word `w` stays within the line, may include trailing horizontal whitespace, never the newline or indentation of the next row. Display exactly the effective selection; no misleading extra highlighted character. `h/j/k/l`, arrows and navigation jumps remain ordinary movements in Normal mode. `i` inserts before selection, `a` after; neither replaces it. `c` replaces, `r` replaces the selected characters or the single character at the cursor. `u` undo, uppercase `U` redo; do not add Ctrl+r as redo. Preserve counts and keypad digits; Num Lock must not change unrelated shortcuts.
+- Preserve `mi`/`ma` for inside/around word and delimiter objects; `mi(`/`ma(`, brackets and quotes, etc. Preserve useful Helix multi-cursor and text-object commands. Compatibility is a goal, not proof every inherited binding is implemented.
+- Quiet rendering: disable auto-find and automatic LSP reference highlighting, inline VCS diff backgrounds and automatic mini-mode hint boxes. Keep deliberate `/` searches and symbol previews readable; selection and match background #405266. No red trailing-space dots on whitespace-only indented lines; trailing spaces following real text can be indicated.
+- Completion: strict case-insensitive prefix, not infix/fuzzy; preserve original spelling. Keep numerical buffer suggestions, including CSV data. Prioritize current buffer, then other open buffers, then LSP; deduplicate but use semantic kind/signature when available. No unsolicited autoimport in ty (`completions.autoImport=false`). On `.` request members automatically; filter after the first character, not only after two. Only relevant members; hide leading-underscore names until underscore is typed. Undefined receivers and unknown types must not yield misleading generic proposals; filtering alone is not proof of receiver validity. Do not open empty menus or consume Enter after punctuation. Ordinary quoted text must not trigger irrelevant call-argument suggestions; f-string expressions should still support meaningful completion.
+- Menu: compact list with kind (function, method, class, variable, module, keyword, word, etc.) and concise type/signature for active candidate; no full prose by default, no bright match-letter highlights. F1 in menu opens full docs, Space+k requests symbol hover. If insufficient space below, place menu above and bound height to visible area. Preserve keyboard navigation and do not accept without confirmation.
+- Palettes: command and synchronous searches should match contiguous case-insensitive text, not scattered letters. `:` palette anchored in lower-left, short result near 75% screen height, longer list grows upward, max about half screen height, scrollable, leave status row free. The colon is a display prefix, not search input. Other palettes retain own positioning. `/` search and `Space+s` preview use muted selection color.
+- Spelling: all relevant text formats, including CSV/TSV and Python strings. Distinct gutter dot; short explanation on marked row, no intrusive underlines/backgrounds. `Space+z` corrections, arrows/Enter or digits 1–9 (including keypad); Esc cancels. `Space+Z` adds to user dictionary. Show first error per row if bounded, then expose subsequent errors. Code diagnostics take priority in shared gutter. Do not disable numerical completion when excluding numbers from spell checks.
+- Python indentation: Enter and `o` add four spaces after suite headers (`def`, `class`, `if`, `else`, loops, etc.) independent of LSP. General continuation/multiline and dedent semantics remain to be tested/improved. Formatting on demand only, Ruff target 79 when not overridden by explicit project configuration.
 
-## Initial acceptance scenarios
+## Acceptance and development priorities
 
-- `flow -s a.py b.py`: left pane a.py focused, right pane b.py; separate names above content; next-pane shortcut switches focus without changing buffer.
-- `:vs b.py` opens a side-by-side split; `:hs b.py` opens a stacked split; `:health` and `:config` accessible in all modal profiles and via non-modal palette.
-- Science motions: `g0`, `g9`, `g1`, `vg0`, `vg9`, `vg1`, `5x`, `5X`, `9x`, `90x`, `4w`, `4W`, `4b`, `4B`; test empty/indented lines, Unicode, EOF, reverse selection, count conflicts and preservation of Vim/Helix profiles.
-- With no LSP installed, typing two characters in prose produces matching buffer words without notifications; adding a supported LSP exposes capabilities without user configuration.
-- Spelling in Polish and English produces subtle warm reddish-orange gutter markers, no blocking popups, no false checks of identifiers by default.
-- With slow or crashed external tools and under VM load, edits remain responsive, files stay intact, and diagnostic details are available on request.
-
-- Python column 80 and prose column 121 begin the darker region; no text is inserted, wrapped or truncated by the visual guide. Verify column boundaries, tabs, Unicode and splits.
-- CSV/TSV view aligns fields with visible delimiters, including quoted separators and empty fields; toggling view and saving without edits preserve original bytes. Test cursor/selection/copy/paste mapping before enabling editable aligned view.
+1. Stabilize 0.0.11 on real hardware. Fix observed regressions before adding features. Compare basic editing with installed Helix, not merely return values from unit tests.
+2. Test complete visual output (cell colors, selection and cursor, popup placement, focus), actual saved bytes and real LSP with isolated configs. Test slow/stale server responses, Unicode, keyboard including Num Lock, multi-cursor, EOF, blank lines, split and narrow windows.
+3. Keep all existing tests and source patches; run tests on the exact stripped distribution binary. Commit each accepted change in local repo. No new user folders or manual workaround configurations by default.
+4. Improve incomplete subsystems (TOML, CSV limits, indexing, LSP routing, Markdown) only after basic editing is dependable. Test constrained VMs, Windows and macOS, performance and licenses before calling 0.1.0 stable. See TESTING.md and PROJECT_STATUS.md.
