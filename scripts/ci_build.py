@@ -51,21 +51,24 @@ def compiler(target, temp, local_archive=None):
     stem = f'zig-{name}-{VERSION}'
     filename = stem + ('.zip' if name.endswith('-windows') else '.tar.xz')
     archive = local_archive or temp / filename
-    if local_archive is None:
+    if local_archive is None and not archive.is_file():
         url = f'https://ziglang.org/download/{VERSION}/{filename}'
         print('Downloading', url, flush=True)
-        with urllib.request.urlopen(url, timeout=180) as response, archive.open('wb') as out:
+        partial = archive.with_suffix(archive.suffix + '.part')
+        with urllib.request.urlopen(url, timeout=180) as response, partial.open('wb') as out:
             shutil.copyfileobj(response, out)
+        partial.replace(archive)
     if digest(archive) != expected:
         raise RuntimeError(f'Compiler archive checksum mismatch: {archive}')
-    if filename.endswith('.zip'):
-        with zipfile.ZipFile(archive) as z:
-            # Trusted only after checking the pinned digest above.
-            z.extractall(temp)
-    else:
-        with tarfile.open(archive) as t:
-            t.extractall(temp, filter='data')
     zig = temp / stem / ('zig.exe' if name.endswith('-windows') else 'zig')
+    if not zig.is_file():
+        if filename.endswith('.zip'):
+            with zipfile.ZipFile(archive) as z:
+                # Trusted only after checking the pinned digest above.
+                z.extractall(temp)
+        else:
+            with tarfile.open(archive) as t:
+                t.extractall(temp, filter='data')
     assert run(zig, 'version', capture_output=True, text=True).stdout.strip() == VERSION
     return zig
 
@@ -154,7 +157,7 @@ def package(root, binary, zig, target, out):
         return result
 
 
-def verify_linux(root, binary, zig):
+def verify_linux(root, binary, zig, test_scope="full"):
     run(sys.executable, 'test/helix2_015_keymap.py', cwd=root)
     for unit in ('src/tui/python_indent.zig', 'src/tui/textobject_pair.zig',
                  'src/tui/science_command_placement.zig', 'src/tui/science_dropdown_placement.zig',
@@ -162,8 +165,10 @@ def verify_linux(root, binary, zig):
                  'src/tui/science_file_match.zig', 'src/tui/science_file_scan.zig',
                  'src/tui/science_content_results.zig', 'src/tui/science_keyhint.zig'):
         run(zig, 'test', unit, '-fno-llvm', cwd=root)
-    for test in ('helix2_009_pty', 'helix2_009_render', 'helix2_009_completion',
-                 'helix2_010_pty', 'helix2_011_pty', 'helix2_012_pty', 'helix2_013_pty', 'helix2_014_pty', 'helix2_015_pty', 'helix2_016_pty', 'helix2_017_pty', 'helix2_018_pty', 'science_019_profiles_pty', 'science_020_picker_pty'):
+    full_suites = ('helix2_009_pty', 'helix2_009_render', 'helix2_009_completion',
+                 'helix2_010_pty', 'helix2_011_pty', 'helix2_012_pty', 'helix2_013_pty', 'helix2_014_pty', 'helix2_015_pty', 'helix2_016_pty', 'helix2_017_pty', 'helix2_018_pty', 'science_019_profiles_pty', 'science_020_picker_pty')
+    suites = full_suites if test_scope == 'full' else ('helix2_016_pty', 'science_020_picker_pty')
+    for test in suites:
         result = run(sys.executable, 'scripts/ci_test_pty.py', f'test/{test}.py', binary, cwd=root,
                      capture_output=True, text=True)
         print(result.stdout, result.stderr, flush=True)
@@ -176,24 +181,37 @@ def main():
     p.add_argument('--target', required=True, choices=TARGETS)
     p.add_argument('--output', type=Path, default=Path('artifacts'))
     p.add_argument('--zig-archive', type=Path, help='optional pinned compiler archive for offline use')
+    p.add_argument('--phase', choices=('all', 'build', 'package', 'test'), default='all')
+    p.add_argument('--jobs', type=int, default=1)
+    p.add_argument('--test-scope', choices=('full', 'picker'), default='full')
     args = p.parse_args()
+    if args.jobs < 1:
+        p.error('--jobs must be positive')
     root = Path.cwd(); out = args.output.resolve()
     native_target(args.target)
     if run('git', 'status', '--porcelain', '--untracked-files=no', capture_output=True, text=True).stdout.strip():
         raise RuntimeError('Refusing to build with modified tracked source')
-    with tempfile.TemporaryDirectory(prefix='flow-edu-zig-') as tmp:
-        zig = compiler(args.target, Path(tmp), args.zig_archive)
-        flags = ['-Dtarget=' + args.target, '-Dcpu=baseline', '-Doptimize=small', '-Dstrip=true', '-Drenderer=terminal', '-j1']
+    # Stable compiler path and cache paths across CI phases and runs.
+    compiler_dir = root / '.cache' / 'ci-zig'
+    compiler_dir.mkdir(parents=True, exist_ok=True)
+    zig = compiler(args.target, compiler_dir, args.zig_archive)
+    binary = root / 'zig-out' / 'bin' / ('flow.exe' if args.target.endswith('windows') else 'flow')
+    if args.phase in ('all', 'build'):
+        flags = ['-Dtarget=' + args.target, '-Dcpu=baseline', '-Doptimize=small', '-Dstrip=true', '-Drenderer=terminal', f'-j{args.jobs}']
         if args.target.endswith('linux-musl'):
             flags.append('-Duse-llvm=false')
         run(zig, 'build', *flags, cwd=root)
-        binary = root / 'zig-out' / 'bin' / ('flow.exe' if args.target.endswith('windows') else 'flow')
         if args.target.endswith('linux-musl'):
             run('strip', '--strip-all', binary)
-            verify_linux(root, binary, zig)
-        if not binary.is_file():
-            raise RuntimeError(f'Expected executable missing: {binary}')
+    if not binary.is_file():
+        raise RuntimeError(f'Expected executable missing: {binary}')
+    if args.phase in ('all', 'package'):
         package(root, binary, zig, args.target, out)
+    if args.phase in ('all', 'test'):
+        if args.target.endswith('linux-musl'):
+            verify_linux(root, binary, zig, args.test_scope)
+        else:
+            smoke(binary, root)
 
 
 if __name__ == '__main__':

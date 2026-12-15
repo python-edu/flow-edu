@@ -15,3 +15,14 @@ The Linux verification helper includes the four new unit modules and `science_02
 Workflow and artifact names are Flow Edu. Retain the `science` branch unless the owner explicitly requests a branch rename. Linux packaging strips the binary before compression. The remote workflow has not yet been executed.
 
 Initial Flow Edu evaluation: Linux only; use a private repository pending provenance and redistribution review.
+
+## CI iteration
+
+The workflow separates compilation, cache saving, packaging, optional evaluation upload and tests. The Linux runner uses four build jobs and restores Zig caches from compatible earlier commits. The full regression suite remains the default. For changes to file or content pickers, select `test_scope=picker` to run the unit tests and the two picker-related PTY suites. This is not a full release verification.
+
+```bash
+gh workflow run build.yml -f test_scope=picker
+gh workflow run build.yml -f test_scope=full
+```
+
+Evaluation uploads remain opt-in (`upload_packages=true` after redistribution review). They occur before regression testing, so a failed test does not discard an uploaded evaluation package. The project targets Linux, Windows and macOS; only the Linux job is enabled for the current iteration.

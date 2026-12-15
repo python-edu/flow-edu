@@ -8,6 +8,13 @@ name: Flow Edu builds
         description: Upload evaluation packages (only after redistribution review)
         type: boolean
         default: false
+      test_scope:
+        description: Test scope (picker for fast file-search iteration; full for regression verification)
+        type: choice
+        options:
+          - full
+          - picker
+        default: full
 
 permissions:
   contents: read
@@ -17,6 +24,8 @@ jobs:
     name: ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
+    env:
+      ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/.cache/zig-global
     strategy:
       fail-fast: false
       matrix:
@@ -38,8 +47,32 @@ jobs:
       - name: Ensure ripgrep is available for project-search tests
         if: matrix.target == 'x86_64-linux-musl'
         run: command -v /usr/bin/rg || (sudo apt-get update && sudo apt-get install -y ripgrep)
-      - name: Build and test native executable
-        run: python scripts/ci_build.py --target ${{ matrix.target }}
+      - name: Restore Zig build cache
+        id: zig-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .cache/ci-zig
+            .cache/zig-global
+            .zig-cache
+            zig-pkg
+          key: zig-v1-${{ matrix.target }}-${{ hashFiles('build.zig.zon', 'build.zig', 'scripts/ci_build.py') }}-${{ github.sha }}
+          restore-keys: |
+            zig-v1-${{ matrix.target }}-${{ hashFiles('build.zig.zon', 'build.zig', 'scripts/ci_build.py') }}-
+      - name: Build native executable
+        run: python scripts/ci_build.py --target ${{ matrix.target }} --phase build --jobs 4
+      - name: Save Zig build cache
+        if: steps.zig-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .cache/ci-zig
+            .cache/zig-global
+            .zig-cache
+            zig-pkg
+          key: ${{ steps.zig-cache.outputs.cache-primary-key }}
+      - name: Package native executable
+        run: python scripts/ci_build.py --target ${{ matrix.target }} --phase package
       - name: Upload evaluation archive
         if: inputs.upload_packages
         uses: actions/upload-artifact@v7
@@ -48,3 +81,5 @@ jobs:
           archive: false
           if-no-files-found: error
           retention-days: 7
+      - name: Run regression tests
+        run: python scripts/ci_build.py --target ${{ matrix.target }} --phase test --test-scope ${{ inputs.test_scope }}

@@ -76,10 +76,9 @@ def files():
         f=start(s,'alpha\n')
         keys(s,[b' ',b'f'],f); f.feed(s.drain(1))
         f.feed(s.send(b'uni',1))
-        # 0.0.20 intentionally permits fuzzy fallback in the file picker only.
-        assert 'unit.log' in screen(f) and 'u_n_i.txt' in screen(f),screen(f)
-        assert f.find('unit.log')[0] < f.find('u_n_i.txt')[0],screen(f)
-        assert 'Żółć uni.txt' in screen(f),screen(f)
+        # Since 0.0.21, file queries require a contiguous substring.
+        assert 'unit.log' in screen(f) and 'Żółć uni.txt' in screen(f),screen(f)
+        assert 'u_n_i.txt' not in screen(f),screen(f)
         # The preview title is above the actual list; inspect the selected list row.
         y = next(i for i,row in enumerate(screen(f).splitlines()) if '⏵' in row and 'deep/unit.log' in row)
         x = screen(f).splitlines()[y].index('deep/unit.log')
