@@ -27,7 +27,7 @@ class Editor:
         self.path.write_bytes(text)
         for name in ['config', 'state', 'cache', 'runtime', 'home']:
             (self.root / name).mkdir(mode=0o700)
-        config = self.root / 'config' / 'flow-science'
+        config = self.root / 'config' / 'flow-edu'
         config.mkdir()
         (config / 'config').write_text(f'input_mode "{mode}"\n')
         env = os.environ.copy()
@@ -113,7 +113,7 @@ def switch_case():
         e.send(b':')
         assert b'Switch input mode' in e.send(b'Switch input mode', .5)
         assert b'SCI' in e.send(b'\r', .8)
-        config = e.root / 'config' / 'flow-science' / 'config'
+        config = e.root / 'config' / 'flow-edu' / 'config'
         assert 'input_mode "science"' in config.read_text()
         e.send(b'4w')
         e.send(b'd')
@@ -130,7 +130,7 @@ def empty_case():
 
 def main():
     version = subprocess.check_output([BINARY, '--version'])
-    assert version.startswith(b'Flow Science '), version
+    assert version.startswith(b'Flow Edu '), version
     assert tuple(map(int, version.split()[2].split(b'.'))) >= (0, 0, 3), version
     print('version: PASS', flush=True)
     prose = b'one   two\tthree four five six\n'

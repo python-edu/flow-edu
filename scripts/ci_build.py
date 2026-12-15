@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a Flow Science evaluation artifact on a native GitHub runner.
+"""Build a Flow Edu evaluation artifact on a native GitHub runner.
 
 Uses the pinned Zig distribution and package hashes. No publication or tag push.
 Run from the root of the checked-out project. Python 3.13+.
@@ -113,7 +113,7 @@ def copy_licenses(root, stage, zig):
 def smoke(binary, work):
     version = run(binary, '--version', cwd=work, capture_output=True, text=True).stdout
     print(version, flush=True)
-    if not version.startswith('Flow Science ') or re.search(r'^version: .*dirty', version, re.MULTILINE):
+    if not version.startswith('Flow Edu ') or re.search(r'^version: .*dirty', version, re.MULTILINE):
         raise RuntimeError('Unexpected version metadata')
     run(binary, '--health', 'python', cwd=work)
     run(binary, '--config-path', cwd=work)
@@ -122,8 +122,8 @@ def smoke(binary, work):
 
 def package(root, binary, zig, target, out):
     out.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix='flow-science-package-') as tmp:
-        stage = Path(tmp) / 'flow-science'; stage.mkdir()
+    with tempfile.TemporaryDirectory(prefix='flow-edu-package-') as tmp:
+        stage = Path(tmp) / 'flow-edu'; stage.mkdir()
         exe = stage / ("flow.exe" if target.endswith("windows") else "flow")
         shutil.copy2(binary, exe)
         if not target.endswith('windows'):
@@ -135,13 +135,13 @@ def package(root, binary, zig, target, out):
         shutil.copytree(root / 'examples', stage / 'examples', ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
         copy_licenses(root, stage, zig)
         # Archive only committed source (not compiler/cache/personal settings).
-        run('git', 'archive', '--format=tar.gz', '--prefix=flow-science-source/', '-o', stage / 'source.tar.gz', 'HEAD', cwd=root)
+        run('git', 'archive', '--format=tar.gz', '--prefix=flow-edu-source/', '-o', stage / 'source.tar.gz', 'HEAD', cwd=root)
         version = smoke(exe, stage)
         (stage / 'BUILD-INFO.txt').write_text(version + '\nEvaluation artifact. Native compile and CLI smoke tests do not establish interactive or public-release acceptance.\n', encoding='utf-8')
         (stage / 'SHA256SUMS').write_text(''.join(f'{digest(p)}  {p.relative_to(stage).as_posix()}\n' for p in sorted(stage.rglob('*')) if p.is_file()), encoding='utf-8')
         label = TARGETS[target][0].split('-')
         suffix = 'zip' if label[1] == 'windows' else 'tar.gz'
-        result = out / f'flow-science-{label[1]}-{label[0]}.{suffix}'
+        result = out / f'flow-edu-{label[1]}-{label[0]}.{suffix}'
         if suffix == 'zip':
             with zipfile.ZipFile(result, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:
                 for path in sorted(stage.rglob('*')):
@@ -149,7 +149,7 @@ def package(root, binary, zig, target, out):
                         z.write(path, path.relative_to(stage.parent).as_posix())
         else:
             with tarfile.open(result, 'w:gz', compresslevel=6) as t:
-                t.add(stage, arcname='flow-science')
+                t.add(stage, arcname='flow-edu')
         print('Artifact:', result, 'SHA256:', digest(result), flush=True)
         return result
 
@@ -181,7 +181,7 @@ def main():
     native_target(args.target)
     if run('git', 'status', '--porcelain', '--untracked-files=no', capture_output=True, text=True).stdout.strip():
         raise RuntimeError('Refusing to build with modified tracked source')
-    with tempfile.TemporaryDirectory(prefix='flow-science-zig-') as tmp:
+    with tempfile.TemporaryDirectory(prefix='flow-edu-zig-') as tmp:
         zig = compiler(args.target, Path(tmp), args.zig_archive)
         flags = ['-Dtarget=' + args.target, '-Dcpu=baseline', '-Doptimize=small', '-Dstrip=true', '-Drenderer=terminal', '-j1']
         if args.target.endswith('linux-musl'):

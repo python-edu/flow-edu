@@ -151,10 +151,7 @@ fn process_project_manager(palette: *Type, m: tp.message) MessageFilter.Error!bo
 
 fn reset_results(palette: *Type) void {
     palette.value.need_reset = false;
-    palette.items = 0;
-    palette.total_items = 0;
-    palette.list_box.reset_items();
-    palette.list_box.selected = null;
+    palette.clear_async_items();
 }
 
 fn add_item(
@@ -205,7 +202,7 @@ fn save(palette: *Type) void {
     cbor.writeArrayHeader(writer, 4) catch return;
     cbor.writeValue(writer, palette.inputbox.mini_editor.bytes()) catch return;
     cbor.writeValue(writer, palette.longest) catch return;
-    cbor.writeValue(writer, palette.list_box.selected) catch return;
+    cbor.writeValue(writer, if (palette.list_box.selected) |sel| palette.view_pos + sel else palette.selected) catch return;
     cbor.writeArrayHeader(writer, palette.value.restore_info.items.len) catch return;
     for (palette.value.restore_info.items) |item| cbor.writeValue(writer, item) catch return;
 
@@ -243,9 +240,7 @@ fn restore(palette: *Type, ctx: command.Context) !void {
 fn finish_restore(palette: *Type) void {
     palette.refresh_layout();
     if (palette.value.restore_selected) |idx| {
-        palette.list_box.select_first();
-        var i = idx;
-        while (i > 0) : (i -= 1) palette.list_box.select_down();
+        palette.async_select(idx);
     }
     palette.value.need_reset = true;
 }

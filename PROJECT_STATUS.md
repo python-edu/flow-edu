@@ -1,17 +1,17 @@
-# Flow Science — project status
+# Flow Edu — project status
 
-Checkpoint: 2026-12-15, evaluation candidate 0.0.19. Start the next conversation here, then read REQUIREMENTS.md, HELIX2.md, BUILD.md and TESTING.md. Do not restart from upstream or implement already completed features again.
+Checkpoint: 2026-12-15, 0.0.21 renamed source candidate; renamed executable not yet built. Start the next conversation here, then read REQUIREMENTS.md, HELIX2.md, BUILD.md and TESTING.md. Do not restart from upstream or implement already completed features again.
 
 ## Sources and installations
 
 - Upstream `neurocyte/flow` commit `13fa7affadecadcf60d75a0676509c21196ee155`; restore source snapshot is the `source.tar.gz` from the 0.0.11 release, not the original dependency archive also named `source.tar.gz`. The handoff renames the former `flow-science-source-0.0.11.tar.gz` to avoid ambiguity. It has no Git history and no build cache.
-- User repo `~/flow-science`, branch `science`. Last explicitly pasted clean HEAD `7886da8e`, Update Flow Science to 0.0.14. The 0.0.15 patch was replayed against the 0.0.14 snapshot with all 423 tracked source files matching. Apply incremental patches in order; never replace the user Git history. Inspect `git status` and `git log -5 --oneline` before applying patches. Original Git history belongs to user's repo, not temporary assistant replay repo.
-- Existing test installation `~/flow-science-test/flow-science`; distribution file always `flow-science.tar.gz`, overwritten in place after closing editor. User tested 0.0.11 on Debian and reported concrete editing, search, completion and rendering issues. 0.0.12 addressed these; user trial found that separator changes lost alignment and selected search ranges were ignored. 0.0.13 addresses these two issues. 0.0.14 addresses the two remaining reported issues: callable completion from local definitions and profile labels. No new per-version folders, no automatic push, no mandatory manual configuration.
+- User repo `~/flow-edu`, branch `science`. Last explicitly pasted clean HEAD `7886da8e`, Update Flow Edu to 0.0.14. The 0.0.15 patch was replayed against the 0.0.14 snapshot with all 423 tracked source files matching. Apply incremental patches in order; never replace the user Git history. Inspect `git status` and `git log -5 --oneline` before applying patches. Original Git history belongs to user's repo, not temporary assistant replay repo.
+- Existing test installation `~/flow-edu-test/flow-edu`; distribution file always `flow-edu.tar.gz`, overwritten in place after closing editor. User tested 0.0.11 on Debian and reported concrete editing, search, completion and rendering issues. 0.0.12 addressed these; user trial found that separator changes lost alignment and selected search ranges were ignored. 0.0.13 addresses these two issues. 0.0.14 addresses the two remaining reported issues: callable completion from local definitions and profile labels. No new per-version folders, no automatic push, no mandatory manual configuration.
 - Latest build Linux x86-64 musl, CPU baseline. First native CPU preview used AVX-512 and crashed on user Debian; do not repeat.
 
 ## Implemented and bounded
 
-- Configuration: optional flat TOML (no tables, multiline values, full TOML parser); native language/theme/keymaps remain as before. Health checks tool presence only, not startup/capabilities. `~/.config/flow-science/config.toml` optional.
+- Configuration: optional flat TOML (no tables, multiline values, full TOML parser); native language/theme/keymaps remain as before. Health checks tool presence only, not startup/capabilities. `~/.config/flow-edu/config.toml` optional.
 - Completion: current/open buffers and LSP, case-insensitive prefix, number suggestions kept. Limits 128 KiB per buffer, 512 KiB total, 64 local results. No project index. LSP response timing and context still need extensive real tests.
 - Spelling: Hunspell 1.7.2, pl_PL/en_US, visible rows only (128, 2048 bytes per row), first error per line; recognized strings/comments plus text, Markdown and CSV/TSV. No full language/prose or Unicode conformance guarantee. Technical tokens skipped; gutter shares diagnostic priority.
 - CSV: 128 KiB, 2048 rows, 64 fields, 8192 bytes per line; raw fallback on limits/malformed or multiline quoted fields. Virtual padding, visible separators. Automatic separator redetection on edits includes @ and comma; explicit separator is preserved. Numeric right alignment, large-file incremental layout and every overlay are not complete.
@@ -60,3 +60,7 @@ Last confirmed user commit: `d3726fbf`, 0.0.18; no GitHub publication confirmed.
 - Content search is a split picker with ripgrep JSON results and up to two context lines on either side. It searches the current project, not HOME (the HOME guard requests a project folder; does not open/create a buffer). Alt+r/c/h switch regex, case and filters. Output cap 1 MiB, up to 128 matches and 2 MiB per file; previous worker is cancelled on query change.
 - New file asks for name first; language inferred from extension, no file written until Save. Git status now uses full status text. Current-profile hints are preferred on the start screen and F10 menu. No automatic top-layer keyhint popup in split pickers.
 - Windows/macOS builds, physical terminal key interception, complete F10 audit, large-home performance, and previous timing-sensitive LSP/quit observations require separate validation. Do not equate Linux PTY tests with physical tests.
+
+## 0.0.21 — Flow Edu
+
+Last confirmed user commit: `8ec108f5` (0.0.20, branch `science`). Source candidate: breadth-first file scanning, contiguous matching, asynchronous list scrolling and empty-document gutter fixes. The pre-rename Linux executable built successfully; after GNU strip it is 199179520 bytes, gzip level 1 is 26338245 bytes. The named Python buffer/save PTY test passed on that binary. Renamed executable and full regression suite are pending. CI has not yet run remotely. The branch and theme name `onedark-science` are retained.

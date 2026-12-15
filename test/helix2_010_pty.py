@@ -1,4 +1,4 @@
-"""Regressions from interactive Debian testing of Flow Science 0.0.9.
+"""Regressions from interactive Debian testing of Flow Edu 0.0.9.
 Run with the candidate executable path. The tests use isolated settings.
 """
 from concurrent.futures import ThreadPoolExecutor

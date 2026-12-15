@@ -84,10 +84,7 @@ fn prefix(p: *Type) !void {
 pub fn query(p: *Type, text: []const u8) MessageFilter.Error!void {
     if (p.value.worker) |*w| w.deinit();
     p.value.worker = null;
-    p.items = 0;
-    p.total_items = 0;
-    p.list_box.reset_items();
-    p.list_box.selected = null;
+    p.clear_async_items();
     p.value.searching = false;
     p.value.status = "";
     p.refresh_layout();

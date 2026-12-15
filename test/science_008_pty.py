@@ -35,7 +35,7 @@ class Editor:
         self.original = data
         for name in ['config', 'cache', 'state', 'home', 'runtime']:
             (self.root / name).mkdir(mode=0o700)
-        settings = self.root / 'config' / 'flow-science'
+        settings = self.root / 'config' / 'flow-edu'
         settings.mkdir()
         (settings / 'config.toml').write_text(
             f'input_mode = "{mode}"\nspellcheck_enable = false\n' + config
@@ -234,7 +234,7 @@ def undo_after_toggle():
 
 
 def main():
-    assert subprocess.check_output([BINARY, '--version']).startswith(b'Flow Science 0.0.8')
+    assert subprocess.check_output([BINARY, '--version']).startswith(b'Flow Edu 0.0.8')
     cases = [normal_alignment, keyboard_edit, mouse_edit, padding_click, selection_delete,
              copy_paste, tsv, quoted_unicode_crlf, manual_separator, other_delimited, fallback,
              horizontal_scroll, undo_after_toggle]

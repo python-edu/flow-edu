@@ -1,4 +1,4 @@
-"""Flow Science: Python editing and completion examples."""
+"""Flow Edu: Python editing and completion examples."""
 
 import math
 from dataclasses import dataclass

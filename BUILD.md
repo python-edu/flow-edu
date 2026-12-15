@@ -1,4 +1,4 @@
-# Flow Science — build and offline restoration
+# Flow Edu — build and offline restoration
 
 Target checkpoint: 0.0.17 (restore 0.0.11 handoff and apply the 0.0.12, 0.0.13, 0.0.14, 0.0.15, 0.0.16 and 0.0.17 incremental patches in order), upstream `13fa7aff`, Zig 0.17.0, Linux x86-64 terminal. The distribution build used the exact command below; do not silently substitute a native CPU or a newer compiler. This handoff is an offline source/input bundle, not a precompiled cache or a complete Windows/macOS SDK.
 
@@ -64,7 +64,7 @@ The wheelhouse is Linux x86-64 and pure Python wheels, not a Windows/macOS toolc
 
 The project bundle includes all eleven incremental patches and the two synchronization patches in `history`. Starting with exact original upstream `flow-source.tar.gz`, the full patch chain 0.0.1–0.0.11 was replayed in a clean temporary Git repo during handoff creation; all 412 tracked files match the released source snapshot byte for byte. Original user commit IDs are not recreated by this replay. For the actual user repo use the patch matching its current HEAD, run `git apply --check` before `git apply --index`, then commit locally. Never push without user request.
 
-The release archive uses root `flow-science/` and the fixed filename `flow-science.tar.gz`. Preserve source snapshot, matching incremental patch, README, release audit, examples, license notices and SHA256SUMS. Test exact stripped binary and extraction over existing installation before delivering it. The user's existing test directory is `~/flow-science-test/flow-science`; update in place. Do not create a new directory for each release. The archive overwrites example files; keep personal edits elsewhere. Public distribution requires licensing review and cross-platform tests.
+From 0.0.21 the release archive uses root `flow-edu/` and the fixed filename `flow-edu.tar.gz`. Preserve source snapshot, matching incremental patch, README, release audit, examples, license notices and SHA256SUMS. Test exact stripped binary and extraction over existing installation before delivering it. The new test directory is `~/flow-edu-test/flow-edu`; update in place. Do not create a new directory for each release. The archive overwrites example files; keep personal edits elsewhere. Public distribution requires licensing review and cross-platform tests.
 
 ## Native GitHub runner evaluation
 
@@ -73,3 +73,7 @@ The optional `github-actions.tar.gz` supplies a manual workflow and build script
 ## 0.0.20 candidate restore
 
 Apply the incremental 0.0.20 patch to the exact 0.0.19 source snapshot, or restore the matching source.tar.gz. This preserves all pinned inputs. The Linux terminal candidate was built with the same target, CPU baseline, optimization, and compiler, using -j4 in the assistant's 4-CPU environment. Use the existing documented -j1 under constrained resources. The GitHub CI helper adds the new standalone and PTY tests.
+
+## 0.0.21 rename and size
+
+Keep historical handoff filenames and restore paths above unchanged. They refer to older archives. The new project uses `flow-edu` for release and config paths and `flow` for the executable. GNU `strip --strip-all` is still needed on the Linux binary. Before rename, the build was 507525397 bytes, the stripped executable 199179520 bytes, gzip level 1 output 26338245 bytes. These measurements do not certify a new renamed build.

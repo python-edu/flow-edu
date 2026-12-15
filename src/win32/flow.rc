@@ -23,7 +23,7 @@ BEGIN
         //VALUE "FileVersion",        VERSION
         //VALUE "LegalCopyright",     "(C) 2024 ???"
         VALUE "OriginalFilename", "flow.exe"
-        VALUE "ProductName",        "Flow Control"
+        VALUE "ProductName",        "Flow Edu"
         //VALUE "ProductVersion",     VERSION
         END
     END

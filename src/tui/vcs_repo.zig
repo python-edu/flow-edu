@@ -65,7 +65,7 @@ pub fn display_root(allocator: std.mem.Allocator, repo_root: []const u8) error{O
     return try allocator.dupe(u8, home);
 }
 
-// All Flow Science profiles use the read-only Git interface.
+// All Flow Edu profiles use the read-only Git interface.
 pub fn hide_in_helix2(command_name: []const u8) bool {
     for ([_][]const u8{ "vcs_commit", "vcs_commit_all", "vcs_amend", "vcs_fetch", "vcs_push", "vcs_revert" }) |name| {
         if (std.mem.eql(u8, command_name, name)) return true;

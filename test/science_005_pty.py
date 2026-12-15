@@ -28,7 +28,7 @@ class Sandbox:
         self.root = Path(self.tmp.name)
         for name in ['config', 'state', 'cache', 'runtime', 'home', 'bin']:
             (self.root / name).mkdir(mode=0o700)
-        self.settings = self.root / 'config' / 'flow-science'
+        self.settings = self.root / 'config' / 'flow-edu'
         self.settings.mkdir()
         self.toml = self.settings / 'config.toml'
         self.native = self.settings / 'config'
@@ -167,7 +167,7 @@ def commands(mode):
         assert b'EditTOMLuserconfiguration' in rendered_text(menu), (mode, menu[-300:])
         assert s.toml.exists(), (mode, out[-1000:])
         original = s.toml.read_bytes()
-        assert b'Flow Science user overrides' in original
+        assert b'Flow Edu user overrides' in original
         assert b'config.toml' in out
         assert b'executablenotfound' not in rendered_text(out)
         assert s.path.read_text() == 'calculate\n\n'

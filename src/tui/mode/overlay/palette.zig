@@ -72,11 +72,13 @@ pub fn Create(options: type) type {
         selected: ?usize = null,
         last_updated: ?usize = null,
         matches: std.ArrayList(Match) = .empty,
+        async_items: std.ArrayList(AsyncItem) = .empty,
 
         value: ValueType = if (@hasDecl(options, "defaultValue")) options.defaultValue else {},
 
         const Entry = options.Entry;
         const Match = struct { entry: *Entry, positions: ?[]const usize };
+        const AsyncItem = struct { label: []const u8, on_click: ListBox.Options(*Self).ButtonClickHandler };
         const Self = @This();
         const ValueType = if (@hasDecl(options, "ValueType")) options.ValueType else void;
         const widget_type: Widget.Type = if (@hasDecl(options, "widget_type")) options.widget_type else default_widget_type;
@@ -121,7 +123,7 @@ pub fn Create(options: type) type {
                 .on_render = if (@hasDecl(options, "on_render_list_box")) options.on_render_list_box else on_render_list_box,
                 .after_resize = after_resize_list_box,
                 .on_scroll = if (async_query) EventHandler.bind(self, Self.on_scroll) else null,
-                .on_mouse = if (async_query) null else on_list_mouse,
+                .on_mouse = on_list_mouse,
                 .pixel_scroll = !async_query,
                 .submit_in_parent = true,
                 .select_on_click = true,
@@ -181,7 +183,10 @@ pub fn Create(options: type) type {
                 self.list_box_layer.after_submit = after_submit_layer;
                 try self.scroller.attach_scrollbar(allocator, self.list_box.container, self.list_box.container.plane);
             }
-            if (self.get_scrollbar()) |scrollbar| scrollbar.style_factory = scrollbar_style;
+            if (self.get_scrollbar()) |scrollbar| {
+                scrollbar.style_factory = scrollbar_style;
+                if (async_query) scrollbar.forward_scroll = true;
+            }
             errdefer self.entries.deinit(self.allocator);
             self.longest_hint = if (@hasDecl(options, "load_entries_with_args"))
                 try options.load_entries_with_args(self, ctx)
@@ -209,6 +214,8 @@ pub fn Create(options: type) type {
             self.commands.deinit();
             if (@hasDecl(options, "deinit"))
                 options.deinit(self);
+            self.clear_async_items();
+            self.async_items.deinit(self.allocator);
             self.clear_matches();
             self.matches.deinit(self.allocator);
             self.scroller.deinit();
@@ -338,6 +345,7 @@ pub fn Create(options: type) type {
 
         fn prepare_resize_at_y_x(self: *Self, screen: Widget.Box, w: usize, y: usize, x: usize) Widget.Box {
             if (async_query) {
+                self.view_rows = screen.h -| y -| self.list_box.header_count;
                 const h = @min(self.items + self.list_box.header_count, screen.h -| y);
                 return .{ .y = y, .x = x, .w = w, .h = h };
             }
@@ -522,7 +530,26 @@ pub fn Create(options: type) type {
         }
 
         fn on_list_mouse(self: *Self, m: tp.message) error{Exit}!bool {
-            return self.scroller.receive_mouse(m);
+            if (!async_query) return self.scroller.receive_mouse(m);
+            var btn: MouseEvent.Button = .none;
+            var event: MouseEvent.Scroll = undefined;
+            var mods: MouseEvent.Modifiers = .{};
+            var steps: i64 = 0;
+            if (try m.match(.{ "scroll", tp.extract(&event) })) {
+                if (event.axis != .y) return false;
+                steps = event.amount.step.y;
+                mods = event.mods;
+            } else if (try m.match(.{ MouseEvent.Type.press, tp.extract(&btn), tp.any, tp.extract(&mods) })) {
+                steps = switch (btn) {
+                    .wheel_up => -1,
+                    .wheel_down => 1,
+                    else => return false,
+                };
+            } else return false;
+            const step = if (tui.mouse_actions(mods).fast_scroll) self.view_rows else @min(self.view_rows, tui.config().scroll_step_vertical);
+            const distance = step * @abs(steps);
+            self.async_scroll_to(if (steps < 0) self.view_pos -| distance else self.view_pos +| distance);
+            return true;
         }
 
         fn do_resize(self: *Self, padding: Widget.Style.Margin) void {
@@ -538,10 +565,14 @@ pub fn Create(options: type) type {
         }
 
         fn on_scroll(self: *Self, _: tp.pid_ref, m: tp.message) error{Exit}!void {
-            if (async_query) return;
-            if (try m.match(.{ "scroll_to", tp.extract(&self.view_pos) })) {
-                self.start_query(0) catch |e| return tp.exit_error(e, @errorReturnTrace());
-            }
+            var row: usize = 0;
+            var fraction: f64 = 0;
+            if (try m.match(.{ "scroll_to", tp.extract(&row) })) {
+                self.async_scroll_to(row);
+            } else if (try m.match(.{ "scroll_to_fraction", tp.extract(&fraction) })) {
+                const max: f64 = @floatFromInt(self.total_items -| self.view_rows);
+                self.async_scroll_to(@intFromFloat(@round(std.math.clamp(fraction, 0, 1) * max)));
+            } else _ = try self.on_list_mouse(m);
         }
 
         fn update_scrollbar(self: *Self) void {
@@ -575,15 +606,64 @@ pub fn Create(options: type) type {
 
         pub fn refresh_layout(self: *Self) void {
             const padding = tui.get_widget_style(widget_type).padding;
+            if (async_query) {
+                _ = self.prepare_resize(padding);
+                self.fill_async_rows() catch {};
+            }
             self.do_resize(padding);
         }
 
-        pub fn append_async_item(self: *Self, label: []const u8, on_click: ListBox.Options(*Self).ButtonClickHandler) !void {
-            try self.list_box.add_item_with_handler(label, on_click);
-            self.items += 1;
-            self.total_items = self.items;
+        pub fn clear_async_items(self: *Self) void {
+            if (!async_query) return;
+            self.list_box.reset_items();
+            self.list_box.selected = null;
+            for (self.async_items.items) |item| self.allocator.free(item.label);
+            self.async_items.clearRetainingCapacity();
+            self.items = 0;
+            self.total_items = 0;
+            self.view_pos = 0;
+            self.selected = null;
+        }
+
+        fn fill_async_rows(self: *Self) !void {
+            self.view_pos = @min(self.view_pos, self.total_items -| self.view_rows);
+            self.list_box.reset_items();
+            const end = @min(self.total_items, self.view_pos + self.view_rows);
+            for (self.async_items.items[self.view_pos..end]) |item|
+                try self.list_box.add_item_with_handler(item.label, item.on_click);
+            self.sync_selected();
+        }
+
+        pub fn async_select(self: *Self, index: usize) void {
+            if (self.total_items == 0) return;
+            const sel = @min(index, self.total_items - 1);
+            self.selected = sel;
+            const rows = @max(1, self.view_rows);
+            if (sel < self.view_pos) self.view_pos = sel;
+            if (sel >= self.view_pos + rows) self.view_pos = sel + 1 - rows;
             self.refresh_layout();
-            if (self.list_box.selected == null) self.list_box.select_down();
+            self.selection_updated();
+            tui.need_render(@src());
+        }
+
+        fn async_scroll_to(self: *Self, top: usize) void {
+            if (!async_query or self.total_items == 0) return;
+            self.view_pos = @min(top, self.total_items -| self.view_rows);
+            self.selected = std.math.clamp(self.selected orelse self.view_pos, self.view_pos, @min(self.total_items - 1, self.view_pos + @max(1, self.view_rows) - 1));
+            self.refresh_layout();
+            self.selection_updated();
+            tui.need_render(@src());
+        }
+
+        pub fn append_async_item(self: *Self, label: []const u8, on_click: ListBox.Options(*Self).ButtonClickHandler) !void {
+            const owned = try self.allocator.dupe(u8, label);
+            errdefer self.allocator.free(owned);
+            try self.async_items.append(self.allocator, .{ .label = owned, .on_click = on_click });
+            self.items = self.async_items.items.len;
+            self.total_items = self.items;
+            if (self.selected == null) self.selected = 0;
+            // No widget creation for results beyond the visible window.
+            if (self.items <= self.view_pos + self.view_rows) self.refresh_layout() else self.update_scrollbar();
         }
 
         pub fn start_query(self: *Self, n: usize) !void {
@@ -798,7 +878,7 @@ pub fn Create(options: type) type {
 
         fn selection_pos(self: *Self) usize {
             if (!async_query) return self.selected orelse 0;
-            return self.view_pos + (self.list_box.selected orelse 0);
+            return self.selected orelse 0;
         }
 
         fn menu_move(self: *Self, direction: Direction) !bool {
@@ -824,8 +904,7 @@ pub fn Create(options: type) type {
 
         fn menu_down(self: *Self) !void {
             if (async_query) {
-                self.list_box.select_down();
-                return self.selection_updated();
+                return self.async_select((self.selected orelse 0) + 1);
             }
             if (self.total_items == 0) return;
             self.select_index(if (self.selected) |sel| @min(sel + 1, self.total_items - 1) else 0, .jump);
@@ -833,8 +912,7 @@ pub fn Create(options: type) type {
 
         fn menu_up(self: *Self) !void {
             if (async_query) {
-                self.list_box.select_up();
-                return self.selection_updated();
+                return self.async_select((self.selected orelse 0) -| 1);
             }
             if (self.total_items == 0) return;
             self.select_index((self.selected orelse 0) -| 1, .jump);
@@ -896,9 +974,7 @@ pub fn Create(options: type) type {
 
             pub fn palette_menu_pagedown(self: *Self, _: Ctx) Result {
                 if (async_query) {
-                    self.list_box.select_last();
-                    self.selection_updated();
-                    return;
+                    return self.async_select((self.selected orelse 0) + @max(1, self.view_rows));
                 }
                 if (self.total_items == 0) return;
                 self.select_index(@min((self.selected orelse 0) + self.view_rows, self.total_items - 1), page_motion);
@@ -908,9 +984,7 @@ pub fn Create(options: type) type {
 
             pub fn palette_menu_pageup(self: *Self, _: Ctx) Result {
                 if (async_query) {
-                    self.list_box.select_first();
-                    self.selection_updated();
-                    return;
+                    return self.async_select((self.selected orelse 0) -| @max(1, self.view_rows));
                 }
                 if (self.total_items == 0) return;
                 self.select_index((self.selected orelse 0) -| self.view_rows, page_motion);
@@ -920,9 +994,7 @@ pub fn Create(options: type) type {
 
             pub fn palette_menu_bottom(self: *Self, _: Ctx) Result {
                 if (async_query) {
-                    self.list_box.select_last();
-                    self.selection_updated();
-                    return;
+                    return self.async_select(self.total_items -| 1);
                 }
                 if (self.total_items == 0) return;
                 self.select_index(self.total_items - 1, .jump);
@@ -932,9 +1004,7 @@ pub fn Create(options: type) type {
 
             pub fn palette_menu_top(self: *Self, _: Ctx) Result {
                 if (async_query) {
-                    self.list_box.select_first();
-                    self.selection_updated();
-                    return;
+                    return self.async_select(0);
                 }
                 if (self.total_items == 0) return;
                 self.select_index(0, .jump);

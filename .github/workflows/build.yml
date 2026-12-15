@@ -1,4 +1,4 @@
-name: Flow Science builds
+name: Flow Edu builds
 
 # Manual evaluation only: no automatic public release, no deployment.
 'on':
@@ -23,16 +23,7 @@ jobs:
         include:
           - runner: ubuntu-24.04
             target: x86_64-linux-musl
-            file: flow-science-linux-x86_64.tar.gz
-          - runner: windows-2025
-            target: x86_64-windows
-            file: flow-science-windows-x86_64.zip
-          - runner: macos-15
-            target: aarch64-macos
-            file: flow-science-macos-aarch64.tar.gz
-          - runner: macos-15-intel
-            target: x86_64-macos
-            file: flow-science-macos-x86_64.tar.gz
+            file: flow-edu-linux-x86_64.tar.gz
     steps:
       - uses: actions/checkout@v7
         with:

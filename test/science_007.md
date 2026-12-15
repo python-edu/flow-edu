@@ -8,7 +8,7 @@ Restart the editor after installing additional tools.
 
 ## Configuration
 
-For example, `~/.config/flow-science/file_type/python.conf` can override
+For example, `~/.config/flow-edu/file_type/python.conf` can override
 individual built-in file-type defaults (native Flow syntax):
 
 ```text

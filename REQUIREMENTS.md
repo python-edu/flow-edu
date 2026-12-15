@@ -1,13 +1,13 @@
-# Flow Science — specification v0.6
+# Flow Edu — specification v0.6
 
 Updated 2026-12-14 for evaluation candidate 0.0.18. This is the current requirements baseline, not a declaration that all requirements are implemented. The original v0.4 is preserved in the handoff reference directory. Later explicit decisions below supersede earlier proposals. See PROJECT_STATUS.md for implementation gaps.
 
 ## Project baseline
 
 - Upstream: https://github.com/neurocyte/flow, exact commit `13fa7affadecadcf60d75a0676509c21196ee155` (nightly v0.7.2-2240-g13fa7aff). MIT; preserve notices. Public redistribution requires complete dependency/theme/dictionary licensing audit.
-- Project name: Flow Science. Editing profile name: Helix2, not Science. Existing config directory remains `flow-science`.
-- Current local evaluation build: 0.0.18, Linux x86-64 musl, baseline CPU, Zig 0.17.0; see BUILD.md. Never use native CPU for a distribution binary.
-- User repository: `~/flow-science`, branch `science`; test install: `~/flow-science-test/flow-science`. One distribution archive name `flow-science.tar.gz`, overwrite only the existing test install, not the repo. No automatic push.
+- Project name: Flow Edu. Editing profile name: Helix2, not Science. Configuration namespace: `flow-edu`; migrate old `flow-science` settings explicitly.
+- Current source evaluation candidate: 0.0.21, Linux x86-64 musl, baseline CPU, Zig 0.17.0; see BUILD.md. Never use native CPU for a distribution binary.
+- User repository: `~/flow-edu`, branch `science`; test install: `~/flow-edu-test/flow-edu`. One distribution archive name `flow-edu.tar.gz`, overwrite only the existing test install, not the repo. No automatic push.
 
 ## Core principles
 
@@ -137,3 +137,7 @@ Read-only Git commands follow the active file repository, not the editor launch 
 Use one split file selector with two scopes (current project directory recursively and HOME recursively). Scope selection must not silently change the terminal/project directory. Rank contiguous filename/path fragments above fuzzy fallback; the latter is allowed only in filename selection. Display a read-only bounded preview, Enter opens a real existing file, Escape closes. Avoid scanning hidden directories, common caches, virtual environments, symlinks and unbounded paths. Explicit path opening remains available for other files.
 
 Content search uses the same split layout, not the bottom-line file opener. Current project scope only; from HOME require selecting a project first. Enter opens the existing match at its line; never create a file from a content query. Keep existing literal/regex/case/filter controls. Named new-file buffers infer language from suffix and write only on Save. Shared behavior across profiles, profile-specific shortcuts, no competing automatic windows covering previews.
+
+## Project rename (0.0.21)
+
+Flow Edu replaces the public project name Flow Science. Keep executable `flow`, existing keymaps, theme `onedark-science`, and internal Science module names. New environment prefixes: `FLOW_EDU_` and `DEV_FLOW_EDU_`. Existing configuration may be copied from `flow-science`; do not overwrite existing new settings. No automatic migration or GitHub push.

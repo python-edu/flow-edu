@@ -14,7 +14,7 @@ def picker():
             (s.root/'course'/'python_install.md').write_text('UNIQUE CURRENT PREVIEW\n')
             (s.root/'home'/'python_home.txt').write_text('UNIQUE HOME PREVIEW\n')
             f = start(s, profile)
-            keys(s,current,f); f.feed(s.send(b'pyinst',1.5))
+            keys(s,current,f); f.feed(s.send(b'python_inst',1.5))
             assert 'python_install.md' in screen(f) and 'UNIQUE CURRENT PREVIEW' in screen(f), (profile,screen(f))
             keys(s,[b'\r'],f); f.feed(s.drain(.7))
             assert 'UNIQUE CURRENT PREVIEW' in screen(f), (profile,screen(f))
@@ -26,7 +26,7 @@ def picker():
             assert not any('python_install.md' in row for row in visible), (profile,screen(f))
             keys(s,[b'\x1b'],f)
             assert 'UNIQUE HOME PREVIEW' not in screen(f), (profile,screen(f))
-    print('File picker: current and home, fuzzy abbreviation, preview, Enter, Escape: PASS',flush=True)
+    print('File picker: current and home, contiguous query, preview, Enter, Escape: PASS',flush=True)
 
 
 def new_file():

@@ -1,4 +1,4 @@
-# Flow Science — testing
+# Flow Edu — testing
 
 Use isolated temporary projects and XDG config/state; never use the user's personal editor configuration for automated tests. Pass the path to the exact stripped candidate as the first argument. Python PTY tests require `pexpect` and `wcwidth` in the test interpreter. LSP tests require appropriate tools on PATH; check for SKIP, not just exit code. The supplied wheels include ty 1.4.0, Ruff 0.17.7 and Jedi language server 0.47.0 with dependencies, but not pexpect/wcwidth. The old 0.0.3–0.0.8 tests may use `science`, older version banners, g0/g9/g1 or older defaults; update their assertions to the agreed semantics without hiding regressions.
 

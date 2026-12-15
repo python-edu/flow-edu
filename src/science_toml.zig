@@ -1,4 +1,4 @@
-//! Flat TOML settings supported by Flow Science. This is intentionally a
+//! Flat TOML settings supported by Flow Edu. This is intentionally a
 //! documented subset, not a general TOML implementation.
 const std = @import("std");
 fn trim(s: []const u8) []const u8 {
@@ -70,7 +70,7 @@ pub fn parse_mask(comptime T: type, a: std.mem.Allocator, target: *T, text: []co
 }
 
 pub fn defaults(comptime T: type, w: *std.Io.Writer) !void {
-    try w.writeAll("# Flow Science: built-in defaults (flat TOML subset).\n# Copy only settings you want to override. Omitted keys inherit defaults.\n# Optional null settings are omitted because TOML has no null.\n\n");
+    try w.writeAll("# Flow Edu: built-in defaults (flat TOML subset).\n# Copy only settings you want to override. Omitted keys inherit defaults.\n# Optional null settings are omitted because TOML has no null.\n\n");
     @setEvalBranchQuota(100_000);
     const conf: T = .{};
     inline for (@typeInfo(T).@"struct".field_names, @typeInfo(T).@"struct".field_types) |name, FT| {

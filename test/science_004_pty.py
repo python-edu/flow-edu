@@ -61,7 +61,7 @@ class Editor:
         self.original = text
         for name in ['config', 'state', 'cache', 'runtime', 'home', 'bin']:
             (self.root / name).mkdir(mode=0o700)
-        settings = self.root / 'config' / 'flow-science'
+        settings = self.root / 'config' / 'flow-edu'
         settings.mkdir()
         (settings / 'config').write_text(f'input_mode "{mode}"\n' + config)
         env = os.environ.copy()
@@ -279,7 +279,7 @@ def mock_lsp_cancel():
 
 def main():
     version = subprocess.check_output([BINARY, '--version'])
-    assert version.startswith(b'Flow Science '), version
+    assert version.startswith(b'Flow Edu '), version
     assert tuple(map(int, version.split()[2].split(b'.'))) >= (0, 0, 4), version
     tests = [basic, flow_mode, unicode_words, continued_typing, escape_cancel, space_cancel,
              python_without_lsp, punctuation_cancel, threshold, manual, reverse_tab, other_buffer, priority, priority_and_dedup,

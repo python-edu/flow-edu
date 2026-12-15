@@ -1,4 +1,4 @@
-# Flow Science 0.0.8 — aligned delimited text
+# Flow Edu 0.0.8 — aligned delimited text
 
 CSV and TSV are displayed in an aligned view by default when detection is
 unambiguous and a bounded layout can be built. The editor stores and edits

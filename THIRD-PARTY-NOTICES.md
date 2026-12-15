@@ -1,7 +1,7 @@
 # Third-party notices and publication checklist
 
 - Flow Control: https://github.com/neurocyte/flow, baseline `13fa7affadecadcf60d75a0676509c21196ee155`, MIT. Preserve the root LICENSE and original Git history.
-- Hunspell 1.7.2: bundled source and original notices are in `src/vendor/hunspell/`; Flow Science uses the MPL 1.1 option (see FLOW-SCIENCE.md and COPYING.MPL). Include the covered source in binary distributions and retain all source notices.
+- Hunspell 1.7.2: bundled source and original notices are in `src/vendor/hunspell/`; Flow Edu uses the MPL 1.1 option (see FLOW-SCIENCE.md and COPYING.MPL). Include the covered source in binary distributions and retain all source notices.
 - en_US: Debian hunspell-en-us / SCOWL, notices in `src/tui/spell_assets/LICENSE-en_US.txt`.
 - pl_PL: SJP.PL, 2026-12-04, Apache-2.0 option; original multilingual notice, license, and UTF-8 conversion described in `src/tui/spell_assets/`.
 - Terminal component: `src/terminal/LICENSE`.

@@ -1,6 +1,6 @@
 # Helix2 — editing profile
 
-Flow Science 0.0.18 candidate. Helix2 inherits the Flow implementation of Helix (`src/keybind/builtin/helix.json`) and overrides selected bindings in `helix2.json`. This is not the original Helix codebase. Preserve useful modal semantics and simplify only where there is a clear benefit. Normal status HX2, Insert INS, Select SEL. F4 cycles Flow → Helix2 → Helix → Vim → Emacs; the old `science` setting migrates. Normal-mode profile labels are FLOW, HX2, HELIX, VIM and EMACS.
+Flow Edu 0.0.18 candidate. Helix2 inherits the Flow implementation of Helix (`src/keybind/builtin/helix.json`) and overrides selected bindings in `helix2.json`. This is not the original Helix codebase. Preserve useful modal semantics and simplify only where there is a clear benefit. Normal status HX2, Insert INS, Select SEL. F4 cycles Flow → Helix2 → Helix → Vim → Emacs; the old `science` setting migrates. Normal-mode profile labels are FLOW, HX2, HELIX, VIM and EMACS.
 
 ## Everyday keys
 

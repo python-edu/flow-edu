@@ -40,6 +40,10 @@ const Process = struct {
     ticks: usize = 0,
     query_text: []const u8 = "",
     revision: usize = 0,
+    best: [max_results]Candidate = undefined,
+    count: usize = 0,
+    matches: usize = 0,
+    ranked: usize = 0,
 
     fn create(directory: []const u8, id: usize) !tp.pid {
         const self = try a.create(Process);
@@ -60,6 +64,7 @@ const Process = struct {
         return tp.self_pid().send(.{"scan"});
     }
     fn destroy(self: *Process) void {
+        self.reset_ranking();
         if (self.scanner) |*s| s.deinit(root.get_io());
         if (self.query_text.len != 0) a.free(self.query_text);
         a.free(self.directory);
@@ -87,6 +92,7 @@ const Process = struct {
             const next = a.dupe(u8, text) catch return;
             if (self.query_text.len != 0) a.free(self.query_text);
             self.query_text = next;
+            self.reset_ranking();
             self.revision = revision;
             self.publish() catch {};
         } else if (try m.match(.{ "preview", tp.extract(&revision), tp.extract(&text) })) {
@@ -97,39 +103,45 @@ const Process = struct {
         path: []const u8,
         match: matching.Match,
         fn better(lhs: Candidate, rhs: Candidate) bool {
+            const ld = std.mem.count(u8, lhs.path, std.fs.path.sep_str);
+            const rd = std.mem.count(u8, rhs.path, std.fs.path.sep_str);
+            if (ld != rd) return ld < rd;
             if (lhs.match.score != rhs.match.score) return lhs.match.score > rhs.match.score;
             if (lhs.path.len != rhs.path.len) return lhs.path.len < rhs.path.len;
             return std.mem.lessThan(u8, lhs.path, rhs.path);
         }
     };
+    fn reset_ranking(self: *Process) void {
+        for (self.best[0..self.count]) |candidate| candidate.match.deinit(a);
+        self.count = 0;
+        self.matches = 0;
+        self.ranked = 0;
+    }
     fn publish(self: *Process) !void {
-        var best: [max_results]Candidate = undefined;
-        var count: usize = 0;
-        var matches: usize = 0;
-        defer for (best[0..count]) |candidate| candidate.match.deinit(a);
-        if (self.scanner) |*s| for (s.paths.items) |path| {
-            if (path.len > std.fs.max_path_bytes) continue;
-            const result = (try matching.rank(a, path, self.query_text, unicode.starts_with_folded)) orelse continue;
-            matches += 1;
-            const item: Candidate = .{ .path = path, .match = result };
-            var pos: usize = 0;
-            while (pos < count and !item.better(best[pos])) : (pos += 1) {}
-            if (pos == max_results) {
-                result.deinit(a);
-                continue;
+        if (self.scanner) |*s| {
+            for (s.paths.items[self.ranked..]) |path| {
+                if (path.len > std.fs.max_path_bytes) continue;
+                const result = (try matching.rank(a, path, self.query_text, unicode.starts_with_folded)) orelse continue;
+                self.matches += 1;
+                const item: Candidate = .{ .path = path, .match = result };
+                var pos: usize = 0;
+                while (pos < self.count and !item.better(self.best[pos])) : (pos += 1) {}
+                if (pos == max_results) {
+                    result.deinit(a);
+                    continue;
+                }
+                if (self.count == max_results) self.best[self.count - 1].match.deinit(a) else self.count += 1;
+                var j = self.count - 1;
+                while (j > pos) : (j -= 1) self.best[j] = self.best[j - 1];
+                self.best[pos] = item;
             }
-            if (count == max_results) {
-                best[count - 1].match.deinit(a);
-            } else count += 1;
-            var j = count - 1;
-            while (j > pos) : (j -= 1) best[j] = best[j - 1];
-            best[pos] = item;
-        };
+            self.ranked = s.paths.items.len;
+        }
         const scanned = if (self.scanner) |*s| s.paths.items.len else 0;
         const limited = if (self.scanner) |*s| s.limited else false;
         const unavailable = self.scanner == null;
-        try self.parent.send(.{ "SCIENCE_PICKER", self.id, self.revision, "begin", matches, scanned, self.done, limited, unavailable });
-        for (best[0..count]) |candidate| {
+        try self.parent.send(.{ "SCIENCE_PICKER", self.id, self.revision, "begin", self.matches, scanned, self.done, limited, unavailable });
+        for (self.best[0..self.count]) |candidate| {
             // Positions are sent as CBOR, just like the existing project picker.
             try self.parent.send(.{ "SCIENCE_PICKER", self.id, self.revision, "row", candidate.path, candidate.match.positions });
         }

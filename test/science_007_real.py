@@ -20,7 +20,7 @@ def tools(s, names):
 
 
 def log(s,name):
-    return (s.root/'state/flow-science'/('lsp-'+name+'.log')).read_text()
+    return (s.root/'state/flow-edu'/('lsp-'+name+'.log')).read_text()
 
 
 def diagnostics_and_quickfix():

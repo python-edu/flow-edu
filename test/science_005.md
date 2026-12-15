@@ -17,7 +17,7 @@ Use `:` in Science, Helix and Vim, or `Ctrl+Shift+P` in Flow mode. Health is an 
 
 ## TOML user overrides
 
-The file normally lives at `~/.config/flow-science/config.toml` on Linux. Use `--config-path` to determine the actual platform-specific location. Only specify settings that should override the lower layers:
+The file normally lives at `~/.config/flow-edu/config.toml` on Linux. Use `--config-path` to determine the actual platform-specific location. Only specify settings that should override the lower layers:
 
 ```toml
 # Select a startup mode and configure completion.

@@ -147,10 +147,7 @@ pub fn deinit(p: *Type) void {
 }
 
 fn clear_results(p: *Type) void {
-    p.items = 0;
-    p.total_items = 0;
-    p.list_box.reset_items();
-    p.list_box.selected = null;
+    p.clear_async_items();
     p.value.current_result = false;
     p.value.preview_revision +%= 1;
 }
@@ -198,7 +195,7 @@ fn receive(p: *Type, _: tp.pid_ref, m: tp.message) MessageFilter.Error!bool {
         if (id != worker.id or revision != p.value.revision) return true;
         // Once the user navigates a completed batch, don't move its selection
         // while background scanning continues. The next keystroke refreshes it.
-        if (p.value.current_result and (p.list_box.selected orelse 0) > 0) {
+        if (p.value.current_result and (p.selected orelse 0) > 0) {
             p.value.receiving = false;
             return true;
         }

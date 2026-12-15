@@ -1,4 +1,4 @@
-"""Flow Science 0.0.17: actual terminal, Git views, file opening, CSV."""
+"""Flow Edu 0.0.17: actual terminal, Git views, file opening, CSV."""
 import os
 import subprocess
 import sys

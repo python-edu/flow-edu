@@ -1,4 +1,4 @@
-# Flow Science — changelog
+# Flow Edu — changelog
 
 Private evaluation history, exact upstream baseline `13fa7aff`. Each version is represented by an incremental patch in the handoff history. Earlier results apply to the binary tested at that time, not automatically to later releases.
 
@@ -33,3 +33,9 @@ Private evaluation history, exact upstream baseline `13fa7aff`. Each version is 
 - Split content search with actual line context, cancellable ripgrep worker, regex/case/filter toggles.
 - Named new buffers, full read-only Git status, refreshed startup/F10 key hints.
 - Prevent HOME content search from creating a new file, suppress overlapping automatic picker help.
+
+## 0.0.21 (source candidate)
+
+- Rename the project to Flow Edu, including runtime identity and CI packages; keep `flow` executable and existing editor modes.
+- Breadth-first file scanning, contiguous matches, virtualized asynchronous results, and corrected relative gutter limit.
+- Full acceptance and renamed build pending.

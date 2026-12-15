@@ -24,14 +24,14 @@ const build_options = @import("build_options");
 const log = @import("log");
 const RcClient = @import("RcClient");
 
-pub const version = "v0.0.20-science-dev";
-pub const version_info = "Flow Science 0.0.20 (development)\nUpstream baseline: 13fa7aff\n\nUpstream build metadata:\n" ++ @embedFile("version_info") ++ "\n";
+pub const version = "v0.0.21-edu-dev";
+pub const version_info = "Flow Edu 0.0.21 (development)\nUpstream baseline: 13fa7aff\n\nUpstream build metadata:\n" ++ @embedFile("version_info") ++ "\n";
 pub const version_number: []const u8 = if (version.len > 0 and version[0] == 'v') version[1..] else version;
 
 pub const max_diff_lines: usize = 250000;
 
-pub const application_name = "flow-science";
-pub const application_title = "Flow Science";
+pub const application_name = "flow-edu";
+pub const application_title = "Flow Edu";
 pub const application_subtext = "a programmer's text editor";
 pub const application_description = application_title ++ ": " ++ application_subtext;
 
@@ -1026,7 +1026,7 @@ pub fn ensure_science_config(buffer: []u8) ![]const u8 {
     defer file.close(global_init.io);
     var buf: [1024]u8 = undefined;
     var writer = file.writer(global_init.io, &buf);
-    try writer.interface.writeAll("# Flow Science user overrides. Leave unused settings commented.\n# See --default-config for the supported keys.\n# theme = \"onedark-science\"\n# completion_min_chars = 2\n# completion_sources = [\"buffer\", \"open_buffers\", \"lsp\"]\n");
+    try writer.interface.writeAll("# Flow Edu user overrides. Leave unused settings commented.\n# See --default-config for the supported keys.\n# theme = \"onedark-science\"\n# completion_min_chars = 2\n# completion_sources = [\"buffer\", \"open_buffers\", \"lsp\"]\n");
     try writer.flush();
     return path;
 }
@@ -1074,7 +1074,7 @@ pub fn write_science_health(a: std.mem.Allocator, w: *std.Io.Writer, language: ?
     const conf, const arena = read_config_internal(ScienceConfig, a, false, &status);
     defer free_config(a, arena);
     var path_buf: [std.posix.PATH_MAX]u8 = undefined;
-    try w.print("Flow Science {s} - health\n\nConfiguration (on disk)\n  Path: {s}\n  TOML: {s}\n  Input mode: {s}\n  Theme: {s}\n  Completion minimum: {d}\n  Completion sources:", .{ version_number, try get_science_config_path(&path_buf), switch (status) {
+    try w.print("Flow Edu {s} - health\n\nConfiguration (on disk)\n  Path: {s}\n  TOML: {s}\n  Input mode: {s}\n  Theme: {s}\n  Completion minimum: {d}\n  Completion sources:", .{ version_number, try get_science_config_path(&path_buf), switch (status) {
         .absent => "not present (optional)",
         .loaded => "loaded",
         .invalid => "invalid or unreadable (ignored)",

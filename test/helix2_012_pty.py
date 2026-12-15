@@ -1,4 +1,4 @@
-"""Flow Science 0.0.12: edit bytes and render cells in isolated PTYs."""
+"""Flow Edu 0.0.12: edit bytes and render cells in isolated PTYs."""
 from concurrent.futures import ThreadPoolExecutor
 import shutil
 from science_005_pty import Sandbox

@@ -1,4 +1,4 @@
-"""Flow Science 0.0.16, terminal regressions on actual binary."""
+"""Flow Edu 0.0.16, terminal regressions on actual binary."""
 import base64
 import os
 import shutil
