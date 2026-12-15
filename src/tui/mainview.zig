@@ -869,6 +869,14 @@ const cmds = struct {
     }
     pub const quit_meta: Meta = .{ .description = "Quit" };
 
+    pub fn edu_quit_explicit(self: *Self, ctx: Ctx) Result {
+        // Explicit editor commands need no redundant confirmation. Keep the
+        // existing warning for other dirty files and the busy-terminal check.
+        if (self.buffer_manager.is_dirty()) return quit(self, ctx);
+        return quit_confirmed(self, ctx);
+    }
+    pub const edu_quit_explicit_meta: Meta = .{};
+
     pub fn save_all_and_quit(self: *Self, _: Ctx) Result {
         var buf: [64]u8 = undefined;
         self.buffer_manager.save_all(.{ .then = .{ .bytes = cbor.fmt(&buf, .{ "cmd", "quit_confirmed" }) } }) catch |e|
@@ -1221,14 +1229,14 @@ const cmds = struct {
     }
     pub const open_help_meta: Meta = .{ .description = "Open help" };
 
-    pub fn edu_quick_help(self: *Self, ctx: Ctx) Result {
-        const profile = tui.config().input_mode;
-        const help = @import("edu_help.zig").for_profile(profile);
+    pub fn edu_quick_help(_: *Self, _: Ctx) Result {
+        const help = @import("edu_help.zig").for_profile(tui.config().input_mode);
         tui.reset_drag_context();
-        try self.create_editor(ctx.now);
-        try command.executeName("open_scratch_buffer", command.fmt(.{ help.title, help.text, "markdown" }));
-        tui.need_render(@src());
-        self.location_update_from_editor();
+        return tui.open_confirm(.{
+            .message = help.text,
+            .choices = &.{},
+            .cancel_label = "Close (Esc / F6)",
+        });
     }
     pub const edu_quick_help_meta: Meta = .{ .description = "Quick help for the current editing profile" };
 

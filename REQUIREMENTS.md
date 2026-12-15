@@ -153,3 +153,11 @@ Flow Edu replaces the public project name Flow Science. Keep executable `flow`, 
 - Filename foreground in the Science theme: `#95839B`, no bold or extra blank line. Split header uses the editor background and retains the active marker.
 - Bottom-right `F6 Help` opens a concise reference for the active profile; clickable on the status bar. Ctrl+W is unchanged.
 - Current CI evaluation targets Linux and Windows x86-64, with macOS retained as a target platform.
+
+## 0.0.23 editing refinements
+
+- Show a filename once when the tab bar is visible; retain the muted filename color and a fallback split header when the tab bar is hidden.
+- F6 help is a centered modal, not a document; Esc or F6 dismisses it without changing the active document or cursor.
+- Explicit HX2/Helix `:wq`, `:wqa`, `:q` and `:qa` skip clean-buffer confirmation. Keep warnings for other unsaved documents and do not quit after failed saves. Forced quit commands retain their existing semantics.
+- Flow Tab accepts a completion if one is active; otherwise insert configured indentation at the cursor, or indent selected lines. No language server is required. Shift+Tab and Ctrl+W stay unchanged.
+- Native CI builds Linux x86-64, Windows x86-64, and macOS ARM64 and Intel.

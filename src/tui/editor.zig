@@ -11184,8 +11184,16 @@ pub const EditorWidget = struct {
         }
 
         pub fn layout(_: *SplitHeader) Widget.Layout {
-            const count = if (tui.mainview()) |mv| mv.get_view_count() else 0;
-            return .{ .static = if (count > 1) 1 else 0 };
+            const mv = tui.mainview() orelse return .{ .static = 0 };
+            // The top tab bar already identifies each split. Only use the
+            // local header as a fallback when the tab bar is hidden/absent.
+            if (!mv.bars_hidden and !mv.top_bar_hidden and mv.top_bar != null) {
+                var items = std.mem.splitScalar(u8, tui.config().top_bar, ' ');
+                while (items.next()) |item| {
+                    if (std.mem.eql(u8, item, "tabs")) return .{ .static = 0 };
+                }
+            }
+            return .{ .static = if (mv.get_view_count() > 1) 1 else 0 };
         }
 
         pub fn render(header: *SplitHeader, theme: *const Widget.Theme) bool {

@@ -4,7 +4,7 @@ pub const Help = struct { title: []const u8, text: []const u8 };
 
 pub fn for_profile(profile: []const u8) Help {
     if (std.mem.eql(u8, profile, "helix2") or std.mem.eql(u8, profile, "science")) return .{ .title = "Quick help (HX2)", .text =
-    \\# HX2 — Quick help
+    \\HX2 — Quick help
     \\
     \\Escape       Normal mode
     \\i / a        Insert / append
@@ -26,7 +26,7 @@ pub fn for_profile(profile: []const u8) Help {
     \\
     };
     if (std.mem.eql(u8, profile, "helix")) return .{ .title = "Quick help (Helix)", .text =
-    \\# Helix — Quick help
+    \\Helix — Quick help
     \\
     \\Escape       Normal mode
     \\i / a        Insert / append
@@ -46,7 +46,7 @@ pub fn for_profile(profile: []const u8) Help {
     \\
     };
     if (std.mem.eql(u8, profile, "vim")) return .{ .title = "Quick help (Vim)", .text =
-    \\# Vim — Quick help
+    \\Vim — Quick help
     \\
     \\Escape       Normal mode
     \\i / a        Insert / append
@@ -63,7 +63,7 @@ pub fn for_profile(profile: []const u8) Help {
     \\
     };
     if (std.mem.eql(u8, profile, "emacs")) return .{ .title = "Quick help (Emacs)", .text =
-    \\# Emacs — Quick help
+    \\Emacs — Quick help
     \\
     \\Ctrl+r           Find file
     \\Ctrl+x Ctrl+s    Save file
@@ -78,7 +78,7 @@ pub fn for_profile(profile: []const u8) Help {
     \\
     };
     return .{ .title = "Quick help (Flow)", .text =
-    \\# Flow — Quick help
+    \\Flow — Quick help
     \\
     \\Ctrl+o          Open file
     \\Ctrl+p          Find file

@@ -42,12 +42,12 @@ const cmds_ = struct {
     pub const @"w!_meta": Meta = .{ .description = "w! (write/save file, overwriting external changes)" };
 
     pub fn q(_: *void, ctx: Ctx) Result {
-        try cmd("quit", ctx);
+        try cmd("edu_quit_explicit", ctx);
     }
     pub const q_meta: Meta = .{ .description = "q (quit)" };
 
     pub fn qa(_: *void, ctx: Ctx) Result {
-        try cmd("quit", ctx);
+        try cmd("edu_quit_explicit", ctx);
     }
     pub const qa_meta: Meta = .{ .description = "qa (close all)" };
 
@@ -62,7 +62,7 @@ const cmds_ = struct {
     pub const @"qa!_meta": Meta = .{ .description = "qa! (quit without saving)" };
 
     pub fn wq(_: *void, _: Ctx) Result {
-        try cmd("save_file", .fmt(.{ "then", .{ "quit", .{} } }));
+        try cmd("save_file", .fmt(.{ "then", .{ "edu_quit_explicit", .{} } }));
     }
     pub const wq_meta: Meta = .{ .description = "wq (write/save file and quit)" };
 
@@ -72,7 +72,7 @@ const cmds_ = struct {
     pub const @"x!_meta": Meta = .{ .description = "x! (write/save file and exit, ignoring other unsaved changes)" };
 
     pub fn x(_: *void, _: Ctx) Result {
-        try cmd("save_file", .fmt(.{ "then", .{ "quit", .{} } }));
+        try cmd("save_file", .fmt(.{ "then", .{ "edu_quit_explicit", .{} } }));
     }
     pub const x_meta: Meta = .{ .description = "x (write/save file and quit)" };
 
@@ -84,7 +84,7 @@ const cmds_ = struct {
 
     pub fn xa(_: *void, _: Ctx) Result {
         if (tui.get_buffer_manager()) |bm|
-            bm.save_all(.{ .then = .{ .bytes = tp.message.fmt(.{ "cmd", "quit", .{} }).buf } }) catch |e|
+            bm.save_all(.{ .then = .{ .bytes = tp.message.fmt(.{ "cmd", "edu_quit_explicit", .{} }).buf } }) catch |e|
                 return tp.exit_error(e, @errorReturnTrace());
     }
     pub const xa_meta: Meta = .{ .description = "xa (write all and quit)" };
@@ -97,8 +97,8 @@ const cmds_ = struct {
     pub const @"xa!_meta": Meta = .{ .description = "xa! (write all and exit, ignoring other unsaved changes)" };
 
     pub fn wqa(_: *void, ctx: Ctx) Result {
-        const bm = tui.get_buffer_manager() orelse return cmd("quit", .empty_from(ctx));
-        bm.save_all(.{ .then = .{ .bytes = tp.message.fmt(.{ "cmd", "quit", .{} }).buf } }) catch |e|
+        const bm = tui.get_buffer_manager() orelse return cmd("edu_quit_explicit", .empty_from(ctx));
+        bm.save_all(.{ .then = .{ .bytes = tp.message.fmt(.{ "cmd", "edu_quit_explicit", .{} }).buf } }) catch |e|
             return tp.exit_error(e, @errorReturnTrace());
     }
     pub const wqa_meta: Meta = .{ .description = "wqa (write all and quit)" };

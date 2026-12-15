@@ -47,3 +47,11 @@ Private evaluation history, exact upstream baseline `13fa7aff`. Each version is 
 - Add focused `editor` CI test scope without changing the existing build-cache key definition.
 
 0.0.22 additional refinements: HX2 shared open-file search with local n/N/s, muted filename headers (#95839B), profile-specific F6 quick help. Native Linux and Windows evaluation jobs enabled; macOS remains a target.
+
+## 0.0.23
+
+- Avoid duplicate split headers when the tab bar is visible.
+- F6 opens centered, profile-specific help; Esc or F6 closes it without changing buffers.
+- Explicit Helix/HX2 quit commands skip confirmation for clean buffers; dirty-file and save-error protections remain.
+- Flow Tab inserts indentation at the cursor when no completion is active, and indents selected lines.
+- Enable macOS ARM64 and Intel evaluation builds alongside Linux and Windows.

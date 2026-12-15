@@ -34,3 +34,7 @@ Use `gh workflow run build.yml -f test_scope=editor -f upload_packages=true` for
 ## Linux and Windows evaluation
 
 The current matrix includes Linux x86-64 and Windows x86-64. macOS remains a target platform. Run `gh workflow run build.yml -f test_scope=editor -f upload_packages=true` to build both. Linux runs focused PTY tests; Windows runs native CLI smoke checks and requires interactive acceptance separately. Artifacts are ZIP-wrapped by GitHub for CLI download compatibility.
+
+## 0.0.23 native evaluation
+
+The matrix includes Linux x86-64, Windows x86-64 and macOS ARM64 and Intel. Run `gh workflow run build.yml -f test_scope=editor -f upload_packages=true` for a focused evaluation of editing changes. Linux runs interactive PTY tests; Windows and macOS run native CLI checks. Native interactive acceptance is separate. Unique per-platform artifact names allow CLI downloads.

@@ -304,6 +304,11 @@ const cmds = struct {
     }
     pub const confirm_cancel_meta: Meta = .{ .description = "Cancel" };
 
+    pub fn confirm_close_help(self: *Self, ctx: Ctx) Result {
+        if (self.options.choices.len == 0) return confirm_cancel(self, ctx);
+    }
+    pub const confirm_close_help_meta: Meta = .{};
+
     pub fn confirm_insert_bytes(self: *Self, ctx: Ctx) Result {
         var bytes: []const u8 = undefined;
         if (!try ctx.args.match(.{tp.extract(&bytes)}))

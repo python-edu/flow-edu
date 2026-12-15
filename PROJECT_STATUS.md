@@ -70,3 +70,7 @@ Last confirmed user commit: `8ec108f5` (0.0.20, branch `science`). Source candid
 GitHub Linux run 49579343415 successfully built and packaged 0.0.21 and passed picker tests in 7m59s with cache. The user downloaded the 24 MB package; full regression verification remains pending. The initial iteration used Linux-only CI; the next evaluation includes Windows (macOS remains a target platform). The 0.0.22 patch adds cyclic HX2 split keys gu/gz, TOML indentation, and focused editor tests. Local standalone Python/TOML indentation tests and static keymap audit pass; the new executable and PTY acceptance tests are not yet verified. Ctrl+W is unchanged.
 
 0.0.22 follow-up candidate: shared HX2 search, local navigation/selection, muted filename labels, F6 help and Windows native CI. The Zig help unit and static keymap audit pass; integrated builds and terminal regression tests are pending.
+
+## 0.0.23 candidate
+
+The 0.0.22 Linux and Windows evaluation packages were generated on GitHub (run 49605185133); Linux focused tests passed, Windows regression invocation rejected the editor-only scope, and the workflow scope and artifact naming were subsequently corrected. User feedback: duplicate split headers, modal F6 help, redundant quit confirmation, and Flow Tab without LSP on Windows. The 0.0.23 source changes address these issues and enable macOS builds. Native compile and integration validation remain pending. User-local installation scripts are a separate next task.

@@ -37,6 +37,12 @@ jobs:
           - runner: windows-latest
             target: x86_64-windows
             file: flow-edu-windows-x86_64.zip
+          - runner: macos-15
+            target: aarch64-macos
+            file: flow-edu-macos-aarch64.tar.gz
+          - runner: macos-15-intel
+            target: x86_64-macos
+            file: flow-edu-macos-x86_64.tar.gz
     steps:
       - uses: actions/checkout@v7
         with:
@@ -95,6 +101,7 @@ jobs:
           "$zig" test src/tui/python_indent.zig -fno-llvm
           "$zig" test src/tui/edu_help.zig -fno-llvm
           python scripts/ci_test_pty.py test/helix2_022_pty.py zig-out/bin/flow
+          python scripts/ci_test_pty.py test/edu_023_pty.py zig-out/bin/flow
       - name: Run regression tests
         if: matrix.target != 'x86_64-linux-musl' || inputs.test_scope != 'editor'
         run: python scripts/ci_build.py --target ${{ matrix.target }} --phase test --test-scope ${{ inputs.test_scope == 'editor' && 'full' || inputs.test_scope }}
