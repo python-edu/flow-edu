@@ -4,7 +4,7 @@ A terminal-first editor for scientific computing, teaching, programming and text
 
 ## Current status
 
-0.0.18 is an evaluation build. Linux x86-64 is the locally tested platform. GitHub Actions builds native evaluation packages for Linux, Windows and macOS (Intel and Apple Silicon). Native interactive tests on Windows and macOS are still required before a stable release. The manual workflow builds and validates packages; artifact upload is opt-in after redistribution review.
+0.0.19 is a Linux evaluation build. Linux x86-64 is the locally tested platform. GitHub Actions builds native evaluation packages for Linux, Windows and macOS (Intel and Apple Silicon). Native interactive tests on Windows and macOS are still required before a stable release. The manual workflow builds and validates packages; artifact upload is opt-in after redistribution review.
 
 ## Editing
 

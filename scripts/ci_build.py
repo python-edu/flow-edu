@@ -161,8 +161,8 @@ def verify_linux(root, binary, zig):
                  'src/tui/science_csv.zig', 'src/science_toml.zig'):
         run(zig, 'test', unit, '-fno-llvm', cwd=root)
     for test in ('helix2_009_pty', 'helix2_009_render', 'helix2_009_completion',
-                 'helix2_010_pty', 'helix2_011_pty', 'helix2_012_pty', 'helix2_013_pty', 'helix2_014_pty', 'helix2_015_pty', 'helix2_016_pty', 'helix2_017_pty', 'helix2_018_pty'):
-        result = run(sys.executable, f'test/{test}.py', binary, cwd=root,
+                 'helix2_010_pty', 'helix2_011_pty', 'helix2_012_pty', 'helix2_013_pty', 'helix2_014_pty', 'helix2_015_pty', 'helix2_016_pty', 'helix2_017_pty', 'helix2_018_pty', 'science_019_profiles_pty'):
+        result = run(sys.executable, 'scripts/ci_test_pty.py', f'test/{test}.py', binary, cwd=root,
                      capture_output=True, text=True)
         print(result.stdout, result.stderr, flush=True)
         if 'SKIP' in result.stdout:

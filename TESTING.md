@@ -79,3 +79,7 @@ Build exact candidate with baseline target, strip, run relevant unit + screen + 
 ## 0.0.18 regression targets
 
 `test/helix2_018_pty.py`: actual external/nested Git repos, status/log/show and no HEAD/index changes; exact shared origin for Space, g, m and Space g in actual terminal frames. The original 0.0.17 reproduced the external-repo failure. See RELEASE-AUDIT.md for results on the exact final stripped binary.
+
+## 0.0.19 profile and PTY validation
+
+`test/science_019_profiles_pty.py` exercises shared Git, HOME browsing, terminal shortcuts, and five distinct start-screen profile labels. `scripts/ci_test_pty.py` limits thread pools to two workers and waits longer for pexpect termination. Assertions are unchanged; failure to close a process still fails a test. Keep initial failures and repeat logs. Additional probes check Markdown links, file search in five profiles, scoped stale matches and actual Jedi fallback.

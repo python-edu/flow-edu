@@ -297,6 +297,8 @@ pub fn Create(options: type) type {
         fn prepare_resize(self: *Self, padding: Widget.Style.Margin) Widget.Box {
             const screen = tui.screen();
             const w = self.prepare_width(screen);
+            if (!@hasDecl(options, "keep_science_placement") and self.placement != .lower_left and self.placement != .primary_cursor and self.placement != .panel)
+                return self.prepare_science_window(screen, padding);
             return switch (self.placement) {
                 .top_center => self.prepare_resize_top_center(screen, w),
                 .top_left => self.prepare_resize_top_left(screen, w),
@@ -307,6 +309,16 @@ pub fn Create(options: type) type {
                 .primary_cursor => self.prepare_resize_primary_cursor(screen, w, padding),
                 .panel => self.prepare_resize_panel(screen, w, padding),
             };
+        }
+
+        fn prepare_science_window(self: *Self, screen: Widget.Box, padding: Widget.Style.Margin) Widget.Box {
+            const outer_w = @min(@as(usize, 80), screen.w);
+            const left = @min(screen.w -| outer_w, (screen.w * 3 / 5) -| (outer_w / 2));
+            const top = @min(screen.h / 5, screen.h -| (padding.top + padding.bottom + 3));
+            const y = top + padding.top;
+            const available = screen.h -| y -| padding.bottom -| 1;
+            self.view_rows = available -| self.list_box.header_count;
+            return .{ .x = left + padding.left, .y = y, .w = outer_w -| padding.left -| padding.right, .h = @min(available, self.items + self.list_box.header_count) };
         }
 
         fn prepare_width(self: *Self, screen: Widget.Box) usize {

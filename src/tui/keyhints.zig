@@ -202,7 +202,7 @@ fn render(title: []const u8, key_events: []const u8, rows: []const Row, theme: *
         if (above < @min(rows.len, min_rows_above_panel)) break :blk full;
         break :blk .{ panel_y, above };
     };
-    const science = std.mem.eql(u8, tui.config().input_mode, "helix2");
+    const science = true;
     // One origin and width for every HX2 prefix; only the number of rows varies.
     const science_top = @min(scr.h / 5, max_screen_height -| @min(rows.len, min_rows_above_panel));
     const available_rows = if (science) max_screen_height -| science_top else max_screen_height;

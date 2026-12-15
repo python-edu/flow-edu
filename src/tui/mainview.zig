@@ -2248,6 +2248,8 @@ const cmds = struct {
     pub const restore_filelist_tabs_meta: Meta = .{ .arguments = &.{.boolean} };
 
     pub fn open_terminal(self: *Self, ctx: Ctx) Result {
+        if (tui.mini_mode() != null) try command.executeName("exit_mini_mode", .empty_from(ctx));
+        if (tui.input_mode_outer() != null) try command.executeName("exit_overlay_mode", .empty_from(ctx));
         const have_args = ctx.args.buf.len > 0 and try ctx.args.match(.{ tp.string, tp.more });
 
         if (!have_args) if (self.current_terminal()) |tv| {
@@ -3534,7 +3536,7 @@ const cmds = struct {
                 .foreground,
             );
         }
-        if (std.mem.eql(u8, tui.config().input_mode, "helix2")) {
+        {
             list.select(0);
             if (self.filelist_view_for(list.list_id)) |view| {
                 view.refresh();
@@ -3618,6 +3620,7 @@ const cmds = struct {
             .selection = primary.selection,
             .cursel_signature = tui.helix_clipboard_signature(editor),
             .select_mode = std.mem.eql(u8, tui.get_mode(), "SEL"),
+            .helix2_profile = std.mem.eql(u8, tui.config().input_mode, "helix2"),
             .after = after,
         } });
     }
@@ -5067,7 +5070,7 @@ fn close_filelist_stream(self: *Self, stream: FileList.Stream) void {
     };
     self.end_filelist_ingest(info.list_id, info.clear_if_empty);
     const fl = self.filelists.get(info.list_id) orelse return;
-    if (fl.kind == .find_in_files and std.mem.eql(u8, tui.config().input_mode, "helix2")) {
+    if (fl.kind == .find_in_files) {
         tui.message("Project search: {d} matches", .{fl.entries.items.len});
     }
     if (info.close_if_empty and fl.is_empty())
@@ -5305,6 +5308,11 @@ pub fn open_info_copy(self: *Self, from: *const info_view, name: []const u8) !vo
     try info.set_contents(content);
     try tp.self_pid().send(.{ "cmd", "focus_panel" });
     tui.need_render(@src());
+}
+
+pub fn hide_filelist_for_overlay(self: *Self) void {
+    self.hide_filelist();
+    self.close_info_panels();
 }
 
 pub fn show_info_panel(self: *Self) !*info_view {

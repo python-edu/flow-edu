@@ -11,7 +11,7 @@ pub const name = "git info";
 pub const description = "git information";
 pub const preserve_entry_order = true;
 pub const placement = .center;
-pub const Entry = struct { label: []const u8, hash: []const u8 = "" };
+pub const Entry = struct { label: []const u8, hash: []const u8 = "", action: []const u8 = "" };
 pub const ValueType = struct { output: ?[]u8 = null };
 pub const defaultValue: ValueType = .{};
 
@@ -36,6 +36,17 @@ pub fn load_entries_with_args(p: *Type, ctx: command.Context) !usize {
     var mode: []const u8 = "status";
     var hash: []const u8 = "";
     _ = (ctx.args.match(.{ tp.extract(&mode), tp.extract(&hash) }) catch false) or (ctx.args.match(.{tp.extract(&mode)}) catch false);
+    if (std.mem.eql(u8, mode, "menu")) {
+        p.quick_activate_enabled = false;
+        for ([_]Entry{
+            .{ .label = "Git status", .action = "status" },
+            .{ .label = "Git log --oneline", .action = "oneline" },
+            .{ .label = "Git log (full)", .action = "log" },
+            .{ .label = "Git diff", .action = "diff" },
+            .{ .label = "Git branches", .action = "branch" },
+        }) |entry| try p.entries.append(a, entry);
+        return 0;
+    }
     const project = tp.env.get().str("project");
     const current_path = try @import("../../vcs_repo.zig").current_path(a);
     defer a.free(current_path);
@@ -104,6 +115,7 @@ pub fn add_list_box_entry(p: *Type, entry: *Entry, matches: ?[]const usize) !voi
     try cbor.writeValue(&value.writer, "");
     try cbor.writeValue(&value.writer, matches orelse &[_]usize{});
     try cbor.writeValue(&value.writer, entry.hash);
+    try cbor.writeValue(&value.writer, entry.action);
     try p.list_box.add_item_with_handler(value.written(), select);
     p.items += 1;
 }
@@ -115,8 +127,15 @@ fn select(list_box: **Type.ListBoxType, button: *Type.ButtonType, _: Type.Pos) v
     if (!(cbor.matchString(&iter, &unused) catch false)) return;
     var len = cbor.decodeArrayHeader(&iter) catch return;
     while (len > 0) : (len -= 1) cbor.skipValue(&iter) catch return;
-    if (!(cbor.matchString(&iter, &hash) catch false) or !isHash(hash)) return;
+    if (!(cbor.matchString(&iter, &hash) catch false)) return;
+    var action: []const u8 = undefined;
+    if (!(cbor.matchString(&iter, &action) catch false)) return;
     const logger = list_box.*.opts.ctx.logger;
-    tp.self_pid().send(.{ "cmd", "exit_overlay_mode" }) catch |e| logger.err("git info", e);
-    tp.self_pid().send(.{ "cmd", "helix2_git_info", .{ "show", hash } }) catch |e| logger.err("git info", e);
+    if (action.len > 0) {
+        tp.self_pid().send(.{ "cmd", "exit_overlay_mode" }) catch |e| logger.err("git info", e);
+        tp.self_pid().send(.{ "cmd", "helix2_git_info", .{action} }) catch |e| logger.err("git info", e);
+    } else if (isHash(hash)) {
+        tp.self_pid().send(.{ "cmd", "exit_overlay_mode" }) catch |e| logger.err("git info", e);
+        tp.self_pid().send(.{ "cmd", "helix2_git_info", .{ "show", hash } }) catch |e| logger.err("git info", e);
+    }
 }

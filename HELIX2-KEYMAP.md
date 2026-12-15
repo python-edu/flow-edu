@@ -465,3 +465,12 @@ Generated from 0.0.18 source (`helix.json` plus `helix2.json`). Explicit `unbind
 | `ctrl+i` | `["helix2_tab"]` | Helix2 |
 | `space D` | `["unbind"]` | Helix2 |
 | `space '` | `["unbind"]` | Helix2 |
+
+## 0.0.19 shared-profile behavior
+
+- Shared functions and palettes are independent of input profile; editing semantics and shortcuts remain profile-specific. Flow uses Ctrl+P (file search), Ctrl+O (path), Ctrl+T (terminal), Ctrl+Shift+G (read-only Git chooser). Helix/HX2 use Space+t and Space+g. Flow retains its existing Tab acceptance; HX2 retains cyclic Tab.
+- Open recent projects displays previous directories plus a path-opening entry. In HOME, filename search opens the tree rather than recursively indexing the entire home; content search requests a project directory. Default ripgrep filters exclude common venv/cache directories and VM images.
+- Opening selection palettes replaces the previous overlay and hides old result/info panels. Do not terminate an existing shell just because a palette opens. Common geometry applies to primary palettes and prefix hints, with command/completion exceptions.
+- Git chooser: arrows, Enter, Escape. Selecting a commit from oneline history opens details. Git operations that modify a repository belong in the terminal.
+- Markdown spelling excludes link labels and destinations; ordinary prose remains checked. Start-screen profile labels are distinct.
+- This is a Linux evaluation build, not a complete VS Code replacement. The full Ctrl+H replacement dialog is not implemented. Windows/macOS native builds and interactive acceptance remain open.

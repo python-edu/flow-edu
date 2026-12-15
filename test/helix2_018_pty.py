@@ -1,5 +1,6 @@
 """Repository context and consistent prefix-menu geometry, Linux PTY."""
 import subprocess
+from helix2_017_pty import git_action
 from helix2_015_pty import Sandbox, Frame, screen, CONFIG, keys
 
 
@@ -20,9 +21,9 @@ def external_repo():
         s.path.write_text('alpha\nchange\n')
         head=git('rev-parse','HEAD'); index=(external/'.git/index').read_bytes()
         f=Frame(); f.feed(s.start())
-        keys(s,[b' ',b'g',b's'],f)
+        git_action(s, f, 0)
         assert 'M test.txt' in screen(f), screen(f)
-        keys(s,[b'\x1b',b' ',b'g',b'l'],f)
+        keys(s,[b'\x1b'],f); git_action(s, f, 1)
         assert 'External repo commit' in screen(f),screen(f)
         keys(s,[b'\r'],f)
         assert 'External repo commit' in screen(f) and '+alpha' in screen(f),screen(f)
@@ -32,7 +33,7 @@ def external_repo():
         nested=s.root/'inner'; init_repo(nested,'Inner repo commit')
         s.path=nested/'test.txt'; s.toml.write_text(CONFIG)
         f=Frame(); f.feed(s.start())
-        keys(s,[b' ',b'g',b'l'],f)
+        git_action(s, f, 1)
         assert 'Inner repo commit' in screen(f) and 'Outer repo commit' not in screen(f),screen(f)
     print('Git: external and nested repository, status/log/show, read-only: PASS',flush=True)
 
@@ -42,7 +43,7 @@ def prefix_geometry():
         s.toml.write_text(CONFIG); s.path.write_text('alpha beta\nsecond\n')
         f=Frame(); f.feed(s.start())
         positions=[]
-        for seq in ([b' '],[b'g'],[b'm'],[b' ',b'g']):
+        for seq in ([b' '],[b'g'],[b'm']):
             keys(s,seq,f); f.feed(s.drain(.7))
             # The real border row contains the prefix title. Require the exact
             # fixed origin, including the small nested Git menu.
@@ -52,7 +53,7 @@ def prefix_geometry():
             corners=[(y,left)]
             positions.append(corners[0]); keys(s,[b'\x1b'],f)
         assert len(set(positions))==1 and positions[0][0]==8,positions
-    print('Prefix menus Space, g, m, Space g: same origin: PASS',flush=True)
+    print('Prefix menus Space, g, m: same origin: PASS',flush=True)
 
 if __name__=='__main__':
     external_repo(); prefix_geometry()

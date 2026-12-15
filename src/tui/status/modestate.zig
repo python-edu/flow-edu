@@ -72,8 +72,19 @@ fn is_overlay_mode() bool {
 }
 
 fn mode_name(btn: *const ButtonType) []const u8 {
-    if (tui.is_menu_open() or mini_mode_in_overlay(btn)) if (tui.input_mode_outer()) |mode| return mode.name;
-    return tui.get_mode();
+    const name = blk: {
+        if (tui.is_menu_open() or mini_mode_in_overlay(btn)) if (tui.input_mode_outer()) |mode| break :blk mode.name;
+        break :blk tui.get_mode();
+    };
+    const profile = tui.config().input_mode;
+    if (std.mem.eql(u8, name, "INS")) {
+        if (std.mem.eql(u8, profile, "helix2")) return "HX2 INS";
+        if (std.mem.eql(u8, profile, "helix")) return "HELIX INS";
+    } else if (std.mem.eql(u8, name, "SEL")) {
+        if (std.mem.eql(u8, profile, "helix2")) return "HX2 SEL";
+        if (std.mem.eql(u8, profile, "helix")) return "HELIX SEL";
+    }
+    return name;
 }
 
 pub fn render(ctx: *Style, self: *ButtonType, theme: *const Widget.Theme) bool {

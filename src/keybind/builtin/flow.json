@@ -28,7 +28,6 @@
             ["ctrl+alt+?", "scroll_keybind_hints"],
             ["alt+?", "dump_keybinds"],
             ["ctrl+alt+shift+r", "restart"],
-            ["ctrl+e", "find_file"],
             ["ctrl+shift+n", "create_new_file"],
             ["ctrl+r", "open_recent_project"],
             ["ctrl+,", "last_palette"],
@@ -64,7 +63,6 @@
             ["ctrl+alt+7", "goto_tab", 6],
             ["ctrl+alt+8", "goto_tab", 7],
             ["ctrl+alt+9", "goto_last_tab"],
-            ["ctrl+`", "open_terminal"],
             ["ctrl+alt+t", "terminal_new"],
             ["ctrl+shift+`", "switch_terminals"],
             ["ctrl+alt+`", "switch_terminals"],
@@ -84,9 +82,7 @@
             ["ctrl+shift+v", "system_paste"],
             ["ctrl+q", "quit"],
             ["ctrl+w", "close_split"],
-            ["ctrl+o", "open_file"],
             ["ctrl+k s", "save_all"],
-            ["ctrl+e", "open_recent"],
             ["ctrl+shift+e", "open_file_tree"],
             ["alt+o", "open_previous_file"],
             ["ctrl+shift+t", "restore_closed_tab"],
@@ -121,19 +117,7 @@
             ["shift+alt+f9", "hint_window_next_widget_style"],
             ["alt+!", "run_task"],
             ["ctrl+tab", "next_tab"],
-            ["ctrl+shift+g s", "show_vcs_status"],
-            ["ctrl+shift+g alt+b", "toggle_inline_vcs_blame"],
             ["ctrl+alt+a ctrl+alt+s", "show_vcs_status"],
-            ["ctrl+shift+g C", "vcs_commit"],
-            ["ctrl+alt+a ctrl+alt+c", "vcs_commit"],
-            ["ctrl+shift+g alt+c", "vcs_commit_all"],
-            ["ctrl+alt+a alt+c", "vcs_commit_all"],
-            ["ctrl+shift+g A", "vcs_amend"],
-            ["ctrl+shift+g F", "vcs_fetch"],
-            ["ctrl+alt+a ctrl+alt+f", "vcs_fetch"],
-            ["ctrl+shift+g P", "vcs_push"],
-            ["ctrl+shift+g d", "toggle_inline_vcs_diff"],
-            ["ctrl+alt+a ctrl+alt+p", "vcs_push"],
             ["ctrl+shift+tab", "previous_tab"],
             ["ctrl+page_down", "science_next_buffer"],
             ["ctrl+page_up", "science_previous_buffer"],
@@ -168,7 +152,11 @@
             [["ctrl+k alt+d", "Insert current date (iso-8601)"], ["shell_execute_insert", "date", "--iso-8601"]],
             ["alt+=", "expand_centered_view"],
             ["alt+-", "shrink_centered_view"],
-            [["ctrl+k D", "Insert current date with seconds (iso-8601)"], ["shell_execute_insert", "date", "--iso-8601=seconds"]]
+            [["ctrl+k D", "Insert current date with seconds (iso-8601)"], ["shell_execute_insert", "date", "--iso-8601=seconds"]],
+            ["ctrl+p", "find_file"],
+            ["ctrl+shift+g", "science_git_menu"],
+            ["ctrl+e", "find_file"],
+            ["ctrl+o", "open_file_mini"]
         ]
     },
     "normal": {
@@ -194,13 +182,10 @@
             ["ctrl+w", "close_file"],
             ["ctrl+s", "save_file"],
             ["ctrl+l", "scroll_view_center_cycle"],
-            ["ctrl+n", "goto_next_match"],
-            ["ctrl+p", "goto_prev_match"],
             ["alt+f5", "goto_next_change"],
             ["shift+alt+f5", "goto_prev_change"],
             ["ctrl+k d", "show_vcs_change"],
             ["ctrl+b", "move_to_char", "move_or_select_to_char_left"],
-            ["ctrl+t", "move_to_char", "move_or_select_to_char_right"],
             ["ctrl+x", "cut"],
             ["ctrl+c", "copy"],
             ["alt+C", "copy_file_name"],
@@ -296,7 +281,6 @@
             ["alt+shift+up", "add_cursor_up"],
             ["alt+shift+down", "add_cursor_down"],
             ["alt+shift+f12", "goto_type_definition"],
-            ["shift+f3", "goto_prev_match"],
             ["shift+f10", "toggle_syntax_highlighting"],
             ["shift+f12", "references"],
             ["shift+left", "select_left"],
@@ -313,7 +297,6 @@
             ["alt+shift+e", "select_line"],
             ["shift+tab", "unindent"],
             ["f2", "rename_symbol"],
-            ["f3", "goto_next_match"],
             ["ctrl+f9", "toggle_highlight_columns"],
             ["f12", "goto_definition"],
             ["ctrl+shift+o", "show_symbols"],
@@ -338,7 +321,6 @@
             [["ctrl+shift+a", "Enter select mode"], "enter_mode", "select"],
             ["ctrl+alt+o", "open_file_links"],
             ["ctrl+shift+v", "markdown_preview"],
-
             [["\"", "Smart insert pair \"\""], "smart_insert_pair", "\"", "\""],
             [["'", "Smart insert pair ''"], "smart_insert_pair", "'", "'"],
             [["`", "Smart insert pair ``"], "smart_insert_pair", "`", "`"],
@@ -358,7 +340,6 @@
             [["»", "Smart close pair «»"], "smart_insert_pair_close", "«", "»"],
             [["¿", "Smart insert pair ¿?"], "smart_insert_pair", "¿", "?"],
             [["¡", "Smart insert pair ¡!"], "smart_insert_pair", "¡", "!"],
-
             ["alt+0", "add_integer_argument_digit", 0],
             ["alt+1", "add_integer_argument_digit", 1],
             ["alt+2", "add_integer_argument_digit", 2],
@@ -368,7 +349,15 @@
             ["alt+6", "add_integer_argument_digit", 6],
             ["alt+7", "add_integer_argument_digit", 7],
             ["alt+8", "add_integer_argument_digit", 8],
-            ["alt+9", "add_integer_argument_digit", 9]
+            ["alt+9", "add_integer_argument_digit", 9],
+            ["ctrl+t", "open_terminal"],
+            ["ctrl+p", "find_file"],
+            ["ctrl+shift+g", "science_git_menu"],
+            ["f1", "open_command_palette"],
+            ["ctrl+o", "open_file_mini"],
+            ["ctrl+n", "create_new_file"],
+            ["shift+f3", "goto_prev_match"],
+            ["f3", "goto_next_match"]
         ]
     },
     "select": {
@@ -396,7 +385,6 @@
             ["alt+page_up", "science_previous_pane"],
             ["alt+page_down", "science_next_pane"],
             ["ctrl+b", "move_to_char", "select_to_char_left"],
-            ["ctrl+t", "move_to_char", "select_to_char_right"],
             ["alt+{", "select_par_begin"],
             ["alt+}", "select_par_end"],
             [["shift+space", "Enter normal mode"], "enter_mode", "normal"],
@@ -405,7 +393,12 @@
             [["escape", "Enter normal mode"], ["enter_mode", "normal"], ["cancel"]],
             [["ctrl+g", "Go to line"], ["enter_mode", "normal"], ["cancel"], ["goto"]],
             [["ctrl+f", "Find"], ["enter_mode", "normal"], ["find"]],
-            [["ctrl+shift+f", "Find in files"], ["enter_mode", "normal"], ["find_in_files"]]
+            [["ctrl+shift+f", "Find in files"], ["enter_mode", "normal"], ["find_in_files"]],
+            ["ctrl+t", "open_terminal"],
+            ["ctrl+p", "find_file"],
+            ["ctrl+shift+g", "science_git_menu"],
+            ["f1", "open_command_palette"],
+            ["ctrl+o", "open_file_mini"]
         ]
     },
     "home": {
@@ -418,7 +411,6 @@
             ["e", "find_file"],
             ["ctrl+shift+n", "create_new_file"],
             ["n", "create_new_file"],
-            ["ctrl+o", "open_file"],
             ["o", "open_file"],
             ["ctrl+r", "open_recent_project"],
             ["r", "open_recent_project"],
@@ -436,8 +428,14 @@
             ["page_down", "home_menu_pagedown"],
             ["home", "home_menu_top"],
             ["end", "home_menu_bottom"],
-            ["enter", "home_menu_activate"]
-        ]
+            ["enter", "home_menu_activate"],
+            ["ctrl+t", "open_terminal"],
+            ["ctrl+p", "find_file"],
+            ["ctrl+shift+g", "science_git_menu"],
+            ["f1", "open_command_palette"],
+            ["ctrl+o", "open_file_mini"]
+        ],
+        "name": "FLOW"
     },
     "mini_editor": {
         "inherit": "project",

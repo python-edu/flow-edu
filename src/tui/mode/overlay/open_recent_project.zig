@@ -9,7 +9,7 @@ const tui = @import("../../tui.zig");
 pub const Type = @import("palette.zig").Create(@This());
 const module_name = @typeName(@This());
 
-pub const label = "Search projects";
+pub const label = "Recent projects";
 pub const name = " project";
 pub const description = "project";
 pub const preserve_entry_order = true;
@@ -35,6 +35,7 @@ pub fn load_entries_with_args(palette: *Type, ctx: command.Context) !usize {
     if (!(cbor.match(ctx.args.buf, .{ "PRJ", "recent_projects", tp.extract_cbor(&items_cbor) }) catch false))
         return error.InvalidRecentProjects;
 
+    try palette.entries.append(palette.allocator, .{ .label = try palette.allocator.dupe(u8, "Open file or folder by path..."), .open = false });
     var iter: []const u8 = items_cbor;
     var len = try cbor.decodeArrayHeader(&iter);
     while (len > 0) : (len -= 1) {
@@ -88,13 +89,16 @@ fn select(list_box: **Type.ListBoxType, button: *Type.ButtonType, _: Type.Pos) v
     var iter = button.opts.label;
     if (!(cbor.matchString(&iter, &name_) catch false)) return;
     tp.self_pid().send(.{ "cmd", "exit_overlay_mode" }) catch |e| list_box.*.opts.ctx.logger.err("open_recent_project", e);
-    tp.self_pid().send(.{ "cmd", "change_project", .{name_} }) catch |e| list_box.*.opts.ctx.logger.err("open_recent_project", e);
+    if (std.mem.eql(u8, name_, "Open file or folder by path...")) {
+        tp.self_pid().send(.{ "cmd", "open_file_mini" }) catch |e| list_box.*.opts.ctx.logger.err("open_recent_project", e);
+    } else tp.self_pid().send(.{ "cmd", "change_project", .{name_} }) catch |e| list_box.*.opts.ctx.logger.err("open_recent_project", e);
 }
 
 pub fn delete_item(list_box: *Type.ListBoxType, button: *Type.ButtonType) bool {
     var name_: []const u8 = undefined;
     var iter = button.opts.label;
     if (!(cbor.matchString(&iter, &name_) catch false)) return false;
+    if (std.mem.eql(u8, name_, "Open file or folder by path...")) return false;
     command.executeName("close_project", command.fmt(.{name_})) catch |e| list_box.*.opts.ctx.logger.err(module_name, e);
     return true; //refresh list
 }

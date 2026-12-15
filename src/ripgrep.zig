@@ -146,7 +146,7 @@ const Process = struct {
     fn start(self: *Process) tp.result {
         errdefer self.deinit();
         _ = tp.set_trap(true);
-        var argv_buf: [10][]const u8 = undefined;
+        var argv_buf: [24][]const u8 = undefined;
         var argv: std.ArrayList([]const u8) = .initBuffer(&argv_buf);
         argv.appendAssumeCapacity(get_ripgrep());
         // argv.appendAssumeCapacity("--line-buffered");
@@ -166,6 +166,10 @@ const Process = struct {
             .no_ignore => &.{"--no-ignore"},
             .all => &.{ "--hidden", "--no-ignore", "--glob=!.git" },
         });
+        if (self.filter == .default or self.filter == .hidden) argv.appendSliceAssumeCapacity(&.{
+            "--glob=!**/.venv/**", "--glob=!**/__pycache__/**", "--glob=!**/node_modules/**", "--glob=!**/.cache/**",
+        });
+        argv.appendSliceAssumeCapacity(&.{ "--glob=!*.qcow2", "--glob=!*.vdi", "--glob=!*.vmdk" });
         argv.appendAssumeCapacity("-e");
         argv.appendAssumeCapacity(self.query);
         argv.appendAssumeCapacity("./."); // never search stdin

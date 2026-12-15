@@ -464,7 +464,7 @@ pub fn Create(options: type) type {
 
             pub fn palette_menu_down(self: *Self, _: Ctx) Result {
                 if (self.total_items == 0) return;
-                const wrap = @hasDecl(options, "cyclic_navigation") and options.cyclic_navigation and std.mem.eql(u8, tui.config().input_mode, "helix2");
+                const wrap = @hasDecl(options, "cyclic_navigation") and options.cyclic_navigation;
                 const sel = if (self.selected) |sel| if (wrap) (sel + 1) % self.total_items else @min(sel + 1, self.total_items - 1) else 0;
                 self.select_index(sel, .jump);
             }
@@ -472,7 +472,7 @@ pub fn Create(options: type) type {
 
             pub fn palette_menu_up(self: *Self, _: Ctx) Result {
                 if (self.total_items == 0) return;
-                const wrap = @hasDecl(options, "cyclic_navigation") and options.cyclic_navigation and std.mem.eql(u8, tui.config().input_mode, "helix2");
+                const wrap = @hasDecl(options, "cyclic_navigation") and options.cyclic_navigation;
                 const sel = self.selected orelse 0;
                 self.select_index(if (wrap and sel == 0) self.total_items - 1 else sel -| 1, .jump);
             }

@@ -30,10 +30,18 @@ def terminal_venv():
     print('Space t: real interpreter with and without inherited venv: PASS', flush=True)
 
 
+def git_action(s, f, index):
+    keys(s,[b" ", b"g"],f)
+    f.feed(s.drain(.3))
+    assert "Git status" in screen(f), screen(f)
+    keys(s, [b"\x1b[B"] * index + [b"\r"], f)
+    f.feed(s.drain(.4))
+
+
 def git_views():
     with Sandbox() as s:
         f = start(s, 'alpha\n')
-        keys(s,[b' ',b'g',b's'],f)
+        git_action(s, f, 0)
         assert 'Not a Git repository' in screen(f), screen(f)
     with Sandbox() as s:
         def git(*args):
@@ -48,11 +56,11 @@ def git_views():
         assert 'Git status' in screen(f) and 'Git diff' in screen(f) and 'Git push' not in screen(f), screen(f)
         keys(s,[b'\x1b'],f)
         before=git('rev-parse','HEAD'); index=(s.root/'.git/index').read_bytes(); status=git('--no-optional-locks','status','--porcelain')
-        for k, expected in ((b's','M sample.txt'),(b'b','science'),(b'd','+changed'),(b'L','Second fixture')):
-            keys(s,[b' ',b'g',k],f); f.feed(s.drain(.3))
+        for k, expected in ((0,'M sample.txt'),(4,'science'),(3,'+changed'),(2,'Second fixture')):
+            git_action(s, f, k)
             assert expected in screen(f), (k,screen(f))
             keys(s,[b'\x1b'],f)
-        keys(s,[b' ',b'g',b'l'],f)
+        git_action(s, f, 1)
         assert 'Second fixture' in screen(f) and 'Initial fixture' in screen(f),screen(f)
         keys(s,[b'\r'],f); f.feed(s.drain(.4))
         assert '+second' in screen(f) and 'Second fixture' in screen(f), screen(f)

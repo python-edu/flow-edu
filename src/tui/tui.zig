@@ -234,6 +234,7 @@ pub const PasteRequester = union(enum) {
         selection: ?Buffer.Selection,
         cursel_signature: u64,
         select_mode: bool,
+        helix2_profile: bool,
         after: bool,
     },
     vt: struct { id: u64, selection: Terminal.Selection },
@@ -1365,7 +1366,7 @@ pub fn request_paste(source_type: PasteEvent.SourceType, requester: PasteRequest
             self.logger.err("paste", e);
     }
 
-    if (request.source_type == .clipboard and request.requester == .helix_clipboard) {
+    if (request.source_type == .clipboard and request.requester != .vt) {
         if (local_clipboard_text(self.allocator)) |text| {
             defer self.allocator.free(text);
             if (text.len == 0) {
@@ -1484,13 +1485,13 @@ fn deliver_paste(self: *Self, request: PasteRequest, event: PasteEvent) !void {
         .focus => return self.dispatch_paste(event),
         .helix_clipboard => |dest| {
             if (self.keyboard_focus != null or self.input_mode_outer_ != null or
-                !std.mem.eql(u8, config().input_mode, "helix2")) return;
+                !std.mem.eql(u8, config().input_mode, if (dest.helix2_profile) "helix2" else "helix")) return;
             const editor = get_active_editor() orelse return;
             const b = editor.buffer orelse return;
             const primary = editor.get_primary();
             if (b.id != dest.id or b.version() != dest.version or
                 !primary.cursor.eql(dest.cursor) or !std.meta.eql(primary.selection, dest.selection)) return;
-            if (!std.mem.eql(u8, get_mode(), if (dest.select_mode) "SEL" else "HX2") or
+            if (!std.mem.eql(u8, get_mode(), if (dest.select_mode) "SEL" else if (dest.helix2_profile) "HX2" else "HELIX") or
                 helix_clipboard_signature(editor) != dest.cursel_signature) return;
             if (event.content.len == 0) return;
             return command.executeName(if (dest.after) "paste_after" else "paste_clipboard_before", command.fmt(.{event.content}));
@@ -2079,6 +2080,7 @@ fn enter_overlay_mode_create(self: *Self, mode: type, ctx: command.Context, args
         widget.focus();
     if (self.mini_mode_) |_| try cmds.exit_mini_mode(self, ctx);
     if (self.input_mode_outer_) |_| try cmds.exit_overlay_mode(self, ctx);
+    if (mainview()) |mv| mv.hide_filelist_for_overlay();
     const new_mode = try @call(.auto, mode.create, .{self.allocator} ++ args);
     self.input_mode_outer_ = self.input_mode_;
     self.input_mode_ = new_mode;
@@ -2094,6 +2096,7 @@ fn enter_overlay_mode_with_args(self: *Self, mode: type, ctx: command.Context) c
         widget.focus();
     if (self.mini_mode_) |_| try cmds.exit_mini_mode(self, ctx_);
     if (self.input_mode_outer_) |_| try cmds.exit_overlay_mode(self, ctx_);
+    if (mainview()) |mv| mv.hide_filelist_for_overlay();
     const new_mode = try mode.create_with_args(self.allocator, ctx);
     self.input_mode_outer_ = self.input_mode_;
     self.input_mode_ = new_mode;
@@ -2980,7 +2983,17 @@ const cmds = struct {
     }
     pub const insert_command_name_meta: Meta = .{ .description = "Show active keybindings" };
 
+    fn is_home_project() bool {
+        const path = tp.env.get().str("project");
+        var buf: [std.fs.max_path_bytes]u8 = undefined;
+        return std.mem.eql(u8, project_manager.abbreviate_home(&buf, path), "~");
+    }
+
     pub fn find_file(self: *Self, ctx: Ctx) Result {
+        if (is_home_project()) {
+            message("Home is not indexed; browse files or open a folder", .{});
+            return open_file_tree(self, ctx);
+        }
         return self.enter_overlay_mode(@import("mode/overlay/open_recent.zig").Type, ctx);
     }
     pub const find_file_meta: Meta = .{ .description = "Find file" };
@@ -3011,13 +3024,13 @@ const cmds = struct {
     }
     pub const helix2_git_info_meta: Meta = .{ .description = "Read-only Git information", .arguments = &.{.string} };
 
+    pub fn science_git_menu(self: *Self, _: Ctx) Result {
+        return helix2_git_info(self, .fmt(.{"menu"}));
+    }
+    pub const science_git_menu_meta: Meta = .{ .description = "Git information menu" };
+
     pub fn show_vcs_status(self: *Self, ctx: Ctx) Result {
-        if (std.mem.eql(u8, self.config_.input_mode, "helix2")) return helix2_git_info(self, .empty_from(ctx));
-        var file_path: []const u8 = undefined;
-        var line: usize = undefined;
-        if (try ctx.args.match(.{ tp.extract(&file_path), tp.extract(&line) }))
-            return self.enter_overlay_mode_with_args(@import("mode/overlay/vcs_status.zig").Type, ctx);
-        return self.enter_overlay_mode(@import("mode/overlay/vcs_status.zig").Type, ctx);
+        return helix2_git_info(self, .empty_from(ctx));
     }
     pub const show_vcs_status_meta: Meta = .{ .description = "Show git status" };
 
@@ -3073,7 +3086,7 @@ const cmds = struct {
     pub fn open_recent_project(_: *Self, _: Ctx) Result {
         try project_manager.request_recent_projects();
     }
-    pub const open_recent_project_meta: Meta = .{ .description = "Open project" };
+    pub const open_recent_project_meta: Meta = .{ .description = "Recent projects" };
 
     pub fn switch_buffers(self: *Self, ctx: Ctx) Result {
         return self.enter_overlay_mode(@import("mode/overlay/buffer_palette.zig").Type, ctx);
@@ -3250,6 +3263,10 @@ const cmds = struct {
     pub const find_meta: Meta = .{ .description = "Find" };
 
     pub fn find_in_files(self: *Self, ctx: Ctx) Result {
+        if (is_home_project()) {
+            message("Choose a project folder before searching its contents", .{});
+            return open_file_mini(self, ctx);
+        }
         if (!@import("bin_path").can_execute(self.allocator, "rg")) {
             message("Project search requires ripgrep (rg)", .{});
             return;
@@ -3360,15 +3377,14 @@ const cmds = struct {
                 }
             }
         }
-        if (std.mem.eql(u8, self.config_.input_mode, "helix2")) return find_file(self, ctx);
-        return enter_mini_mode(self, @import("mode/mini/open_file.zig"), ctx);
+        return find_file(self, ctx);
     }
     pub const open_file_meta: Meta = .{ .description = "Open file" };
 
     pub fn open_file_mini(self: *Self, ctx: Ctx) Result {
         return enter_mini_mode(self, @import("mode/mini/open_file.zig"), ctx);
     }
-    pub const open_file_mini_meta: Meta = .{};
+    pub const open_file_mini_meta: Meta = .{ .description = "Open file or folder by path" };
 
     pub fn navigate_file_link(_: *Self, ctx: Ctx) Result {
         var link_text: []const u8 = undefined;
@@ -3450,6 +3466,7 @@ const cmds = struct {
         if (self.mini_mode_) |_| try exit_mini_mode(self, ctx_);
         if (self.input_mode_outer_) |_| try exit_overlay_mode(self, ctx_);
         if (self.input_mode_outer_ != null) @panic("exit_overlay_mode failed");
+        if (mode == @import("mode/mini/open_file.zig")) if (mainview()) |mv| mv.hide_filelist_for_overlay();
         const input_mode_, const mini_mode_ = try mode.create(self.allocator, ctx);
         self.input_mode_outer_ = self.input_mode_;
         self.input_mode_ = input_mode_;
@@ -3922,7 +3939,7 @@ fn probe_file_link(file_path: []const u8, link_text: []const u8) void {
     var buf: [std.fs.max_path_bytes + 64]u8 = undefined;
     probe(file_path, .{
         .file = .{ .bytes = cbor.fmt(&buf, .{ "cmd", "navigate_file_link", .{link_text} }) },
-        .other = .{ .bytes = tp.message.fmt(.{ "cmd", if (std.mem.eql(u8, config().input_mode, "helix2")) "find_file" else "open_file_mini" }).buf },
+        .other = .{ .bytes = tp.message.fmt(.{ "cmd", "find_file" }).buf },
     });
 }
 

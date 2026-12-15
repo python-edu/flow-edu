@@ -1,6 +1,6 @@
 # Flow Science — project status
 
-Checkpoint: 2026-12-14, evaluation 0.0.18. Start the next conversation here, then read REQUIREMENTS.md, HELIX2.md, BUILD.md and TESTING.md. Do not restart from upstream or implement already completed features again.
+Checkpoint: 2026-12-15, evaluation candidate 0.0.19. Start the next conversation here, then read REQUIREMENTS.md, HELIX2.md, BUILD.md and TESTING.md. Do not restart from upstream or implement already completed features again.
 
 ## Sources and installations
 
@@ -40,3 +40,14 @@ Before instructing the user, execute and verify in the assistant environment. Ne
 - 0.0.17: approved final usability refinements: unusual CSV delimiters, read-only project Git views, gf file picker fallback and Space+t terminal. Last confirmed user source commit remains 7886da8e (0.0.14); 0.0.15 and 0.0.16 update instructions were given but no subsequent Git log has been pasted. Determine actual current code version before choosing patch chain. 0.0.17 patch replay matched 426 tracked files. Physical clipboard, Windows/macOS, upstream exhaustive tests, and public license/provenance review remain open.
 
 - 0.0.18: user confirmed 0.0.17 test installation but not source commit; last pasted source HEAD 7886da8e (0.0.14). Git info now follows active file, including external and nested repositories. All HX2 prefix menus share width and origin. Update source according to actual code version; GitHub workflow included separately, no remote access or push performed here.
+
+Last confirmed user commit: `d3726fbf`, 0.0.18; no GitHub publication confirmed.
+
+## 0.0.19 shared-profile behavior
+
+- Shared functions and palettes are independent of input profile; editing semantics and shortcuts remain profile-specific. Flow uses Ctrl+P (file search), Ctrl+O (path), Ctrl+T (terminal), Ctrl+Shift+G (read-only Git chooser). Helix/HX2 use Space+t and Space+g. Flow retains its existing Tab acceptance; HX2 retains cyclic Tab.
+- Open recent projects displays previous directories plus a path-opening entry. In HOME, filename search opens the tree rather than recursively indexing the entire home; content search requests a project directory. Default ripgrep filters exclude common venv/cache directories and VM images.
+- Opening selection palettes replaces the previous overlay and hides old result/info panels. Do not terminate an existing shell just because a palette opens. Common geometry applies to primary palettes and prefix hints, with command/completion exceptions.
+- Git chooser: arrows, Enter, Escape. Selecting a commit from oneline history opens details. Git operations that modify a repository belong in the terminal.
+- Markdown spelling excludes link labels and destinations; ordinary prose remains checked. Start-screen profile labels are distinct.
+- This is a Linux evaluation build, not a complete VS Code replacement. The full Ctrl+H replacement dialog is not implemented. Windows/macOS native builds and interactive acceptance remain open.

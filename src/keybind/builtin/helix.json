@@ -28,7 +28,6 @@
             ["ctrl+s", "save_selection"],
             ["ctrl+a", "increment"],
             ["ctrl+x", "decrement"],
-
             ["ctrl+^", "open_previous_file"],
             ["ctrl+w v", "add_split"],
             ["ctrl+w c", "toggle_centered_view"],
@@ -41,15 +40,12 @@
             ["ctrl+w F", "goto_file_split"],
             ["ctrl+w q", "close_split"],
             ["ctrl+w o", "close_other_splits"],
-
             ["alt+.", "repeat_last_motion"],
             ["alt+d", "delete_backward"],
             ["alt+c", "change_backward_helix"],
-
             ["alt+s", "split_selection_on_newline"],
             ["alt+-", "merge_selections"],
             ["alt+_", "merge_consecutive_selections"],
-
             ["alt+;", "flip_selections"],
             ["alt+o", "expand_selection"],
             ["alt+up", "expand_selection"],
@@ -59,23 +55,20 @@
             ["alt+left", "select_prev_sibling"],
             ["alt+n", "select_next_sibling"],
             ["alt+right", "select_next_sibling"],
-
             ["alt+e", "move_parent_node_end"],
             ["alt+b", "move_parent_node_start"],
             ["alt+a", "select_all_siblings"],
-
             ["alt+x", "shrink_to_line_bounds"],
             ["alt+u", "undo"],
             ["alt+,", "remove_primary_selection"],
-
             ["alt+I", "select_all_children"],
             ["alt+shift+down", "select_all_children"],
             ["alt+U", "redo"],
             ["alt+J", "join_selections_space"],
-            ["alt+(", "rotate_selection_contents_backward"], ["alt+)", "rotate_selection_contents_forward"],
+            ["alt+(", "rotate_selection_contents_backward"],
+            ["alt+)", "rotate_selection_contents_forward"],
             ["alt+|", "shell_pipe_to"],
             ["alt+!", "shell_append_output"],
-
             ["F", "move_to_char", "select_to_char_left_helix"],
             ["T", "move_to_char", "select_till_char_left_helix"],
             ["B", "move_prev_long_word_start"],
@@ -86,57 +79,42 @@
             ["W", "move_next_long_word_start"],
             ["t", "move_to_char", "select_till_char_right_helix"],
             ["f", "move_to_char", "select_to_char_right_helix"],
-
             ["I", ["enter_mode", "insert"], ["smart_move_begin"]],
             ["A", ["enter_mode", "insert"], ["move_end"]],
             ["O", ["enter_mode", "insert"], ["smart_insert_line_before"]],
-
             ["C", "add_cursor_down"],
             ["alt+C", "add_cursor_up"],
-
             ["S", "split_selection"],
             ["X", "extend_to_line_bounds"],
             ["?", "rfind"],
             ["N", "goto_prev_match"],
             ["*", "search_selection"],
-
             ["~", "switch_case"],
             ["`", "to_lower"],
             ["alt+`", "to_upper"],
-
             ["r", "replace"],
             ["P", "paste_clipboard_before"],
             ["R", "replace_selections_with_clipboard"],
             ["p", "paste_after"],
-
             [">", "indent"],
             ["<", "unindent"],
-
             ["J", "join_selections"],
-
             [":", "open_command_palette"],
-
             ["&", "align_selections"],
             ["_", "trim_selections"],
-
             ["(", "rotate_selections_backward"],
             [")", "rotate_selections_forward"],
-
             ["\"", "select_register"],
             ["|", "shell_pipe"],
             ["!", "shell_insert_output"],
             ["$", "shell_keep_pipe"],
-
             ["h", "move_left"],
             ["j", "move_down"],
             ["k", "move_up"],
             ["l", "move_right"],
-
             ["home", "move_begin"],
             ["end", "move_end"],
-
             ["v", "enter_mode", "select"],
-
             ["G", "goto_line"],
             ["g g", "goto_line_vim"],
             ["g e", "move_buffer_end"],
@@ -159,25 +137,20 @@
             ["g .", "goto_last_modification"],
             ["g w", "goto_word"],
             ["g D", "goto_declaration"],
-
             ["i", "enter_mode", "insert"],
             ["a", ["enter_mode", "insert"], ["move_right"]],
             ["o", ["enter_mode", "insert"], ["smart_insert_line_after"]],
-
             ["d", "cut_forward_internal_inclusive"],
             ["c", ["enable_selection"], ["enter_mode", "insert"], ["cut_forward_internal_inclusive"]],
-
             ["s", "select_regex"],
             [";", "collapse_selections"],
             ["x", "extend_line_below"],
-
             ["m m", "match_brackets"],
             ["m a", "match", "select_textobject_around"],
             ["m i", "match", "select_textobject_inner"],
             ["m d", "match", "surround_delete"],
             ["m r", "match", "surround_replace"],
             ["m s", "match", "surround_add"],
-
             ["[ D", "goto_first_diag"],
             ["[ G", "goto_first_change"],
             ["[ T", "goto_prev_test"],
@@ -190,7 +163,6 @@
             ["[ e", "goto_prev_entry"],
             ["[ p", "move_par_begin"],
             ["[ space", "add_newline_above"],
-
             ["] D", "goto_last_diag"],
             ["] G", "goto_last_change"],
             ["] T", "goto_next_test"],
@@ -203,37 +175,27 @@
             ["] e", "goto_next_entry"],
             ["] p", "move_par_end"],
             ["] space", "add_newline_below"],
-
             ["/", "find"],
             ["n", "goto_next_match"],
-
             ["u", "undo"],
             ["U", "redo"],
-
             ["y", ["enable_selection"], ["copy_helix"], ["enter_mode", "normal"]],
             ["%", "select_all"],
-
             ["q", "record_macro"],
             ["Q", "replay_macro"],
-
             ["=", "format_selections"],
-
             [",", "keep_primary_selection"],
-
             ["escape", "cancel"],
-
             ["page_up", "move_scroll_page_up"],
             ["page_down", "move_scroll_page_down"],
-
             ["space F", "find_file"],
             ["space e", "open_file_tree"],
             ["space S", "workspace_symbol_picker"],
             ["space D", "show_diagnostics"],
-            ["space P", "system_paste"],
+            ["space P", "helix2_system_paste_before"],
             ["space R", "replace_selections_with_clipboard"],
             ["space ?", "open_command_palette"],
             ["space f", "find_file"],
-            ["space g", "show_vcs_status"],
             ["space b", "switch_buffers"],
             ["space j", "jumplist_picker"],
             ["space s", "show_symbols"],
@@ -241,13 +203,12 @@
             ["space a", "code_action"],
             ["space '", "last_palette"],
             ["space y", "copy"],
-            ["space p", "system_paste_after"],
+            ["space p", "helix2_system_paste_after"],
             ["space /", "find_in_files"],
             ["space k", "hover"],
             ["space r", "rename_symbol"],
             ["space h", "select_references_to_symbol_under_cursor"],
             ["space c", "toggle_comment"],
-
             ["0", "add_integer_argument_digit", 0],
             ["1", "add_integer_argument_digit", 1],
             ["2", "add_integer_argument_digit", 2],
@@ -257,7 +218,11 @@
             ["6", "add_integer_argument_digit", 6],
             ["7", "add_integer_argument_digit", 7],
             ["8", "add_integer_argument_digit", 8],
-            ["9", "add_integer_argument_digit", 9]
+            ["9", "add_integer_argument_digit", 9],
+            ["space g", "science_git_menu"],
+            ["space t", "open_terminal"],
+            ["ctrl+`", "unbind"],
+            ["ctrl+t", "unbind"]
         ]
     },
     "insert": {
@@ -279,7 +244,9 @@
             ["ctrl+c", "enter_mode", "normal"],
             ["ctrl+o", "run_ls"],
             ["ctrl+k", "delete_to_end"],
-            ["escape", "enter_mode", "normal"]
+            ["escape", "enter_mode", "normal"],
+            ["ctrl+`", "unbind"],
+            ["ctrl+t", "unbind"]
         ]
     },
     "select": {
@@ -293,7 +260,6 @@
             ["alt+page_down", "science_next_pane"],
             ["ctrl+page_up", "science_previous_buffer"],
             ["ctrl+page_down", "science_next_buffer"],
-
             ["ctrl+b", "select_page_up"],
             ["ctrl+f", "select_page_down"],
             ["ctrl+u", "select_half_page_up"],
@@ -302,29 +268,20 @@
             ["z c", "scroll_view_center"],
             ["z z", "scroll_view_center"],
             ["z b", "scroll_view_bottom"],
-
             ["ctrl+c", "toggle_comment"],
-
             ["ctrl+i", "jump_forward"],
             ["ctrl+o", "jump_back"],
             ["ctrl+s", "save_selection"],
-
             ["ctrl+a", "increment"],
             ["ctrl+x", "decrement"],
-
             ["ctrl+^", "open_previous_file"],
-
             ["alt+.", "repeat_last_motion"],
-
             ["alt+`", "switch_to_uppercase"],
-
             ["alt+d", "delete_backward"],
             ["alt+c", ["enter_mode", "insert"], ["delete_backward"]],
-
             ["alt+s", "split_selection_on_newline"],
             ["alt+-", "merge_selections"],
             ["alt+_", "merge_consecutive_selections"],
-
             ["alt+;", "flip_selections"],
             ["alt+o", "expand_selection"],
             ["alt+i", "shrink_selection"],
@@ -334,35 +291,23 @@
             ["alt+down", "shrink_selection"],
             ["alt+left", "select_prev_sibling"],
             ["alt+right", "select_next_sibling"],
-
             ["alt+e", "extend_parent_node_end"],
             ["alt+b", "extend_parent_node_start"],
             ["alt+a", "select_all_siblings"],
-
             ["alt+x", "shrink_to_line_bounds"],
-
             ["alt+u", "undo"],
-
             ["alt+,", "remove_primary_selection"],
-
             ["C", "add_cursor_down"],
             ["alt+C", "add_cursor_up"],
-
             ["alt+I", "select_all_children"],
             ["alt+shift+down", "select_all_children"],
-
             ["alt+U", "redo"],
-
             ["alt+J", "join_selections_space"],
-
             ["alt+(", "rotate_selection_contents_backward"],
             ["alt+)", "rotate_selection_contents_forward"],
-
             ["alt+|", "shell_pipe_to"],
             ["alt+!", "shell_append_output"],
-
             ["~", "switch_case"],
-
             ["F", "move_to_char", "extend_to_char_left_helix"],
             ["T", "move_to_char", "extend_till_char_left_helix"],
             ["B", "extend_prev_long_word_start"],
@@ -373,46 +318,31 @@
             ["W", "extend_next_long_word_start"],
             ["t", "move_to_char", "extend_till_char_right_helix"],
             ["f", "move_to_char", "extend_to_char_right_helix"],
-
             ["G", "select_to_line"],
-
             ["I", ["enter_mode", "insert"], ["smart_move_begin"]],
             ["A", ["enter_mode", "insert"], ["move_end"]],
-
             ["O", ["enter_mode", "insert"], ["smart_insert_line_before"]],
-
             ["S", "split_selection"],
-
             ["X", "extend_to_line_bounds"],
-
             ["?", "rfind"],
-
             ["N", "extend_search_next"],
             ["*", "search_selection"],
-
             ["r", "replace"],
             ["P", "paste_clipboard_before"],
             ["R", ["replace_selections_with_clipboard"], ["enter_mode", "normal"]],
             ["p", "paste_after"],
-
             [">", "indent"],
             ["<", "unindent"],
-
             ["J", "join_selections"],
-
             [":", "open_command_palette"],
-
             ["&", "align_selections"],
             ["_", "trim_selections"],
-
             ["(", "rotate_selections_backward"],
             [")", "rotate_selections_forward"],
-
             ["\"", "select_register"],
             ["|", "shell_pipe"],
             ["!", "shell_insert_output"],
             ["$", "shell_keep_pipe"],
-
             ["h", "select_left_helix"],
             ["j", "select_down"],
             ["k", "select_up"],
@@ -422,13 +352,10 @@
             ["up", "select_up"],
             ["right", "select_right_helix"],
             ["%", "select_all"],
-
             ["`", "switch_to_lowercase"],
-
             ["home", "extend_to_line_start"],
             ["end", "extend_to_line_end"],
             ["v", "enter_mode", "normal"],
-
             ["g g", "select_to_line_vim"],
             ["g e", "select_buffer_end"],
             ["g f", "open_file"],
@@ -450,30 +377,23 @@
             ["g .", "goto_last_modification"],
             ["g w", "goto_word"],
             ["g D", "goto_declaration"],
-
             ["i", "enter_mode", "insert"],
             ["a", ["enter_mode", "insert"], ["move_right"]],
             ["o", ["enter_mode", "insert"], ["smart_insert_line_after"]],
-
             ["d", ["cut"], ["enter_mode", "normal"]],
             ["c", ["enter_mode", "insert"], ["cut"]],
-
             ["s", "select_regex"],
             [";", "collapse_selections"],
-
             ["x", "extend_line_below"],
-
             ["m m", "match_brackets", "helix_sel_mode"],
             ["m a", "match", "select_textobject_around"],
             ["m i", "match", "select_textobject_inner"],
             ["m d", "match", "surround_delete"],
             ["m r", "match", "surround_replace"],
             ["m s", "match", "surround_add"],
-
             ["[ D", "goto_first_diag"],
             ["[ G", "goto_first_change"],
             ["[ T", "goto_prev_test"],
-
             ["[ d", "goto_prev_diagnostic"],
             ["[ g", "goto_prev_change"],
             ["[ f", "goto_prev_function"],
@@ -483,7 +403,6 @@
             ["[ e", "goto_prev_entry"],
             ["[ p", "select_par_begin"],
             ["[ space", "add_newline_above"],
-
             ["] D", "goto_last_diag"],
             ["] G", "goto_last_change"],
             ["] T", "goto_next_test"],
@@ -496,31 +415,22 @@
             ["] e", "goto_next_entry"],
             ["] p", "select_par_end"],
             ["] space", "add_newline_below"],
-
             ["/", "find"],
             ["n", "add_next_match_helix"],
-
             ["u", "undo"],
             ["U", "redo"],
-
             ["y", ["copy_helix"], ["enter_mode", "normal"]],
-
             ["q", "record_macro"],
             ["Q", "replay_macro"],
-
             ["=", "format_selections"],
-
             [",", "keep_primary_selection"],
-
             ["escape", "enter_mode", "normal"],
-
             ["space F", "file_picker_in_current_directory"],
             ["space S", "workspace_symbol_picker"],
             ["space D", "show_diagnostics"],
-            ["space P", "system_paste"],
+            ["space P", "helix2_system_paste_before"],
             ["space R", "replace_selections_with_clipboard"],
             ["space ?", "open_command_palette"],
-
             ["space f", "find_file"],
             ["space b", "switch_buffers"],
             ["space j", "jumplist_picker"],
@@ -529,13 +439,12 @@
             ["space a", "code_action"],
             ["space '", "last_palette"],
             ["space y", "copy"],
-            ["space p", "system_paste_after"],
+            ["space p", "helix2_system_paste_after"],
             ["space /", "find_in_files"],
             ["space k", "hover"],
             ["space r", "rename_symbol"],
             ["space h", "select_references_to_symbol_under_cursor"],
             ["space c", "toggle_comment"],
-
             ["0", "add_integer_argument_digit", 0],
             ["1", "add_integer_argument_digit", 1],
             ["2", "add_integer_argument_digit", 2],
@@ -545,7 +454,11 @@
             ["6", "add_integer_argument_digit", 6],
             ["7", "add_integer_argument_digit", 7],
             ["8", "add_integer_argument_digit", 8],
-            ["9", "add_integer_argument_digit", 9]
+            ["9", "add_integer_argument_digit", 9],
+            ["space g", "science_git_menu"],
+            ["space t", "open_terminal"],
+            ["ctrl+`", "unbind"],
+            ["ctrl+t", "unbind"]
         ]
     },
     "overlay/palette": {
@@ -601,10 +514,8 @@
             ["g e", "home_menu_bottom"],
             ["ctrl+f", "home_menu_pagedown"],
             ["ctrl+b", "home_menu_pageup"],
-
             ["ctrl+i", "jump_forward"],
             ["ctrl+o", "jump_back"],
-
             ["ctrl+^", "open_previous_file"],
             ["ctrl+w v", "add_split"],
             ["ctrl+w c", "toggle_centered_view"],
@@ -617,32 +528,32 @@
             ["ctrl+w F", "goto_file_split"],
             ["ctrl+w q", "close_split"],
             ["ctrl+w o", "close_other_splits"],
-
             ["g f", "open_file"],
             ["g a", "open_previous_file"],
             ["g m", "open_most_recent_file"],
             ["g n", "next_tab"],
             ["g p", "previous_tab"],
             ["g .", "goto_last_modification"],
-
             ["[ D", "goto_first_diag"],
             ["[ d", "goto_prev_diagnostic"],
-
             ["] D", "goto_last_diag"],
             ["] d", "goto_next_diagnostic"],
-
             ["space F", "find_file"],
             ["space e", "open_file_tree"],
             ["space S", "workspace_symbol_picker"],
             ["space D", "show_diagnostics"],
             ["space ?", "open_command_palette"],
             ["space f", "find_file"],
-            ["space g", "show_vcs_status"],
             ["space b", "switch_buffers"],
             ["space j", "jumplist_picker"],
             ["space d", "show_diagnostics"],
             ["space '", "last_palette"],
-            ["space /", "find_in_files"]
-        ]
+            ["space /", "find_in_files"],
+            ["space g", "science_git_menu"],
+            ["space t", "open_terminal"],
+            ["ctrl+`", "unbind"],
+            ["ctrl+t", "unbind"]
+        ],
+        "name": "HELIX"
     }
 }

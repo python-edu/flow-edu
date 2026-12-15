@@ -34,7 +34,7 @@ const style = struct {
         \\find_file
         \\find_in_files
         \\create_new_file
-        \\open_file
+        \\open_file_mini
         \\open_file_tree
         \\open_recent_project
         \\open_command_palette

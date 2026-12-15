@@ -23,6 +23,7 @@ pub const description = "completions";
 pub const icon = "󱎸  ";
 pub const modal_dim = false;
 pub const placement = .top_right;
+pub const keep_science_placement = true;
 
 pub const Entry = struct {
     label: []const u8,
