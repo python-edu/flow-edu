@@ -96,4 +96,4 @@ jobs:
           python scripts/ci_test_pty.py test/helix2_022_pty.py zig-out/bin/flow
       - name: Run regression tests
         if: matrix.target != 'x86_64-linux-musl' || inputs.test_scope != 'editor'
-        run: python scripts/ci_build.py --target ${{ matrix.target }} --phase test --test-scope ${{ inputs.test_scope }}
+        run: python scripts/ci_build.py --target ${{ matrix.target }} --phase test --test-scope ${{ inputs.test_scope == 'editor' && 'full' || inputs.test_scope }}
