@@ -24,8 +24,8 @@ const build_options = @import("build_options");
 const log = @import("log");
 const RcClient = @import("RcClient");
 
-pub const version = "v0.0.21-edu-dev";
-pub const version_info = "Flow Edu 0.0.21 (development)\nUpstream baseline: 13fa7aff\n\nUpstream build metadata:\n" ++ @embedFile("version_info") ++ "\n";
+pub const version = "v0.0.22-edu-dev";
+pub const version_info = "Flow Edu 0.0.22 (development)\nUpstream baseline: 13fa7aff\n\nUpstream build metadata:\n" ++ @embedFile("version_info") ++ "\n";
 pub const version_number: []const u8 = if (version.len > 0 and version[0] == 'v') version[1..] else version;
 
 pub const max_diff_lines: usize = 250000;

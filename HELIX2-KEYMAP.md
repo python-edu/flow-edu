@@ -127,6 +127,8 @@ Generated from 0.0.18 source (`helix.json` plus `helix2.json`). Explicit `unbind
 | `g b` | `["helix2_window_bottom"]` | Helix2 |
 | `g a` | `["open_previous_file"]` | Helix |
 | `g m` | `["open_most_recent_file"]` | Helix |
+| `g u` | `["science_previous_pane"]` | Helix2 |
+| `g z` | `["science_next_pane"]` | Helix2 |
 | `g n` | `["next_tab"]` | Helix |
 | `g p` | `["previous_tab"]` | Helix |
 | `g k` | `["helix2_move_up"]` | Helix2 |
@@ -348,6 +350,8 @@ Generated from 0.0.18 source (`helix.json` plus `helix2.json`). Explicit `unbind
 | `g b` | `["helix2_window_bottom"]` | Helix2 |
 | `g a` | `["open_previous_file"]` | Helix |
 | `g m` | `["open_most_recent_file"]` | Helix |
+| `g u` | `["science_previous_pane"]` | Helix2 |
+| `g z` | `["science_next_pane"]` | Helix2 |
 | `g n` | `["next_tab"]` | Helix |
 | `g p` | `["previous_tab"]` | Helix |
 | `g k` | `["move_up"]` | Helix |

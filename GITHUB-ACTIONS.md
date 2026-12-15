@@ -26,3 +26,7 @@ gh workflow run build.yml -f test_scope=full
 ```
 
 Evaluation uploads remain opt-in (`upload_packages=true` after redistribution review). They occur before regression testing, so a failed test does not discard an uploaded evaluation package. The project targets Linux, Windows and macOS; only the Linux job is enabled for the current iteration.
+
+## Focused editor testing (0.0.22)
+
+Use `gh workflow run build.yml -f test_scope=editor -f upload_packages=true` for navigation and indentation changes. The focused run verifies the HX2 keymap, Python/TOML indentation units and the new PTY suite. Full regression runs include these checks and the existing full suite. The compiler/cache configuration is unchanged. Linux CI is currently enabled for fast iteration; Linux, Windows and macOS remain target platforms.

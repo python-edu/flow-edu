@@ -24,6 +24,10 @@ def audit():
     active = disabled = 0
     missing = []
     for mode, effective in maps():
+        if mode in ('normal', 'select'):
+            for key_name, command in (('g u', 'science_previous_pane'), ('g z', 'science_next_pane'),
+                                      ('g n', 'next_tab'), ('g p', 'previous_tab')):
+                assert effective[key_name][0][1:] == [command], (mode, key_name)
         for k, (row, _) in effective.items():
             args = row[1:]
             commands = [args[0]] if isinstance(args[0], str) else [x[0] for x in args]

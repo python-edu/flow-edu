@@ -43,6 +43,8 @@ Flow Edu 0.0.18 candidate. Helix2 inherits the Flow implementation of Helix (`sr
 | `Space+l` | Focus result list; arrows and Enter open reference; Escape closes References |
 | `Space+y`, `Space+p`, `Space+P` | Copy to system clipboard; paste after/before selection using system clipboard | |
 | `Space+z`, `Space+Z` | Spelling corrections, add word to dictionary |
+| `gu`, `gz` | Previous/next split, cyclic |
+| `gn`, `gp` | Next/previous buffer |
 | `Alt+PageUp/Down` | Previous/next pane |
 | `Ctrl+PageUp/Down` | Previous/next buffer |
 | `F4` | Next profile |
@@ -52,7 +54,7 @@ Flow Edu 0.0.18 candidate. Helix2 inherits the Flow implementation of Helix (`sr
 - Tab: manual completion after text; indent when in leading whitespace, preserve snippet tabstops. Ctrl+x/ Ctrl+Space remain inherited completion bindings in Insert.
 - Automatic buffer completion after two characters; dot triggers member completion, prefix filtering starts at one character after dot. Tab / Shift+Tab cycle, Enter accepts, Esc cancels. Plain functions/methods with matching LSP kind gain parentheses with the cursor inside, including local buffer candidates enriched by the current LSP response. Classes and untyped words do not. Before semantic metadata arrives, a local word remains plain text. F1 full candidate documentation. Short signature automatically for the active candidate. No unsolicited autoimport.
 - Spelling menu: 1–9 choose numbered corrections directly, including keypad; arrows/Enter remain available. Esc cancels. `Space+z` targets first misspelling on current marked row in Normal mode.
-- Enter and `o`: four-space indent after supported Python single-line suite headers. In Normal mode, `i` must never replace a range; only `c` does that.
+- Enter and `o`: preserve indentation and add one configured indent level after supported Python single-line suite headers or TOML array openers. `O` in Helix2 preserves the current line indentation even at column one. In Normal mode, `i` must never replace a range; only `c` does that.
 
 ## Scope and compatibility
 

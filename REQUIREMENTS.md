@@ -6,8 +6,8 @@ Updated 2026-12-14 for evaluation candidate 0.0.18. This is the current requirem
 
 - Upstream: https://github.com/neurocyte/flow, exact commit `13fa7affadecadcf60d75a0676509c21196ee155` (nightly v0.7.2-2240-g13fa7aff). MIT; preserve notices. Public redistribution requires complete dependency/theme/dictionary licensing audit.
 - Project name: Flow Edu. Editing profile name: Helix2, not Science. Configuration namespace: `flow-edu`; migrate old `flow-science` settings explicitly.
-- Current source evaluation candidate: 0.0.21, Linux x86-64 musl, baseline CPU, Zig 0.17.0; see BUILD.md. Never use native CPU for a distribution binary.
-- User repository: `~/flow-edu`, branch `science`; test install: `~/flow-edu-test/flow-edu`. One distribution archive name `flow-edu.tar.gz`, overwrite only the existing test install, not the repo. No automatic push.
+- Current source evaluation candidate: 0.0.22, Linux x86-64 musl, baseline CPU, Zig 0.17.0; see BUILD.md. Never use native CPU for a distribution binary.
+- User repository: `~/flow-edu`, branch `main`; test install: `~/flow-edu-test/flow-edu`. One distribution archive name `flow-edu.tar.gz`, overwrite only the existing test install, not the repo. No automatic push.
 
 ## Core principles
 
@@ -141,3 +141,8 @@ Content search uses the same split layout, not the bottom-line file opener. Curr
 ## Project rename (0.0.21)
 
 Flow Edu replaces the public project name Flow Science. Keep executable `flow`, existing keymaps, theme `onedark-science`, and internal Science module names. New environment prefixes: `FLOW_EDU_` and `DEV_FLOW_EDU_`. Existing configuration may be copied from `flow-science`; do not overwrite existing new settings. No automatic migration or GitHub push.
+
+## 0.0.22 editing refinements
+
+- HX2 `gu`/`gz`: previous/next split, cyclic in visual order; `gn`/`gp` and Ctrl+W bindings remain unchanged. Preserve existing modified PageUp/PageDown shortcuts for terminals that deliver them.
+- Preserve indentation with `o`, `O` and Enter; add a configured indentation level after TOML array openers as well as existing Python suite headers. No LSP dependency. General multiline syntax-aware indentation remains separate.

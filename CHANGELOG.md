@@ -39,3 +39,9 @@ Private evaluation history, exact upstream baseline `13fa7aff`. Each version is 
 - Rename the project to Flow Edu, including runtime identity and CI packages; keep `flow` executable and existing editor modes.
 - Breadth-first file scanning, contiguous matches, virtualized asynchronous results, and corrected relative gutter limit.
 - Full acceptance and renamed build pending.
+
+## 0.0.22 (source candidate)
+
+- HX2: cyclic split navigation with `gu` (previous) and `gz` (next). Existing buffer and Ctrl+W bindings unchanged.
+- TOML array opener indentation with Enter and `o`; preserve HX2 line indentation with `O`.
+- Add focused `editor` CI test scope without changing the existing build-cache key definition.

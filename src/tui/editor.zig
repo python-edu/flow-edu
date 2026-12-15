@@ -7922,22 +7922,25 @@ pub const Editor = struct {
         };
     }
 
-    fn python_suite_extra_indent(self: *Self, root: Buffer.Root, cursor: Cursor) usize {
+    fn syntax_extra_indent(self: *Self, root: Buffer.Root, cursor: Cursor) usize {
         const ft = self.file_type orelse return 0;
-        if (!std.mem.eql(u8, ft.name, "python") or cursor.col == 0 or cursor.col > 4096) return 0;
+        const python = std.mem.eql(u8, ft.name, "python");
+        const toml = std.mem.eql(u8, ft.name, "toml");
+        if ((!python and !toml) or cursor.col == 0 or cursor.col > 4096) return 0;
         var end = cursor;
         end.move_end(root, self.metrics);
         if (!end.eql(cursor)) return 0;
         const text = copy_selection(root, .{ .begin = .{ .row = cursor.row, .col = 0 }, .end = cursor }, self.allocator, self.metrics) catch return 0;
         defer self.allocator.free(text);
-        return if (@import("python_indent.zig").opensSuite(text)) self.indent_size else 0;
+        const opens_block = if (python) @import("python_indent.zig").opensSuite(text) else @import("toml_indent.zig").opensArray(text);
+        return if (opens_block) self.indent_size else 0;
     }
 
     const WSCollapseMode = enum { leave_ws, collapse_ws };
 
     fn cursel_smart_insert_line(self: *Self, root: Buffer.Root, cursel: *CurSel, b_allocator: std.mem.Allocator, mode: WSCollapseMode) !Buffer.Root {
         const row = cursel.cursor.row;
-        const leading_ws = find_first_non_ws(root, row, self.metrics) + self.python_suite_extra_indent(root, cursel.cursor);
+        const leading_ws = find_first_non_ws(root, row, self.metrics) + self.syntax_extra_indent(root, cursel.cursor);
         var sfa_buf: [512]u8 = undefined;
         var sfa: std.heap.BufferFirstAllocator = .init(&sfa_buf, self.allocator);
         const sfa_allocator = sfa.allocator();
@@ -8016,7 +8019,8 @@ pub const Editor = struct {
         const b = try self.buf_for_update();
         var root = b.root;
         for (self.cursels.items) |*cursel_| if (cursel_.*) |*cursel| {
-            const leading_ws = @min(find_first_non_ws(root, cursel.cursor.row, self.metrics), cursel.cursor.col);
+            const line_ws = find_first_non_ws(root, cursel.cursor.row, self.metrics);
+            const leading_ws = if (std.mem.eql(u8, tui.config().input_mode, "helix2")) line_ws else @min(line_ws, cursel.cursor.col);
             try move_cursor_begin(root, &cursel.cursor, self.metrics);
             root = try self.insert(root, cursel, "\n", b.allocator);
             const row = cursel.cursor.row;
@@ -8061,7 +8065,7 @@ pub const Editor = struct {
             var stream: std.Io.Writer.Allocating = .init(sfa_allocator);
             defer stream.deinit();
             try stream.writer.writeAll("\n");
-            try self.generate_leading_ws(&stream.writer, leading_ws + self.python_suite_extra_indent(root, cursel.cursor));
+            try self.generate_leading_ws(&stream.writer, leading_ws + self.syntax_extra_indent(root, cursel.cursor));
             if (stream.written().len > 0)
                 root = try self.insert(root, cursel, stream.written(), b.allocator);
             root = self.collapse_trailing_ws_line(root, row, b.allocator);

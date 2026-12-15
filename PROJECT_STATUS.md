@@ -1,11 +1,11 @@
 # Flow Edu — project status
 
-Checkpoint: 2026-12-15, 0.0.21 renamed source candidate; renamed executable not yet built. Start the next conversation here, then read REQUIREMENTS.md, HELIX2.md, BUILD.md and TESTING.md. Do not restart from upstream or implement already completed features again.
+Checkpoint: 2026-12-15, 0.0.22 source candidate; focused editor tests and new hosted build pending. Start the next conversation here, then read REQUIREMENTS.md, HELIX2.md, BUILD.md and TESTING.md. Do not restart from upstream or implement already completed features again.
 
 ## Sources and installations
 
 - Upstream `neurocyte/flow` commit `13fa7affadecadcf60d75a0676509c21196ee155`; restore source snapshot is the `source.tar.gz` from the 0.0.11 release, not the original dependency archive also named `source.tar.gz`. The handoff renames the former `flow-science-source-0.0.11.tar.gz` to avoid ambiguity. It has no Git history and no build cache.
-- User repo `~/flow-edu`, branch `science`. Last explicitly pasted clean HEAD `7886da8e`, Update Flow Edu to 0.0.14. The 0.0.15 patch was replayed against the 0.0.14 snapshot with all 423 tracked source files matching. Apply incremental patches in order; never replace the user Git history. Inspect `git status` and `git log -5 --oneline` before applying patches. Original Git history belongs to user's repo, not temporary assistant replay repo.
+- User repo `~/flow-edu`, branch `main`, public remote `https://github.com/python-edu/flow-edu`. Last explicitly pasted clean HEAD `7886da8e`, Update Flow Edu to 0.0.14. The 0.0.15 patch was replayed against the 0.0.14 snapshot with all 423 tracked source files matching. Apply incremental patches in order; never replace the user Git history. Inspect `git status` and `git log -5 --oneline` before applying patches. Original Git history belongs to user's repo, not temporary assistant replay repo.
 - Existing test installation `~/flow-edu-test/flow-edu`; distribution file always `flow-edu.tar.gz`, overwritten in place after closing editor. User tested 0.0.11 on Debian and reported concrete editing, search, completion and rendering issues. 0.0.12 addressed these; user trial found that separator changes lost alignment and selected search ranges were ignored. 0.0.13 addresses these two issues. 0.0.14 addresses the two remaining reported issues: callable completion from local definitions and profile labels. No new per-version folders, no automatic push, no mandatory manual configuration.
 - Latest build Linux x86-64 musl, CPU baseline. First native CPU preview used AVX-512 and crashed on user Debian; do not repeat.
 
@@ -64,3 +64,7 @@ Last confirmed user commit: `d3726fbf`, 0.0.18; no GitHub publication confirmed.
 ## 0.0.21 — Flow Edu
 
 Last confirmed user commit: `8ec108f5` (0.0.20, branch `science`). Source candidate: breadth-first file scanning, contiguous matching, asynchronous list scrolling and empty-document gutter fixes. The pre-rename Linux executable built successfully; after GNU strip it is 199179520 bytes, gzip level 1 is 26338245 bytes. The named Python buffer/save PTY test passed on that binary. Renamed executable and full regression suite are pending. CI has not yet run remotely. The branch and theme name `onedark-science` are retained.
+
+## 0.0.22 — editing refinements
+
+GitHub Linux run 49579343415 successfully built and packaged 0.0.21 and passed picker tests in 7m59s with cache. The user downloaded the 24 MB package; full regression verification remains pending. Keep the existing Linux-only CI iteration (Windows/macOS remain target platforms). The 0.0.22 patch adds cyclic HX2 split keys gu/gz, TOML indentation, and focused editor tests. Local standalone Python/TOML indentation tests and static keymap audit pass; the new executable and PTY acceptance tests are not yet verified. Ctrl+W is unchanged.
