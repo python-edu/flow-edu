@@ -8,6 +8,10 @@ name: Flow Edu builds
         description: Upload evaluation packages (only after redistribution review)
         type: boolean
         default: false
+      linux_only:
+        description: Build only Linux x86-64
+        type: boolean
+        default: false
       test_scope:
         description: Test scope (editor for navigation, indentation, search and help; picker for file-search iteration; full for regression verification)
         type: choice
@@ -30,19 +34,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: ubuntu-24.04
-            target: x86_64-linux-musl
-            file: flow-edu-linux-x86_64.tar.gz
-          - runner: windows-latest
-            target: x86_64-windows
-            file: flow-edu-windows-x86_64.zip
-          - runner: macos-15
-            target: aarch64-macos
-            file: flow-edu-macos-aarch64.tar.gz
-          - runner: macos-15-intel
-            target: x86_64-macos
-            file: flow-edu-macos-x86_64.tar.gz
+        include: >-
+          ${{ fromJSON(inputs.linux_only &&
+          '[{"runner":"ubuntu-24.04","target":"x86_64-linux-musl","file":"flow-edu-linux-x86_64.tar.gz"}]' ||
+          '[{"runner":"ubuntu-24.04","target":"x86_64-linux-musl","file":"flow-edu-linux-x86_64.tar.gz"},{"runner":"windows-latest","target":"x86_64-windows","file":"flow-edu-windows-x86_64.zip"},{"runner":"macos-15","target":"aarch64-macos","file":"flow-edu-macos-aarch64.tar.gz"},{"runner":"macos-15-intel","target":"x86_64-macos","file":"flow-edu-macos-x86_64.tar.gz"}]') }}
     steps:
       - uses: actions/checkout@v7
         with:

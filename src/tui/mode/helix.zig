@@ -42,7 +42,7 @@ const cmds_ = struct {
     pub const @"w!_meta": Meta = .{ .description = "w! (write/save file, overwriting external changes)" };
 
     pub fn q(_: *void, ctx: Ctx) Result {
-        try cmd("edu_quit_explicit", ctx);
+        try cmd("edu_quit_view", ctx);
     }
     pub const q_meta: Meta = .{ .description = "q (quit)" };
 
@@ -52,7 +52,7 @@ const cmds_ = struct {
     pub const qa_meta: Meta = .{ .description = "qa (close all)" };
 
     pub fn @"q!"(_: *void, ctx: Ctx) Result {
-        try cmd("quit_without_saving", ctx);
+        try cmd("edu_quit_view_force", ctx);
     }
     pub const @"q!_meta": Meta = .{ .description = "q! (quit without saving)" };
 
@@ -62,17 +62,17 @@ const cmds_ = struct {
     pub const @"qa!_meta": Meta = .{ .description = "qa! (quit without saving)" };
 
     pub fn wq(_: *void, _: Ctx) Result {
-        try cmd("save_file", .fmt(.{ "then", .{ "edu_quit_explicit", .{} } }));
+        try cmd("save_file", .fmt(.{ "then", .{ "edu_quit_view", .{} } }));
     }
     pub const wq_meta: Meta = .{ .description = "wq (write/save file and quit)" };
 
     pub fn @"x!"(_: *void, _: Ctx) Result {
-        try cmd("force_save_file", .fmt(.{ "then", .{ "quit_without_saving", .{} } }));
+        try cmd("force_save_file", .fmt(.{ "then", .{ "edu_quit_view_force", .{} } }));
     }
     pub const @"x!_meta": Meta = .{ .description = "x! (write/save file and exit, ignoring other unsaved changes)" };
 
     pub fn x(_: *void, _: Ctx) Result {
-        try cmd("save_file", .fmt(.{ "then", .{ "edu_quit_explicit", .{} } }));
+        try cmd("save_file", .fmt(.{ "then", .{ "edu_quit_view", .{} } }));
     }
     pub const x_meta: Meta = .{ .description = "x (write/save file and quit)" };
 
@@ -127,6 +127,8 @@ const cmds_ = struct {
     pub const o_meta: Meta = .{ .description = "o (open file)" };
 
     pub fn @"wq!"(_: *void, ctx: Ctx) Result {
+        if (std.mem.eql(u8, tui.config().input_mode, "helix2"))
+            return cmd("force_save_file", .fmt(.{ "then", .{ "edu_quit_view_force", .{} } }));
         cmd("force_save_file", .empty_from(ctx)) catch {};
         try cmd("quit_without_saving", .empty_from(ctx));
     }

@@ -317,7 +317,7 @@
             ["end", "move_end"],
             ["page_up", "move_page_up"],
             ["page_down", "move_page_down"],
-            ["tab", "indent_at"],
+            ["tab", "edu_flow_tab"],
             [["ctrl+shift+a", "Enter select mode"], "enter_mode", "select"],
             ["ctrl+alt+o", "open_file_links"],
             ["ctrl+shift+v", "markdown_preview"],

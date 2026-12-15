@@ -877,6 +877,26 @@ const cmds = struct {
     }
     pub const edu_quit_explicit_meta: Meta = .{};
 
+    pub fn edu_quit_view(self: *Self, ctx: Ctx) Result {
+        if (std.mem.eql(u8, tui.config().input_mode, "helix2") and self.get_view_count() > 1) {
+            // Removing a view retires its editor; the buffer (including any
+            // unsaved changes) remains in the buffer manager.
+            self.remove_view(self.active_view);
+            return;
+        }
+        return edu_quit_explicit(self, ctx);
+    }
+    pub const edu_quit_view_meta: Meta = .{};
+
+    pub fn edu_quit_view_force(self: *Self, ctx: Ctx) Result {
+        if (std.mem.eql(u8, tui.config().input_mode, "helix2") and self.get_view_count() > 1) {
+            self.remove_view(self.active_view);
+            return;
+        }
+        return quit_without_saving(self, ctx);
+    }
+    pub const edu_quit_view_force_meta: Meta = .{};
+
     pub fn save_all_and_quit(self: *Self, _: Ctx) Result {
         var buf: [64]u8 = undefined;
         self.buffer_manager.save_all(.{ .then = .{ .bytes = cbor.fmt(&buf, .{ "cmd", "quit_confirmed" }) } }) catch |e|

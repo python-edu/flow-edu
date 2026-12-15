@@ -9854,6 +9854,21 @@ pub const Editor = struct {
     }
     pub const helix2_tab_meta: Meta = .{ .description = "Complete text or indent leading whitespace" };
 
+    pub fn edu_flow_tab(self: *Self, ctx: Context) Result {
+        if (self.pop_tabstop()) return;
+        if (self.has_secondary_cursors() or self.get_primary().selection != null)
+            return self.indent_at(ctx);
+        // Unlike the automatic trigger, an explicit Tab allows a one-character
+        // prefix. The return value of show_local_completion denotes eligibility,
+        // not whether there are actual matches, so inspect the result data.
+        if (!self.member_completion_context()) {
+            _ = try self.show_local_completion(ctx, 1);
+            if (self.completions.data.items.len > 0) return self.request_lsp_completion(ctx);
+        }
+        return self.indent_at(ctx);
+    }
+    pub const edu_flow_tab_meta: Meta = .{ .description = "Show word completions or indent at cursor" };
+
     pub fn show_symbols(self: *Self, _: Context) Result {
         const file_path = self.file_path orelse return;
         const mv = tui.mainview() orelse return;
