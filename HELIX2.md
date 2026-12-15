@@ -1,6 +1,6 @@
 # Helix2 — editing profile
 
-Flow Science 0.0.17 candidate. Helix2 inherits the Flow implementation of Helix (`src/keybind/builtin/helix.json`) and overrides selected bindings in `helix2.json`. This is not the original Helix codebase. Preserve useful modal semantics and simplify only where there is a clear benefit. Normal status HX2, Insert INS, Select SEL. F4 cycles Flow → Helix2 → Helix → Vim → Emacs; the old `science` setting migrates. Normal-mode profile labels are FLOW, HX2, HELIX, VIM and EMACS.
+Flow Science 0.0.18 candidate. Helix2 inherits the Flow implementation of Helix (`src/keybind/builtin/helix.json`) and overrides selected bindings in `helix2.json`. This is not the original Helix codebase. Preserve useful modal semantics and simplify only where there is a clear benefit. Normal status HX2, Insert INS, Select SEL. F4 cycles Flow → Helix2 → Helix → Vim → Emacs; the old `science` setting migrates. Normal-mode profile labels are FLOW, HX2, HELIX, VIM and EMACS.
 
 ## Everyday keys
 
@@ -80,3 +80,8 @@ Unsupported inherited shortcuts are explicitly unbound in HX2, not advertised as
 - `Space+g s`: Git status (short, including branch); `Space+g l`: log --oneline, select a commit with arrows and Enter to open git show; `Space+g L`: full log; `Space+g d`: unstaged diff; `Space+g b`: branches. The views operate on the project working directory and reuse a scrollable/filterable palette; Esc closes. Up to 100 commits, 2 MiB process output, 10,000 nonempty lines, 1.2 s timeout per command. Long lines may be clipped by the palette. No shell, no pager, no intentional repository mutation. Git is optional; missing Git/not-a-repository messages are shown. Commit/stage/amend/fetch/push/revert belong in the terminal. The old Git status overlay is redirected and mutation actions are hidden in HX2 menus; other profiles remain unchanged.
 - `gf`: open a file link at the cursor or selection; if no valid text file link, use the same project filename palette as `Space+f` instead of the bottom mini input in HX2. URL and existing directory-link semantics unchanged.
 - CSV: prioritize conventional delimiters (comma, semicolon, tab, pipe, colon, @); when none is plausible, try ASCII punctuation with a consistent field count across at least two records (first 32 nonempty rows sampled). Unambiguous # and & work; ties fall back to raw view. Existing explicit `csv-separator` override, quote handling, empty fields and all size bounds retained. Alignment is display-only, not a CSV-aware replacement command.
+
+## 0.0.18 context and geometry
+
+- Git information uses the nearest repository of the active file (project directory only if no real file is active). Commands run from the repository root.
+- Prefix menu width is 80 columns, clamped to the screen, with horizontal center at 60% and a common upper edge at approximately 20% height. Short menus have fewer rows; on constrained screens the layout is clamped and scrollable. No mouse dodging. The command palette and completion placement are unchanged.

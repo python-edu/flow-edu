@@ -202,8 +202,12 @@ fn render(title: []const u8, key_events: []const u8, rows: []const Row, theme: *
         if (above < @min(rows.len, min_rows_above_panel)) break :blk full;
         break :blk .{ panel_y, above };
     };
-    const max_items = @min(rows.len, max_screen_height);
-    const page_size = max_screen_height;
+    const science = std.mem.eql(u8, tui.config().input_mode, "helix2");
+    // One origin and width for every HX2 prefix; only the number of rows varies.
+    const science_top = @min(scr.h / 5, max_screen_height -| @min(rows.len, min_rows_above_panel));
+    const available_rows = if (science) max_screen_height -| science_top else max_screen_height;
+    const max_items = @min(rows.len, available_rows);
+    const page_size = @max(1, available_rows);
     var top = show_page * page_size;
     if (top >= rows.len) {
         top = 0;
@@ -216,11 +220,11 @@ fn render(title: []const u8, key_events: []const u8, rows: []const Row, theme: *
         .y = bottom -| max_items -| padding_h,
     };
     var deco_box = box.from_client_box(widget_style.padding);
-    if (std.mem.eql(u8, tui.config().input_mode, "helix2")) {
-        deco_box.w = @min(deco_box.w, scr.w);
+    if (science) {
+        deco_box.w = @min(@as(usize, 80), scr.w);
         deco_box.h = @min(deco_box.h, bottom);
         deco_box.x = @min(scr.w -| deco_box.w, (scr.w * 3 / 5) -| (deco_box.w / 2));
-        deco_box.y = (bottom -| deco_box.h) / 2;
+        deco_box.y = science_top;
         dodging = false;
     } else {
         home_box = deco_box;

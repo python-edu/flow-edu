@@ -1,6 +1,6 @@
 # Flow Science — project status
 
-Checkpoint: 2026-12-14, evaluation 0.0.17. Start the next conversation here, then read REQUIREMENTS.md, HELIX2.md, BUILD.md and TESTING.md. Do not restart from upstream or implement already completed features again.
+Checkpoint: 2026-12-14, evaluation 0.0.18. Start the next conversation here, then read REQUIREMENTS.md, HELIX2.md, BUILD.md and TESTING.md. Do not restart from upstream or implement already completed features again.
 
 ## Sources and installations
 
@@ -20,7 +20,7 @@ Checkpoint: 2026-12-14, evaluation 0.0.17. Start the next conversation here, the
 
 ## Open work in order
 
-1. User trial of 0.0.17, especially read-only Git views, unusual CSV delimiters, gf and terminal environment. No new features planned before platform evaluation. Fix only concrete issues first. Keep accepted defaults; do not restore Ctrl+r redo, fuzzy search, bright matches, inline diff or disable numerical completion.
+1. User trial of 0.0.18, especially active-file repository selection and common prefix menu geometry. No new features planned before platform evaluation. Fix only concrete issues first. Keep accepted defaults; do not restore Ctrl+r redo, fuzzy search, bright matches, inline diff or disable numerical completion.
 2. Test remaining regressions and full upstream tests, real Jedi fallback and real multi-server interactions; check f-string expression contexts, stale replies, undo and multi-selection, Unicode and clipping. Clean-build metadata restored in 0.0.12.
 3. Improve Python indentation and Ruff target, full TOML only if needed, bounded large-file CSV/word handling, robust spell checking. Audit licensing and source provenance, test physical hardware/VM and Windows/macOS. No stable 0.1.0 until acceptable.
 
@@ -38,3 +38,5 @@ Before instructing the user, execute and verify in the assistant environment. Ne
 - 0.0.16: user-approved UI audit addresses clipboard failure and multiline paste, diagnostics list keyboard focus and Esc, stable hint windows, tree clarity, project filename contiguous search, palette contrast, duplicate shortcuts and project search feedback. Exact release audit is in RELEASE-AUDIT.md. Last confirmed user source commit remains 7886da8e (0.0.14); apply 0.0.15 then 0.0.16 if still at that checkpoint. The 0.0.16 patch replay matched 424 tracked files. Physical clipboard, Windows/macOS, upstream exhaustive tests, and public license/provenance review remain open.
 
 - 0.0.17: approved final usability refinements: unusual CSV delimiters, read-only project Git views, gf file picker fallback and Space+t terminal. Last confirmed user source commit remains 7886da8e (0.0.14); 0.0.15 and 0.0.16 update instructions were given but no subsequent Git log has been pasted. Determine actual current code version before choosing patch chain. 0.0.17 patch replay matched 426 tracked files. Physical clipboard, Windows/macOS, upstream exhaustive tests, and public license/provenance review remain open.
+
+- 0.0.18: user confirmed 0.0.17 test installation but not source commit; last pasted source HEAD 7886da8e (0.0.14). Git info now follows active file, including external and nested repositories. All HX2 prefix menus share width and origin. Update source according to actual code version; GitHub workflow included separately, no remote access or push performed here.

@@ -43,7 +43,7 @@ strip --strip-all flow-candidate
 ./flow-candidate --health python
 ```
 
-The 0.0.12–0.0.17 clean builds use the same flags and retained cache. The previous native build accidentally emitted AVX-512 and crashed on the user's Debian machine. Always explicitly target baseline CPU for portable distribution; verify generated code when changing toolchains. The 0.0.11 stripped binary is about 190 MiB uncompressed, 24 MiB in its release archive. Small size optimization does not imply a verified low-memory runtime. Actual performance and physical-machine testing remain open.
+The 0.0.12–0.0.18 clean builds use the same flags and retained cache. The previous native build accidentally emitted AVX-512 and crashed on the user's Debian machine. Always explicitly target baseline CPU for portable distribution; verify generated code when changing toolchains. The 0.0.11 stripped binary is about 190 MiB uncompressed, 24 MiB in its release archive. Small size optimization does not imply a verified low-memory runtime. Actual performance and physical-machine testing remain open.
 
 ## Offline language-server test environment
 

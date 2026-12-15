@@ -1,4 +1,4 @@
-//! Bounded, read-only project Git views for Helix2. No shell invocation.
+//! Bounded, read-only Git views for the active file repository. No shell invocation.
 const std = @import("std");
 const cbor = @import("cbor");
 const tp = @import("thespian");
@@ -37,18 +37,30 @@ pub fn load_entries_with_args(p: *Type, ctx: command.Context) !usize {
     var hash: []const u8 = "";
     _ = (ctx.args.match(.{ tp.extract(&mode), tp.extract(&hash) }) catch false) or (ctx.args.match(.{tp.extract(&mode)}) catch false);
     const project = tp.env.get().str("project");
+    const current_path = try @import("../../vcs_repo.zig").current_path(a);
+    defer a.free(current_path);
+    var home_buf: std.ArrayList(u8) = .empty;
+    defer home_buf.deinit(a);
+    const expanded = @import("project_manager").expand_home(a, &home_buf, current_path);
+    const file = if (expanded.len > 0 and !std.fs.path.isAbsolute(expanded))
+        try std.fs.path.join(a, &.{ project, expanded })
+    else
+        try a.dupe(u8, expanded);
+    defer a.free(file);
+    const directory = if (file.len > 0) std.fs.path.dirname(file) orelse project else project;
     p.quick_activate_enabled = false;
-    if (project.len == 0) {
+    if (directory.len == 0) {
         try p.entries.append(a, .{ .label = "Not a Git repository" });
         return 0;
     }
-    const probe = run(a, &.{ "git", "--no-optional-locks", "-C", project, "rev-parse", "--is-inside-work-tree" }) catch {
+    const probe = run(a, &.{ "git", "--no-optional-locks", "-C", directory, "rev-parse", "--show-toplevel" }) catch {
         try p.entries.append(a, .{ .label = "Git unavailable or timed out" });
         return 0;
     };
     defer a.free(probe.stdout);
     defer a.free(probe.stderr);
-    if (!ok(probe) or !std.mem.eql(u8, std.mem.trim(u8, probe.stdout, "\r\n "), "true")) {
+    const repo = std.mem.trimEnd(u8, probe.stdout, "\r\n");
+    if (!ok(probe) or repo.len == 0) {
         try p.entries.append(a, .{ .label = "Not a Git repository" });
         return 0;
     }
@@ -56,7 +68,7 @@ pub fn load_entries_with_args(p: *Type, ctx: command.Context) !usize {
     const args: []const []const u8 = if (std.mem.eql(u8, mode, "status")) &.{ "status", "--short", "--branch" } else if (oneline) &.{ "log", "--oneline", "--abbrev=12", "-n", "100" } else if (std.mem.eql(u8, mode, "log")) &.{ "log", "-n", "100" } else if (std.mem.eql(u8, mode, "diff")) &.{ "diff", "--no-ext-diff", "--no-textconv" } else if (std.mem.eql(u8, mode, "branch")) &.{ "branch", "--no-color" } else if (std.mem.eql(u8, mode, "show") and isHash(hash)) &.{ "show", "--no-ext-diff", "--no-textconv", hash, "--" } else return 0;
     var argv: std.ArrayList([]const u8) = .empty;
     defer argv.deinit(a);
-    try argv.appendSlice(a, &.{ "git", "--no-pager", "--no-optional-locks", "-c", "color.ui=false", "-C", project });
+    try argv.appendSlice(a, &.{ "git", "--no-pager", "--no-optional-locks", "-c", "color.ui=false", "-C", repo });
     try argv.appendSlice(a, args);
     const r = run(a, argv.items) catch {
         try p.entries.append(a, .{ .label = "Git output too large, unavailable or timed out" });

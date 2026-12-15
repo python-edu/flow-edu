@@ -1,6 +1,6 @@
 # Helix2 — declared keymap reference
 
-Generated from 0.0.17 source (`helix.json` plus `helix2.json`). Explicit `unbind` entries are unavailable. This is a static press-map audit, not a complete runtime or terminal verification. Other runtime bindings may exist.
+Generated from 0.0.18 source (`helix.json` plus `helix2.json`). Explicit `unbind` entries are unavailable. This is a static press-map audit, not a complete runtime or terminal verification. Other runtime bindings may exist.
 
 ## normal
 

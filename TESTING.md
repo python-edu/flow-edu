@@ -75,3 +75,7 @@ Build exact candidate with baseline target, strip, run relevant unit + screen + 
 ## 0.0.17 regression targets
 
 `test/helix2_017_pty.py`: actual Python interpreter and `VIRTUAL_ENV` in the integrated terminal with/without an active venv; real temporary Git repository (status, branch, diff, full log, oneline and show, no-repo case, unchanged HEAD/index); gf actual file and fallback; CSV # and & visual alignment, exact bytes and undo. Six CSV unit tests, including unusual delimiters and ambiguous input. See RELEASE-AUDIT.md for results on the actual binary. Long Git lines and large repositories remain bounded; native shells may alter PATH. No native Windows/macOS claim.
+
+## 0.0.18 regression targets
+
+`test/helix2_018_pty.py`: actual external/nested Git repos, status/log/show and no HEAD/index changes; exact shared origin for Space, g, m and Space g in actual terminal frames. The original 0.0.17 reproduced the external-repo failure. See RELEASE-AUDIT.md for results on the exact final stripped binary.
