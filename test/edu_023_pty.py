@@ -163,10 +163,11 @@ def split_quit():
     print('HX2 close current split vs quit all: PASS', flush=True)
 
 
-def flow_tab():
-    # No ty/ruff installed in the isolated PATH. Use a single character, below
-    # the automatic completion threshold. The next character tests cursor advance.
-    with Editor(b'abc_word\nprint("X")\n', mode='flow', suffix='.py') as e:
+def flow_tab_no_match():
+    # The character after the cursor must not be a word character: inserting
+    # f before X creates fX, a valid candidate for the explicit prefix f.
+    # Punctuation leaves f as a complete word, which local completion excludes.
+    with Editor(b'abc_word\nprint("!")\n', mode='flow', suffix='.py') as e:
         for _ in range(7):
             e.send(b'\x1b[C')
         e.type('f')
@@ -174,35 +175,55 @@ def flow_tab():
         actual = e.save()
         lines = actual.splitlines()
         assert lines[0] == b'abc_word', actual
-        assert lines[1].startswith(b'print("f') and lines[1].endswith(b'ZX")'), actual
+        assert lines[1].startswith(b'print("f') and lines[1].endswith(b'Z!")'), actual
         assert lines[1][8:-4] in (b' ', b'  ', b'   ', b'    ', b'\t'), actual
+    print('Flow Tab without matches inserts indentation at cursor: PASS', flush=True)
+
+
+def flow_tab_automatic():
     text = b'calculate calculate_mean calculation\n\n'
     with Editor(text, mode='flow') as e:
         assert b'completion' in e.type('ca')
         e.send(b'\t'); e.send(b'\r')
         e.expect(b'calculate calculate_mean calculation\ncalculate_mean\n')
+    print('Flow automatic completion, Tab cycling and Enter: PASS', flush=True)
+
+
+def flow_tab_manual():
+    text = b'calculate calculate_mean calculation\n\n'
     with Editor(text, mode='flow', config='completion_trigger "manual"\n') as e:
         e.type('c')
         assert b'completion' in e.send(b'\t', .7)
         e.send(b'\t'); e.send(b'\x1b[Z'); e.send(b'\r')
         e.expect(b'calculate calculate_mean calculation\ncalculate\n')
+    print('Flow explicit completion, Tab and Shift+Tab cycling: PASS', flush=True)
+
+
+def flow_tab_cancel():
+    text = b'calculate calculate_mean calculation\n\n'
     with Editor(text, mode='flow', config='completion_trigger "manual"\n') as e:
         e.type('c')
         assert b'completion' in e.send(b'\t', .7)
         e.send(b'\t'); e.send(b'\x1b')
         e.expect(b'calculate calculate_mean calculation\nc\n')
+    print('Flow completion cancellation: PASS', flush=True)
+
+
+def flow_tab_other_buffer():
     with Editor(b'other\n\n', mode='flow', other=b'calculate\n',
                 config='completion_trigger "manual"\n') as e:
         e.type('c')
         assert b'completion' in e.send(b'\t', .7)
         e.send(b'\r')
         e.expect(b'other\ncalculate\n')
-    print('Flow Tab inside text, explicit word lookup, cycling, cancel and Enter: PASS', flush=True)
+    print('Flow explicit completion from another buffer: PASS', flush=True)
 
 
 if __name__ == '__main__':
     failed = []
-    for test in (help_dialog, split_headers, quit_commands, split_quit, flow_tab):
+    for test in (help_dialog, split_headers, quit_commands, split_quit,
+                 flow_tab_no_match, flow_tab_automatic, flow_tab_manual,
+                 flow_tab_cancel, flow_tab_other_buffer):
         try:
             test()
         except Exception:
