@@ -92,6 +92,9 @@ link_line_overlay: OverlayLine = .{ .name = "link_line.layer" },
 mini_mode_overlay: MiniModeOverlay = .{},
 vcs_commits: std.StringHashMapUnmanaged([]const u8) = .empty,
 last_match_text: ?[]const u8 = null,
+helix2_search_query: ?[]const u8 = null,
+helix2_search_mode: Buffer.FindMode = .exact,
+helix2_search_generation: u64 = 0,
 location_history_: location_history,
 info_history_: info_history,
 buffer_manager: Buffer.Manager,
@@ -194,7 +197,13 @@ pub fn create(allocator: std.mem.Allocator) CreateError!Widget {
             .edges = .{ .top = true, .right = false, .bottom = false, .left = false },
             .bleed = .{ .top = false, .right = true, .bottom = true, .left = true },
         };
-        const bar = try @import("status/bar.zig").create(allocator, bar_layer.inner_plane(), tui.config().bottom_bar, bar_style, EventHandler.bind(self, handle_bottom_bar_event));
+        const configured = tui.config().bottom_bar;
+        const bar_config = if (std.mem.indexOf(u8, configured, "quickhelp") == null)
+            try std.fmt.allocPrint(allocator, "{s} quickhelp", .{configured})
+        else
+            try allocator.dupe(u8, configured);
+        defer allocator.free(bar_config);
+        const bar = try @import("status/bar.zig").create(allocator, bar_layer.inner_plane(), bar_config, bar_style, EventHandler.bind(self, handle_bottom_bar_event));
         bar_layer.set(bar);
         self.bottom_bar = (try widgets.addP(bar_layer.widget())).*;
     }
@@ -212,6 +221,7 @@ pub fn create(allocator: std.mem.Allocator) CreateError!Widget {
 }
 
 pub fn deinit(self: *Self, allocator: std.mem.Allocator) void {
+    if (self.helix2_search_query) |query| allocator.free(query);
     self.bottom_area.deinit();
     self.hide_link_line();
     self.link_line_overlay.deinit(allocator);
@@ -1210,6 +1220,17 @@ const cmds = struct {
         self.location_update_from_editor();
     }
     pub const open_help_meta: Meta = .{ .description = "Open help" };
+
+    pub fn edu_quick_help(self: *Self, ctx: Ctx) Result {
+        const profile = tui.config().input_mode;
+        const help = @import("edu_help.zig").for_profile(profile);
+        tui.reset_drag_context();
+        try self.create_editor(ctx.now);
+        try command.executeName("open_scratch_buffer", command.fmt(.{ help.title, help.text, "markdown" }));
+        tui.need_render(@src());
+        self.location_update_from_editor();
+    }
+    pub const edu_quick_help_meta: Meta = .{ .description = "Quick help for the current editing profile" };
 
     pub fn markdown_debug_dump(self: *Self, ctx: Ctx) Result {
         const editor = self.get_active_editor() orelse return;
@@ -4224,7 +4245,7 @@ pub fn handle_editor_event(self: *Self, editor: *ed.Editor, m: tp.message) tp.re
         if (try m.match(.{ tp.any, tp.any, "none" }))
             return self.clear_auto_find(editor);
         if (try m.match(.{ tp.any, tp.any, tp.extract(&sel.begin.row), tp.extract(&sel.begin.col), tp.extract(&sel.end.row), tp.extract(&sel.end.col) })) {
-            if (tui.config().enable_auto_find) {
+            if (tui.config().enable_auto_find and self.helix2_search_query == null) {
                 if (editor.find_selection_match(sel)) |_| return;
                 sel.normalize();
             }
@@ -4234,7 +4255,7 @@ pub fn handle_editor_event(self: *Self, editor: *ed.Editor, m: tp.message) tp.re
             }
             const text = editor.get_selection(sel, self.allocator) catch return self.clear_auto_find(editor);
             tui.primary_send_to_system(text);
-            if (tui.config().enable_auto_find) {
+            if (tui.config().enable_auto_find and self.helix2_search_query == null) {
                 if (text.len == 0 or (text.len == 1 and text[0] == ' ')) {
                     self.allocator.free(text);
                     return self.clear_auto_find(editor);
@@ -4321,6 +4342,20 @@ pub fn get_active_view(self: *const Self) usize {
 
 pub fn get_view_count(self: *const Self) usize {
     return self.views.widgets.items.len;
+}
+
+pub fn set_helix2_search(self: *Self, query: ?[]const u8, mode: Buffer.FindMode) !void {
+    if (self.helix2_search_query) |old| {
+        if (query) |q| {
+            if (self.helix2_search_mode == mode and std.mem.eql(u8, old, q)) return;
+        }
+    } else if (query == null) return;
+    const next = if (query) |q| try self.allocator.dupe(u8, q) else null;
+    if (self.helix2_search_query) |old| self.allocator.free(old);
+    self.helix2_search_query = next;
+    self.helix2_search_mode = mode;
+    self.helix2_search_generation +%= 1;
+    tui.need_render(@src());
 }
 
 pub fn get_active_editor(self: *Self) ?*ed.Editor {

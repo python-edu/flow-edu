@@ -100,3 +100,5 @@ Unsupported inherited shortcuts are explicitly unbound in HX2, not advertised as
 ## File and content selection (0.0.20)
 
 Use Space f for current project files or Space F for HOME files. Both open the same split picker. Type a name or path fragment; Alt+s switches scope. Preview on the right, arrows select, Enter opens, Escape closes. Space / opens a similar content picker using ripgrep; it requires a non-HOME project directory. The old explicit path command remains available through the command palette. Do not use fuzzy matching for the command palette or code completion.
+
+An unscoped `/` search shares its query with other open buffers and splits. Visible splits highlight the results immediately; inactive tabs resolve the shared query on activation. `n`, `N` and `s` operate only in the current file. A manually selected range retains its local scope. F6 opens basic profile-specific help.

@@ -67,4 +67,6 @@ Last confirmed user commit: `8ec108f5` (0.0.20, branch `science`). Source candid
 
 ## 0.0.22 — editing refinements
 
-GitHub Linux run 49579343415 successfully built and packaged 0.0.21 and passed picker tests in 7m59s with cache. The user downloaded the 24 MB package; full regression verification remains pending. Keep the existing Linux-only CI iteration (Windows/macOS remain target platforms). The 0.0.22 patch adds cyclic HX2 split keys gu/gz, TOML indentation, and focused editor tests. Local standalone Python/TOML indentation tests and static keymap audit pass; the new executable and PTY acceptance tests are not yet verified. Ctrl+W is unchanged.
+GitHub Linux run 49579343415 successfully built and packaged 0.0.21 and passed picker tests in 7m59s with cache. The user downloaded the 24 MB package; full regression verification remains pending. The initial iteration used Linux-only CI; the next evaluation includes Windows (macOS remains a target platform). The 0.0.22 patch adds cyclic HX2 split keys gu/gz, TOML indentation, and focused editor tests. Local standalone Python/TOML indentation tests and static keymap audit pass; the new executable and PTY acceptance tests are not yet verified. Ctrl+W is unchanged.
+
+0.0.22 follow-up candidate: shared HX2 search, local navigation/selection, muted filename labels, F6 help and Windows native CI. The Zig help unit and static keymap audit pass; integrated builds and terminal regression tests are pending.

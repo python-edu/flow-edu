@@ -52,6 +52,10 @@ pub fn create(allocator: Allocator, ctx: command.Context) !struct { tui.Mode, tu
     if (eql(u8, tui.config().input_mode, "helix2")) {
         self.start_cursels = try allocator.dupe(?ed.CurSel, editor.cursels.items);
         self.scoped = try editor.begin_helix2_find();
+        if (self.scoped) {
+            if (tui.mainview()) |mv| try mv.set_helix2_search(null, self.find_mode);
+            editor.mark_edu_search();
+        }
     }
     try self.commands.init(self);
     errdefer self.commands.deinit();
@@ -136,9 +140,16 @@ fn flush_input(self: *Self, now: Timestamp) !void {
         const primary = self.editor.get_primary();
         primary.selection = null;
         primary.cursor = self.start_cursor;
+        if (eql(u8, tui.config().input_mode, "helix2") and !self.scoped) {
+            if (tui.mainview()) |mv| try mv.set_helix2_search(pattern, self.find_mode);
+            self.editor.mark_edu_search();
+        }
         try self.editor.find_in_buffer(pattern, .find, self.find_mode, .empty());
     } else {
         self.reset(now);
+        if (eql(u8, tui.config().input_mode, "helix2") and !self.scoped) {
+            if (tui.mainview()) |mv| try mv.set_helix2_search(null, self.find_mode);
+        }
     }
 }
 
@@ -162,6 +173,9 @@ fn reset(self: *Self, now: Timestamp) void {
 
 fn cancel(self: *Self, ctx: command.Context) void {
     self.reset(ctx.now);
+    if (eql(u8, tui.config().input_mode, "helix2") and !self.scoped) {
+        if (tui.mainview()) |mv| mv.set_helix2_search(null, self.find_mode) catch {};
+    }
     self.editor.clear_find_scope();
     command.executeName("exit_mini_mode", ctx) catch {};
 }

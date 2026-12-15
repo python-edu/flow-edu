@@ -392,7 +392,7 @@
   },
   "tab_active": {
     "fg": {
-      "color": "#C2C9D4",
+      "color": "#95839B",
       "alpha": 255
     },
     "bg": {
@@ -403,7 +403,7 @@
   },
   "tab_inactive": {
     "fg": {
-      "color": "#8993A3",
+      "color": "#95839B",
       "alpha": 255
     },
     "bg": {
@@ -414,7 +414,7 @@
   },
   "tab_selected": {
     "fg": {
-      "color": "#C2C9D4",
+      "color": "#95839B",
       "alpha": 255
     },
     "bg": {
@@ -425,7 +425,7 @@
   },
   "tab_unfocused_active": {
     "fg": {
-      "color": "#C2C9D4",
+      "color": "#95839B",
       "alpha": 255
     },
     "bg": {
@@ -436,7 +436,7 @@
   },
   "tab_unfocused_inactive": {
     "fg": {
-      "color": "#C2C9D4",
+      "color": "#95839B",
       "alpha": 255
     },
     "bg": {

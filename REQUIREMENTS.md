@@ -146,3 +146,10 @@ Flow Edu replaces the public project name Flow Science. Keep executable `flow`, 
 
 - HX2 `gu`/`gz`: previous/next split, cyclic in visual order; `gn`/`gp` and Ctrl+W bindings remain unchanged. Preserve existing modified PageUp/PageDown shortcuts for terminals that deliver them.
 - Preserve indentation with `o`, `O` and Enter; add a configured indentation level after TOML array openers as well as existing Python suite headers. No LSP dependency. General multiline syntax-aware indentation remains separate.
+
+### 0.0.22 open-file search, headers and help
+
+- Unscoped HX2 `/` shares the pattern across open files, independent of tabs and splits; no disk traversal. Visible splits highlight matches, and hidden buffers show matches on activation. Existing manual selections retain local scope. `n`/`N` navigate locally; `s` selects locally.
+- Filename foreground in the Science theme: `#95839B`, no bold or extra blank line. Split header uses the editor background and retains the active marker.
+- Bottom-right `F6 Help` opens a concise reference for the active profile; clickable on the status bar. Ctrl+W is unchanged.
+- Current CI evaluation targets Linux and Windows x86-64, with macOS retained as a target platform.

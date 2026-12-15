@@ -2,6 +2,7 @@
     "normal": {
         "name": "EMACS",
         "press": [
+            ["f6", "edu_quick_help"],
             ["f4", "toggle_input_mode"],
             ["ctrl+0", "reset_fontsize"],
             ["ctrl+r", "find_file"],
@@ -118,6 +119,7 @@
     "home": {
         "on_match_failure": "ignore",
         "press": [
+            ["f6", "edu_quick_help"],
             ["f", "change_fontface"],
             ["f4", "toggle_input_mode"],
             ["ctrl+0", "reset_fontsize"],

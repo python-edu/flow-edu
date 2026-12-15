@@ -9,7 +9,7 @@ name: Flow Edu builds
         type: boolean
         default: false
       test_scope:
-        description: Test scope (editor for navigation and indentation; picker for file-search iteration; full for regression verification)
+        description: Test scope (editor for navigation, indentation, search and help; picker for file-search iteration; full for regression verification)
         type: choice
         options:
           - full
@@ -34,6 +34,9 @@ jobs:
           - runner: ubuntu-24.04
             target: x86_64-linux-musl
             file: flow-edu-linux-x86_64.tar.gz
+          - runner: windows-latest
+            target: x86_64-windows
+            file: flow-edu-windows-x86_64.zip
     steps:
       - uses: actions/checkout@v7
         with:
@@ -82,14 +85,15 @@ jobs:
           archive: true
           if-no-files-found: error
           retention-days: 7
-      - name: Run editor navigation and indentation tests
+      - name: Run focused editor tests
         if: matrix.target == 'x86_64-linux-musl' && (inputs.test_scope == 'editor' || inputs.test_scope == 'full')
         run: |
           python test/helix2_015_keymap.py
           zig=".cache/ci-zig/zig-x86_64-linux-$(python -c 'from scripts.ci_build import VERSION; print(VERSION)')/zig"
           "$zig" test src/tui/toml_indent.zig -fno-llvm
           "$zig" test src/tui/python_indent.zig -fno-llvm
+          "$zig" test src/tui/edu_help.zig -fno-llvm
           python scripts/ci_test_pty.py test/helix2_022_pty.py zig-out/bin/flow
       - name: Run regression tests
-        if: inputs.test_scope != 'editor'
+        if: matrix.target != 'x86_64-linux-musl' || inputs.test_scope != 'editor'
         run: python scripts/ci_build.py --target ${{ matrix.target }} --phase test --test-scope ${{ inputs.test_scope }}

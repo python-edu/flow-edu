@@ -10,6 +10,7 @@
         "cursor": "block",
         "selection": "inclusive",
         "press": [
+            ["f6", "edu_quick_help"],
             ["alt+page_up", "science_previous_pane"],
             ["alt+page_down", "science_next_pane"],
             ["ctrl+page_up", "science_previous_buffer"],
@@ -232,6 +233,7 @@
         "init_command": ["pause_undo_history"],
         "deinit_command": ["resume_undo_history"],
         "press": [
+            ["f6", "edu_quick_help"],
             ["ctrl+space", "completion"],
             ["ctrl+x", "completion"],
             ["alt+page_up", "science_previous_pane"],
@@ -256,6 +258,7 @@
         "selection": "inclusive",
         "init_command": ["enable_selection"],
         "press": [
+            ["f6", "edu_quick_help"],
             ["alt+page_up", "science_previous_pane"],
             ["alt+page_down", "science_next_pane"],
             ["ctrl+page_up", "science_previous_buffer"],
@@ -495,6 +498,7 @@
     "home": {
         "on_match_failure": "ignore",
         "press": [
+            ["f6", "edu_quick_help"],
             ["alt+page_up", "science_previous_pane"],
             ["alt+page_down", "science_next_pane"],
             ["ctrl+page_up", "science_previous_buffer"],

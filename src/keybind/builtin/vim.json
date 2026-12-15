@@ -44,6 +44,7 @@
         "cursor": "block",
         "selection": "normal",
         "press": [
+            ["<F6>", "edu_quick_help"],
             ["<Esc>", "cancel"],
             ["<C-[>", "cancel"],
             ["<C-s>", "save_file"],
@@ -253,6 +254,7 @@
         "selection": "normal",
         "init_command": ["enable_selection"],
         "press": [
+            ["<F6>", "edu_quick_help"],
             ["<Esc>", ["cancel"], ["enter_mode", "normal"]],
             ["<C-[>", ["cancel"], ["enter_mode", "normal"]],
             ["<C-c>", ["cancel"], ["enter_mode", "normal"]],
@@ -357,6 +359,7 @@
         "cursor": "block",
         "selection": "normal",
         "press": [
+            ["<F6>", "edu_quick_help"],
             ["<Esc>", ["cancel"], ["enter_mode", "normal"]],
             ["<C-[>", ["cancel"], ["enter_mode", "normal"]],
             ["<C-c>", ["cancel"], ["enter_mode", "normal"]],
@@ -414,6 +417,7 @@
         "selection": "normal",
         "init_command": ["enable_selection"],
         "press": [
+            ["<F6>", "edu_quick_help"],
             ["j", "add_cursor_down"],
             ["k", "add_cursor_up"],
             ["<Down>", "add_cursor_down"],
@@ -429,6 +433,7 @@
         "init_command": ["pause_undo_history"],
         "deinit_command": ["resume_undo_history"],
         "press": [
+            ["<F6>", "edu_quick_help"],
             ["<Esc>", ["move_left_vim"], ["enter_mode", "normal"]],
             ["<C-[>", ["move_left_vim"], ["enter_mode", "normal"]],
             ["<C-c>", ["move_left_vim"], ["enter_mode", "normal"]],
@@ -475,6 +480,7 @@
         "syntax": "vim",
         "on_match_failure": "ignore",
         "press": [
+            ["<F6>", "edu_quick_help"],
             ["f", "find_file"],
             ["/", "find_in_files"],
             [":", "open_command_palette"],

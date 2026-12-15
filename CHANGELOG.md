@@ -45,3 +45,5 @@ Private evaluation history, exact upstream baseline `13fa7aff`. Each version is 
 - HX2: cyclic split navigation with `gu` (previous) and `gz` (next). Existing buffer and Ctrl+W bindings unchanged.
 - TOML array opener indentation with Enter and `o`; preserve HX2 line indentation with `O`.
 - Add focused `editor` CI test scope without changing the existing build-cache key definition.
+
+0.0.22 additional refinements: HX2 shared open-file search with local n/N/s, muted filename headers (#95839B), profile-specific F6 quick help. Native Linux and Windows evaluation jobs enabled; macOS remains a target.

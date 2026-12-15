@@ -1,6 +1,7 @@
 {
     "project": {
         "press": [
+            ["f6", "edu_quick_help"],
             [{"os": "macos"}, "super+v", "system_paste"],
             [{"os": "macos"}, "super+t", "terminal_new"],
             [{"os": "macos"}, "super+alt+down", "focus_panel"],

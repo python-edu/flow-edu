@@ -493,3 +493,10 @@ Generated from 0.0.18 source (`helix.json` plus `helix2.json`). Explicit `unbind
 | Enter / Escape (chooser) | Open existing result / close |
 
 Flow uses Ctrl+p, Ctrl+o, Ctrl+Shift+e, Ctrl+Shift+f and Ctrl+n for the corresponding first five actions.
+
+### Open-file search and quick help
+
+- `/`: shared search across open files; an existing manual selection restricts the search to that range.
+- `n` / `N`: next / previous match in the active file only.
+- `s`: select all matches in the active file only.
+- `F6`: quick help for the active editing profile.

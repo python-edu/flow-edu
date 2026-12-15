@@ -431,6 +431,9 @@ pub const Editor = struct {
     // Raw byte-coordinate ranges from the original Helix2 selection.
     find_scope: std.ArrayList(Selection) = .empty,
     find_scope_root: ?Buffer.Root = null,
+    edu_search_generation: u64 = 0,
+    edu_search_root: ?Buffer.Root = null,
+    edu_search_owned: bool = false,
     find_history: ?std.ArrayList([]const u8) = null,
     find_operation: ?enum { goto_next_match, goto_prev_match } = null,
     highlight_references_state: enum { adding, done } = .done,
@@ -665,7 +668,7 @@ pub const Editor = struct {
     pub fn write_state(self: *const Self, writer: *std.Io.Writer) !void {
         try cbor.writeArrayHeader(writer, 18);
         try cbor.writeValue(writer, self.file_path orelse "");
-        try cbor.writeValue(writer, self.last_find_query orelse "");
+        try cbor.writeValue(writer, if (self.edu_search_owned) "" else self.last_find_query orelse "");
         try cbor.writeValue(writer, self.enable_format_on_save);
         try cbor.writeValue(writer, self.indent_size);
         try cbor.writeValue(writer, self.tab_width);
@@ -1097,6 +1100,14 @@ pub const Editor = struct {
         if (self.buffer) |_| try self.close();
         self.focused_lines = null;
         self.buffer = new_buf;
+        if (self.edu_search_owned) {
+            self.clear_matches_if_type(.find);
+            if (self.last_find_query) |old| self.allocator.free(old);
+            self.last_find_query = null;
+        }
+        self.edu_search_generation = 0;
+        self.edu_search_root = null;
+        self.edu_search_owned = false;
         try self.buffer_manager.add_listener(new_buf, self.buffer_listener());
         const file_type = file_type_ orelse new_buf.file_type_name;
         const buffer_meta = if (self.buffer) |buffer| buffer.get_meta() else null;
@@ -1824,6 +1835,7 @@ pub const Editor = struct {
             sl.prepare(&widget_plane, widget_plane.dim_y() + @intFromBool(self.scroll_offset() > 0), widget_plane.dim_x() + @intFromBool(self.hscroll_anim.pos.offset > 0));
             self.plane = sl.plane;
         }
+        self.sync_edu_search(.empty()) catch {};
         self.update_syntax(now) catch |e| switch (e) {
             error.Stop => {},
             else => self.logger.err("update_syntax", e),
@@ -6224,6 +6236,7 @@ pub const Editor = struct {
     pub const add_cursor_prev_match_meta: Meta = .{ .description = "Add cursor at previous highlighted match", .arguments = &.{.integer} };
 
     pub fn helix2_select_search_matches(self: *Self, ctx: Context) Result {
+        try self.sync_edu_search(ctx);
         if (!self.valid_find_scope()) return;
         if (self.match_type != .find or self.matches.items.len == 0) {
             tui.message("Search with / before selecting matches", .{});
@@ -7041,6 +7054,11 @@ pub const Editor = struct {
     pub const select_par_meta: Meta = .{ .description = "Select paragraph", .arguments = &.{.integer} };
 
     pub fn cancel(self: *Self, _: Context) Result {
+        if (std.mem.eql(u8, tui.config().input_mode, "helix2")) {
+            if (tui.mainview()) |mv| if (mv.helix2_search_query != null) {
+                try mv.set_helix2_search(null, .exact);
+            };
+        }
         self.dismissed_diagnostic_row = self.get_primary().cursor.row;
         self.clear_info_box();
         self.file_link_highlight = null;
@@ -8951,6 +8969,31 @@ pub const Editor = struct {
         return false;
     }
 
+    pub fn mark_edu_search(self: *Self) void {
+        const mv = tui.mainview() orelse return;
+        self.edu_search_generation = mv.helix2_search_generation;
+        self.edu_search_root = self.buf_root() catch null;
+        self.edu_search_owned = mv.helix2_search_query != null;
+    }
+
+    fn sync_edu_search(self: *Self, ctx: Context) !void {
+        if (!std.mem.eql(u8, tui.config().input_mode, "helix2")) return;
+        const mv = tui.mainview() orelse return;
+        const root = self.buf_root() catch return;
+        if (mv.helix2_search_query) |query| {
+            if (self.edu_search_generation == mv.helix2_search_generation and self.edu_search_root == root and self.match_type == .find) return;
+            self.clear_find_scope();
+            self.find_operation = null;
+            self.mark_edu_search();
+            try self.find_in_buffer(query, .find, mv.helix2_search_mode, ctx);
+        } else if (self.edu_search_owned) {
+            self.edu_search_owned = false;
+            self.clear_matches_if_type(.find);
+            if (self.last_find_query) |old| self.allocator.free(old);
+            self.last_find_query = null;
+        }
+    }
+
     pub fn find_in_buffer(self: *Self, query: []const u8, match_type: Match.Type, find_mode: Buffer.FindMode, ctx: Context) !void {
         self.set_last_find_query(query, match_type, find_mode);
         self.match_type = match_type;
@@ -9143,6 +9186,7 @@ pub const Editor = struct {
     }
 
     pub fn goto_next_match(self: *Self, ctx: Context) Result {
+        try self.sync_edu_search(ctx);
         if (!self.valid_find_scope()) return;
         try self.send_editor_jump_source();
         self.cancel_all_selections();
@@ -9170,6 +9214,7 @@ pub const Editor = struct {
     pub const move_cursor_prev_match_meta: Meta = .{ .description = "Move cursor to previous highlighted match" };
 
     pub fn goto_prev_match(self: *Self, ctx: Context) Result {
+        try self.sync_edu_search(ctx);
         if (!self.valid_find_scope()) return;
         try self.send_editor_jump_source();
         self.cancel_all_selections();
@@ -11145,7 +11190,7 @@ pub const EditorWidget = struct {
 
         pub fn render(header: *SplitHeader, theme: *const Widget.Theme) bool {
             if (header.layout().static == 0 or header.plane.dim_y() == 0 or header.plane.dim_x() == 0) return false;
-            const style = if (header.editor_widget.focused) theme.statusbar else theme.editor;
+            const style: Widget.Theme.Style = .{ .fg = theme.tab_inactive.fg, .bg = theme.editor.bg };
             header.plane.set_base_style(style);
             header.plane.erase();
             header.plane.home();

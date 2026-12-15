@@ -22,6 +22,7 @@
             ["g l", "science_line_end"],
             ["g s", "science_line_first_nonblank"],
             ["f4", "toggle_input_mode"],
+            ["f6", "edu_quick_help"],
             ["i", ["helix2_insert_before"], ["enter_mode", "insert"]],
             ["space z", "spell_suggestions"],
             ["space Z", "spell_add_word"],
@@ -122,6 +123,7 @@
             ["g l", "science_select_end"],
             ["g s", "science_select_first_nonblank"],
             ["f4", "toggle_input_mode"],
+            ["f6", "edu_quick_help"],
             ["i", ["helix2_insert_before"], ["enter_mode", "insert"]],
             ["g .", "helix2_last_modification"],
             ["g t", "helix2_window_top"],
@@ -157,7 +159,8 @@
             ["alt+!", "unbind"],
             ["S", "unbind"],
             ["?", "unbind"],
-            ["N", "unbind"],
+            ["n", "goto_next_match"],
+            ["N", "goto_prev_match"],
             ["J", "unbind"],
             ["&", "unbind"],
             ["_", "unbind"],
@@ -206,6 +209,7 @@
     "insert": {
         "press": [
             ["f4", "toggle_input_mode"],
+            ["f6", "edu_quick_help"],
             ["tab", "helix2_tab"],
             ["ctrl+i", "helix2_tab"],
             ["ctrl+o", "unbind"],
@@ -217,6 +221,7 @@
     },
     "home": {
         "press": [
+            ["f6", "edu_quick_help"],
             ["space f", "find_file"],
             ["space F", "open_file_mini"],
             [

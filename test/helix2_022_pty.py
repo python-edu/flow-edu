@@ -53,7 +53,62 @@ def toml_indent():
     print('TOML array, inherited indent, O and quoted bracket: PASS', flush=True)
 
 
+def global_search():
+    match_bg = (64, 82, 102)
+    for flag in ('--vsplit', '--hsplit', None):
+        with Sandbox() as s:
+            s.toml.write_text(CONFIG)
+            paths = [s.root / 'first.txt', s.root / 'second.txt']
+            paths[0].write_text('left needle end\nleft needle again\n')
+            paths[1].write_text('right needle end\nright needle again\n')
+            args = ['-X', '--no-stdin', '--dark', '-N']
+            if flag:
+                args.append(flag)
+            args.extend(map(str, paths))
+            s.proc = pexpect.spawn(BINARY, args, cwd=s.tmp.name, env=s.env,
+                                   dimensions=(40, 140), encoding=None)
+            f = Frame(); f.feed(s.drain(2.5))
+            active = next(p for p in paths if p.name in screen(f).splitlines()[-1])
+            other = next(p for p in paths if p != active)
+            keys(s, [b'/', b'needle', b'\r'], f)
+            f.feed(s.drain(.7))
+            if flag:
+                for label in ('left needle again', 'right needle again'):
+                    y, x = f.find(label)
+                    x += label.index('needle')
+                    assert f.background(y, x) == match_bg, (flag, label, f.background(y, x))
+            for k in (b'n', b'n', b'N'):
+                keys(s, [k], f)
+                assert active.name in screen(f).splitlines()[-1], screen(f)
+            keys(s, [b'g', b'z' if flag else b'n'], f)
+            assert other.name in screen(f).splitlines()[-1], screen(f)
+            label = 'right needle again' if other == paths[1] else 'left needle again'
+            y, x = f.find(label); x += label.index('needle')
+            assert f.background(y, x) == match_bg, (flag, label, f.background(y, x))
+            keys(s, [b'n', b'N', b's', b'r', b'X'], f)
+            # Save only the active file. All selections must stay local.
+            keys(s, [b':', b'w', b'\r'], f)
+            assert b'needle' not in other.read_bytes(), other.read_bytes()
+            assert active.read_bytes().count(b'needle') == 2, active.read_bytes()
+            print(f'Global HX2 search / local n N s ({flag or "tabs"}): PASS', flush=True)
+
+
+def quick_help():
+    for profile, title in (('flow','Flow'), ('helix2','HX2'), ('helix','Helix'),
+                           ('vim','Vim'), ('emacs','Emacs')):
+        with Sandbox() as s:
+            s.toml.write_text(f'input_mode = "{profile}"\nspellcheck_enable = false\n')
+            f = Frame(); f.feed(s.start())
+            assert 'F6 Help' in screen(f).splitlines()[-1], (profile, screen(f))
+            f.feed(s.send(b'\x1b[17~', 1.2))
+            assert f'{title} — Quick help' in screen(f) and 'Save file' in screen(f), (profile, screen(f))
+            assert s.path.read_text() == 'calculate\n\n'
+            print(f'{profile}: F6 quick help: PASS', flush=True)
+
+
 if __name__ == '__main__':
     split_cycle()
     toml_indent()
     python_indent()
+    global_search()
+    quick_help()

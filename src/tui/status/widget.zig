@@ -18,6 +18,7 @@ const widgets = std.StaticStringMap(CreateFunction).initComptime(.{
     .{ "expander", @import("blank.zig").Create(.dynamic) },
     .{ "spacer", @import("blank.zig").Create(.{ .static = 1 }) },
     .{ "clock", @import("clock.zig").create },
+    .{ "quickhelp", @import("quickhelp.zig").create },
     .{ "keybind", @import("keybindstate.zig").create },
     .{ "tabs", @import("tabs.zig").create },
     .{ "branch", @import("branch.zig").create },
