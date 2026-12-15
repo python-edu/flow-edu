@@ -81,6 +81,7 @@ jobs:
         if: inputs.upload_packages
         uses: actions/upload-artifact@v7
         with:
+          name: ${{ matrix.file }}
           path: artifacts/${{ matrix.file }}
           archive: true
           if-no-files-found: error
