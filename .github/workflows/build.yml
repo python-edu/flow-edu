@@ -78,7 +78,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           path: artifacts/${{ matrix.file }}
-          archive: false
+          archive: true
           if-no-files-found: error
           retention-days: 7
       - name: Run regression tests
