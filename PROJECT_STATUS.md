@@ -51,3 +51,12 @@ Last confirmed user commit: `d3726fbf`, 0.0.18; no GitHub publication confirmed.
 - Git chooser: arrows, Enter, Escape. Selecting a commit from oneline history opens details. Git operations that modify a repository belong in the terminal.
 - Markdown spelling excludes link labels and destinations; ordinary prose remains checked. Start-screen profile labels are distinct.
 - This is a Linux evaluation build, not a complete VS Code replacement. The full Ctrl+H replacement dialog is not implemented. Windows/macOS native builds and interactive acceptance remain open.
+
+## 0.0.20 candidate — unified file and content selection
+
+- Source replay baseline: exact 0.0.19 release source, not a new upstream checkout. Candidate snapshot has 438 tracked files, Git tree `6f931f39a3389d1bc5d4aea45555949b228f0ea4`. Local build commit is `9cac23d` (not the user's Git history). Last user-confirmed repository remains `d3726fbf` (0.0.18); 0.0.19 update instructions were given without a subsequent user Git log.
+- The current project and HOME filename scopes share a split picker, with a bounded background scan and text preview. Flow Ctrl+P/Ctrl+O; Helix2 and Helix Space+f/Space+F. Alt+s switches the scope without changing the project's working directory. Contiguous matches outrank fuzzy subsequences; space-separated terms are ANDed. No fzf dependency.
+- File scanning excludes hidden directories, common caches/environments, symlinks, invalid UTF-8/control characters in paths; limits: 100,000 files, 16 MiB paths, depth 64, 64 displayed results. Preview reads at most 12 KiB, refuses binary/control content, no full syntax highlighting. Exact-path command remains available for excluded locations.
+- Content search is a split picker with ripgrep JSON results and up to two context lines on either side. It searches the current project, not HOME (the HOME guard requests a project folder; does not open/create a buffer). Alt+r/c/h switch regex, case and filters. Output cap 1 MiB, up to 128 matches and 2 MiB per file; previous worker is cancelled on query change.
+- New file asks for name first; language inferred from extension, no file written until Save. Git status now uses full status text. Current-profile hints are preferred on the start screen and F10 menu. No automatic top-layer keyhint popup in split pickers.
+- Windows/macOS builds, physical terminal key interception, complete F10 audit, large-home performance, and previous timing-sensitive LSP/quit observations require separate validation. Do not equate Linux PTY tests with physical tests.

@@ -158,10 +158,12 @@ def verify_linux(root, binary, zig):
     run(sys.executable, 'test/helix2_015_keymap.py', cwd=root)
     for unit in ('src/tui/python_indent.zig', 'src/tui/textobject_pair.zig',
                  'src/tui/science_command_placement.zig', 'src/tui/science_dropdown_placement.zig',
-                 'src/tui/science_csv.zig', 'src/science_toml.zig'):
+                 'src/tui/science_csv.zig', 'src/science_toml.zig',
+                 'src/tui/science_file_match.zig', 'src/tui/science_file_scan.zig',
+                 'src/tui/science_content_results.zig', 'src/tui/science_keyhint.zig'):
         run(zig, 'test', unit, '-fno-llvm', cwd=root)
     for test in ('helix2_009_pty', 'helix2_009_render', 'helix2_009_completion',
-                 'helix2_010_pty', 'helix2_011_pty', 'helix2_012_pty', 'helix2_013_pty', 'helix2_014_pty', 'helix2_015_pty', 'helix2_016_pty', 'helix2_017_pty', 'helix2_018_pty', 'science_019_profiles_pty'):
+                 'helix2_010_pty', 'helix2_011_pty', 'helix2_012_pty', 'helix2_013_pty', 'helix2_014_pty', 'helix2_015_pty', 'helix2_016_pty', 'helix2_017_pty', 'helix2_018_pty', 'science_019_profiles_pty', 'science_020_picker_pty'):
         result = run(sys.executable, 'scripts/ci_test_pty.py', f'test/{test}.py', binary, cwd=root,
                      capture_output=True, text=True)
         print(result.stdout, result.stderr, flush=True)

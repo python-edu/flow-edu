@@ -4,14 +4,15 @@ A terminal-first editor for scientific computing, teaching, programming and text
 
 ## Current status
 
-0.0.19 is a Linux evaluation build. Linux x86-64 is the locally tested platform. GitHub Actions builds native evaluation packages for Linux, Windows and macOS (Intel and Apple Silicon). Native interactive tests on Windows and macOS are still required before a stable release. The manual workflow builds and validates packages; artifact upload is opt-in after redistribution review.
+0.0.20 is a Linux evaluation build. Linux x86-64 is the locally tested platform. GitHub Actions builds native evaluation packages for Linux, Windows and macOS (Intel and Apple Silicon). Native interactive tests on Windows and macOS are still required before a stable release. The manual workflow builds and validates packages; artifact upload is opt-in after redistribution review.
 
 ## Editing
 
 - Flow, Helix2 (HX2), Helix, Vim and Emacs profiles; F4 switches between profiles.
 - Buffer and LSP completion, Python integration with optional ty, Ruff and Jedi, and Polish/English spelling.
 - Editable aligned CSV display, scoped search and multi-selection replacement.
-- Read-only Git views, project file navigation and an integrated terminal.
+- Read-only Git views, split file/content selection with preview, and an integrated terminal.
+- File picker: Flow Ctrl+P/Ctrl+O, Helix2/Helix Space+f/Space+F. Alt+s switches current project/HOME. Content search requires ripgrep and a project directory.
 
 The executable has built-in defaults. Python and the language servers are optional. See [HELIX2.md](HELIX2.md) and [HELIX2-KEYMAP.md](HELIX2-KEYMAP.md) for editing commands, [BUILD.md](BUILD.md) and [GITHUB-ACTIONS.md](GITHUB-ACTIONS.md) for building, and [TESTING.md](TESTING.md) for verification.
 

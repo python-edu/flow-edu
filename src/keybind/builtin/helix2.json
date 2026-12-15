@@ -32,9 +32,9 @@
             ["space p", "helix2_system_paste_after"],
             ["space P", "helix2_system_paste_before"],
             ["space l", "focus_filelist"],
-            ["space F", "unbind"],
+            ["space F", "open_file_mini"],
             ["space ?", "unbind"],
-            [["space f", "Find project file by name"], "find_file"],
+            [["space f", "Open file (current directory)"], "find_file"],
             [["space e", "Browse project file tree"], "open_file_tree"],
             ["escape", "helix2_cancel"],
             ["ctrl+a", "unbind"],
@@ -128,9 +128,9 @@
             ["space p", "helix2_system_paste_after"],
             ["space P", "helix2_system_paste_before"],
             ["space l", "focus_filelist"],
-            ["space F", "unbind"],
+            ["space F", "open_file_mini"],
             ["space ?", "unbind"],
-            [["space f", "Find project file by name"], "find_file"],
+            [["space f", "Open file (current directory)"], "find_file"],
             [["space e", "Browse project file tree"], "open_file_tree"],
             ["ctrl+a", "unbind"],
             ["ctrl+x", "unbind"],
@@ -213,6 +213,8 @@
     },
     "home": {
         "press": [
+            ["space f", "find_file"],
+            ["space F", "open_file_mini"],
             [
                 "space g",
                 "science_git_menu"

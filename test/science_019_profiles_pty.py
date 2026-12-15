@@ -25,12 +25,14 @@ def start(s, profile, home=False):
 def git_menu():
     for profile, shortcut in (('flow',[b'\x1b[103;6u']), ('helix2',[b' ', b'g']), ('helix',[b' ', b'g'])):
         with Sandbox() as s:
-            init_repo(s.root, 'Profile fixture')
+            git = init_repo(s.root, 'Profile fixture')
+            (s.root/'.gitignore').write_text('config/\nstate/\ncache/\nruntime/\nhome/\nbin/\nsample.txt\n')
+            git('add','.gitignore'); git('commit','-qm','Ignore test harness files')
             f = start(s, profile)
             keys(s, shortcut, f)
             assert 'Git status' in screen(f) and 'Git log --oneline' in screen(f), (profile, screen(f))
             keys(s,[b'\r'],f)
-            assert '## science' in screen(f) and 'Git log --oneline' not in screen(f), (profile, screen(f))
+            assert 'On branch science' in screen(f) and 'nothing to commit' in screen(f) and 'Git log --oneline' not in screen(f), (profile, screen(f))
             keys(s,[b'\x1b'],f)
             assert 'Git information (read-only)' not in screen(f), (profile, screen(f))
     print('Git menu: Flow, Helix2, Helix, replacement and Escape: PASS', flush=True)
@@ -42,7 +44,7 @@ def home_open():
         (s.root/'home'/'fixture'/'target.txt').write_text('unique fixture\n')
         f = start(s, 'flow', home=True)
         keys(s,[b'\x1b[112;5u'],f)
-        assert 'Browse project files' in screen(f) and 'fixture/' in screen(f), screen(f)
+        assert 'target.txt' in screen(f), screen(f)
         keys(s,[b'\x1b'],f)
         keys(s,[b'\x1b[111;5u'],f)
         assert 'open' in screen(f).lower(),screen(f)

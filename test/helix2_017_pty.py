@@ -56,7 +56,7 @@ def git_views():
         assert 'Git status' in screen(f) and 'Git diff' in screen(f) and 'Git push' not in screen(f), screen(f)
         keys(s,[b'\x1b'],f)
         before=git('rev-parse','HEAD'); index=(s.root/'.git/index').read_bytes(); status=git('--no-optional-locks','status','--porcelain')
-        for k, expected in ((0,'M sample.txt'),(4,'science'),(3,'+changed'),(2,'Second fixture')):
+        for k, expected in ((0,'modified:   sample.txt'),(4,'science'),(3,'+changed'),(2,'Second fixture')):
             git_action(s, f, k)
             assert expected in screen(f), (k,screen(f))
             keys(s,[b'\x1b'],f)
@@ -74,7 +74,7 @@ def file_open():
         (s.root/'target.txt').write_text('opened real target\n')
         f=start(s,'plain words\ntarget.txt\n')
         keys(s,[b'g',b'f'],f); f.feed(s.drain(.7))
-        assert 'Search files by name' in screen(f),screen(f)
+        assert 'Open file' in screen(f),screen(f)
         keys(s,[b'\x1b',b'j',b'g',b'f'],f); f.feed(s.drain(.7))
         assert 'opened real target' in screen(f), screen(f)
     print('gf: existing file and file picker fallback: PASS', flush=True)

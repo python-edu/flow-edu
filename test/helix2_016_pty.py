@@ -76,9 +76,13 @@ def files():
         f=start(s,'alpha\n')
         keys(s,[b' ',b'f'],f); f.feed(s.drain(1))
         f.feed(s.send(b'uni',1))
-        assert 'unit.log' in screen(f) and 'u_n_i.txt' not in screen(f),screen(f)
+        # 0.0.20 intentionally permits fuzzy fallback in the file picker only.
+        assert 'unit.log' in screen(f) and 'u_n_i.txt' in screen(f),screen(f)
+        assert f.find('unit.log')[0] < f.find('u_n_i.txt')[0],screen(f)
         assert 'Żółć uni.txt' in screen(f),screen(f)
-        y,x=f.find('deep/unit.log')
+        # The preview title is above the actual list; inspect the selected list row.
+        y = next(i for i,row in enumerate(screen(f).splitlines()) if '⏵' in row and 'deep/unit.log' in row)
+        x = screen(f).splitlines()[y].index('deep/unit.log')
         assert f.background(y,x)==(40,45,53) or f.background(y,x)==(64,82,102),f.background(y,x)
         keys(s,[b'\x1b'],f)
         keys(s,[b' ',b'e'],f); f.feed(s.drain(1))
@@ -92,10 +96,10 @@ def keyhints():
     with Sandbox() as s:
         f=start(s,'alpha beta\nsecond\n')
         keys(s,[b' '],f); f.feed(s.drain(.7))
-        y,x=f.find('Find project file by name')
+        y,x=f.find('Open file (current directory)')
         # The pointer must not cause the help overlay to jump to the opposite side.
         f.feed(s.send(f'\x1b[<35;{x+1};{y+1}M'.encode(),.5))
-        assert f.find('Find project file by name')==(y,x), (y,x,f.find('Find project file by name'))
+        assert f.find('Open file (current directory)')==(y,x), (y,x,f.find('Open file (current directory)'))
         assert 'Open last used palette' not in screen(f),screen(f)
     print('Stable help overlay and duplicate removal: PASS',flush=True)
 
@@ -106,7 +110,7 @@ def project_search():
         f=start(s,'alpha\n')
         keys(s,[b' ',b'/'],f)
         f.feed(s.send(b'-unique',1.8))
-        assert 'project search' in screen(f) and 'other.txt:2' in screen(f),screen(f)
+        assert 'Find:' in screen(f) and 'other.txt:2' in screen(f) and '-unique target' in screen(f),screen(f)
         keys(s,[b'\r'],f); f.feed(s.drain(.7))
         assert 'Ln 2,' in screen(f) and 'other.txt' in screen(f),screen(f)
         keys(s,[b'\x1b'],f)

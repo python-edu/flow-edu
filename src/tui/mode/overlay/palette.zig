@@ -312,6 +312,13 @@ pub fn Create(options: type) type {
         }
 
         fn prepare_science_window(self: *Self, screen: Widget.Box, padding: Widget.Style.Margin) Widget.Box {
+            if (@hasDecl(options, "wide_science_window") and options.wide_science_window) {
+                const w = @max(1, screen.w * 9 / 10);
+                const top = screen.h / 10;
+                const h = screen.h -| (top * 2 + padding.top + padding.bottom + 1);
+                self.view_rows = h -| self.list_box.header_count;
+                return .{ .x = (screen.w -| w) / 2 + padding.left, .y = top + padding.top, .w = w -| padding.left -| padding.right, .h = h };
+            }
             const outer_w = @min(@as(usize, 80), screen.w);
             const left = @min(screen.w -| outer_w, (screen.w * 3 / 5) -| (outer_w / 2));
             const top = @min(screen.h / 5, screen.h -| (padding.top + padding.bottom + 3));

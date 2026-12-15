@@ -15,8 +15,8 @@ pub const menu: Menu = .{ .label = "Menu", .items = &.{
 
 pub const file: Menu = .{ .label = "File", .items = &.{
     .{ .command = .{ .command = "create_new_file" } },
-    .{ .command = .{ .command = "open_file" } },
     .{ .command = .{ .command = "find_file" } },
+    .{ .command = .{ .command = "open_file_mini" } },
     .{ .command = .{ .command = "open_file_tree" } },
     .{ .command = .{ .command = "open_recent_project" } },
     .separator,
@@ -115,6 +115,7 @@ const view: Menu = .{ .label = "View", .items = &.{
     .{ .command = .{ .command = "open_command_palette" } },
     .{ .command = .{ .command = "last_palette" } },
     .{ .command = .{ .command = "switch_buffers" } },
+    .{ .command = .{ .command = "science_git_menu" } },
     .{ .command = .{ .command = "show_vcs_status" } },
     .separator,
     .{ .submenu = &splits },

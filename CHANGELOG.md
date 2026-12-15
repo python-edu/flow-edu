@@ -25,3 +25,11 @@ Private evaluation history, exact upstream baseline `13fa7aff`. Each version is 
 | 0.0.19 | Shared profile UI and Git chooser, Flow shortcuts, home navigation, Markdown link spelling exclusions, start-screen labels. |
 
 0.0.19 is the current Linux evaluation candidate. No claim of stable 0.1.0 or full upstream parity. See RELEASE-AUDIT.md retained in project bundle for original release record and TESTING.md for exact test evidence.
+
+## 0.0.20 (candidate)
+
+- Unified split filename picker for project/HOME with live filtering and bounded preview.
+- Contiguous-first, fuzzy-fallback filename matching only.
+- Split content search with actual line context, cancellable ripgrep worker, regex/case/filter toggles.
+- Named new buffers, full read-only Git status, refreshed startup/F10 key hints.
+- Prevent HOME content search from creating a new file, suppress overlapping automatic picker help.

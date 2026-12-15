@@ -1678,19 +1678,8 @@ const cmds = struct {
     }
     pub const replace_scratch_buffer_meta: Meta = .{ .arguments = &.{ .string, .string, .string } };
 
-    pub fn create_new_file(self: *Self, ctx: Ctx) Result {
-        var name: std.Io.Writer.Allocating = .init(self.allocator);
-        defer name.deinit();
-        const file_path = try self.unique_buffer_name(&name, .new_file);
-        const language = tp.env.get().str("language");
-        const file_type = if (language.len > 0) language else tui.config().new_file_default_file_type;
-        if (file_type) |file_type_|
-            try command.executeName("create_scratch_buffer", command.fmt(.{ file_path, "", file_type_ }))
-        else
-            try command.executeName("create_scratch_buffer", command.fmt(.{file_path}));
-        self.mark_active_buffer_user_created();
-        if (file_type == null)
-            try command.executeName("change_file_type", .empty_from(ctx));
+    pub fn create_new_file(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/science_new_file_palette.zig").Type, ctx);
     }
     pub const create_new_file_meta: Meta = .{ .description = "New file" };
 

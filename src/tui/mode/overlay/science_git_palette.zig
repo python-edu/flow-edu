@@ -76,7 +76,7 @@ pub fn load_entries_with_args(p: *Type, ctx: command.Context) !usize {
         return 0;
     }
     const oneline = std.mem.eql(u8, mode, "oneline");
-    const args: []const []const u8 = if (std.mem.eql(u8, mode, "status")) &.{ "status", "--short", "--branch" } else if (oneline) &.{ "log", "--oneline", "--abbrev=12", "-n", "100" } else if (std.mem.eql(u8, mode, "log")) &.{ "log", "-n", "100" } else if (std.mem.eql(u8, mode, "diff")) &.{ "diff", "--no-ext-diff", "--no-textconv" } else if (std.mem.eql(u8, mode, "branch")) &.{ "branch", "--no-color" } else if (std.mem.eql(u8, mode, "show") and isHash(hash)) &.{ "show", "--no-ext-diff", "--no-textconv", hash, "--" } else return 0;
+    const args: []const []const u8 = if (std.mem.eql(u8, mode, "status")) &.{"status"} else if (oneline) &.{ "log", "--oneline", "--abbrev=12", "-n", "100" } else if (std.mem.eql(u8, mode, "log")) &.{ "log", "-n", "100" } else if (std.mem.eql(u8, mode, "diff")) &.{ "diff", "--no-ext-diff", "--no-textconv" } else if (std.mem.eql(u8, mode, "branch")) &.{ "branch", "--no-color" } else if (std.mem.eql(u8, mode, "show") and isHash(hash)) &.{ "show", "--no-ext-diff", "--no-textconv", hash, "--" } else return 0;
     var argv: std.ArrayList([]const u8) = .empty;
     defer argv.deinit(a);
     try argv.appendSlice(a, &.{ "git", "--no-pager", "--no-optional-locks", "-c", "color.ui=false", "-C", repo });

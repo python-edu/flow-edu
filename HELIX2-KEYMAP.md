@@ -474,3 +474,18 @@ Generated from 0.0.18 source (`helix.json` plus `helix2.json`). Explicit `unbind
 - Git chooser: arrows, Enter, Escape. Selecting a commit from oneline history opens details. Git operations that modify a repository belong in the terminal.
 - Markdown spelling excludes link labels and destinations; ordinary prose remains checked. Start-screen profile labels are distinct.
 - This is a Linux evaluation build, not a complete VS Code replacement. The full Ctrl+H replacement dialog is not implemented. Windows/macOS native builds and interactive acceptance remain open.
+
+## 0.0.20 file navigation
+
+| Key | Action |
+|---|---|
+| Space f | Open file in current project (recursive) |
+| Space F | Open file in HOME (recursive) |
+| Space e | Browse file tree |
+| Space / | Search project file contents |
+| Ctrl+Shift+n | New named file buffer |
+| Alt+s (file chooser) | Switch scope |
+| Alt+r/c/h (content chooser) | Regex/case/filters |
+| Enter / Escape (chooser) | Open existing result / close |
+
+Flow uses Ctrl+p, Ctrl+o, Ctrl+Shift+e, Ctrl+Shift+f and Ctrl+n for the corresponding first five actions.

@@ -69,3 +69,7 @@ The release archive uses root `flow-science/` and the fixed filename `flow-scien
 ## Native GitHub runner evaluation
 
 The optional `github-actions.tar.gz` supplies a manual workflow and build script, tested locally for Linux packaging. Native runner compilation for Windows and macOS is not verified. See GITHUB-ACTIONS.md. Do not publish until license and platform acceptance checks pass.
+
+## 0.0.20 candidate restore
+
+Apply the incremental 0.0.20 patch to the exact 0.0.19 source snapshot, or restore the matching source.tar.gz. This preserves all pinned inputs. The Linux terminal candidate was built with the same target, CPU baseline, optimization, and compiler, using -j4 in the assistant's 4-CPU environment. Use the existing documented -j1 under constrained resources. The GitHub CI helper adds the new standalone and PTY tests.

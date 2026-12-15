@@ -83,3 +83,9 @@ Build exact candidate with baseline target, strip, run relevant unit + screen + 
 ## 0.0.19 profile and PTY validation
 
 `test/science_019_profiles_pty.py` exercises shared Git, HOME browsing, terminal shortcuts, and five distinct start-screen profile labels. `scripts/ci_test_pty.py` limits thread pools to two workers and waits longer for pexpect termination. Assertions are unchanged; failure to close a process still fails a test. Keep initial failures and repeat logs. Additional probes check Markdown links, file search in five profiles, scoped stale matches and actual Jedi fallback.
+
+## 0.0.20 additions
+
+`science_020_picker_pty.py` checks current/HOME split filename selection, previews, fuzzy abbreviation, Enter/Escape, named file creation and Save, HOME content-search guard, scope switching, startup hints and shared content search in Flow, HX2 and Helix. Standalone Zig tests cover `science_file_match.zig`, `science_file_scan.zig`, `science_content_results.zig` and `science_keyhint.zig` (8 distinct additional tests; the content parser also imports two scanner tests). The existing project-search test now checks the split picker with the same literal/regex/case/filter/location assertions. Filename color assertion inspects the actual list row rather than the preview title; Git status checks use full status output and a clean fixture.
+
+See STATUS.md and logs for what was actually executed and any failures, not just planned tests.

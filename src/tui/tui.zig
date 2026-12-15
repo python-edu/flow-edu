@@ -160,6 +160,8 @@ fn context_keyhints_filter(self: *const Self) @import("keyhints.zig").Filter {
 
 const generic_overlay_modes = [_][]const u8{
     "overlay/palette",
+    "overlay/science_file",
+    "overlay/science_content",
     "overlay/dropdown",
     "overlay/dropdown-noninvasive",
     "overlay/confirm",
@@ -2989,14 +2991,10 @@ const cmds = struct {
         return std.mem.eql(u8, project_manager.abbreviate_home(&buf, path), "~");
     }
 
-    pub fn find_file(self: *Self, ctx: Ctx) Result {
-        if (is_home_project()) {
-            message("Home is not indexed; browse files or open a folder", .{});
-            return open_file_tree(self, ctx);
-        }
-        return self.enter_overlay_mode(@import("mode/overlay/open_recent.zig").Type, ctx);
+    pub fn find_file(self: *Self, _: Ctx) Result {
+        return self.enter_overlay_mode_with_args(@import("mode/overlay/science_file_picker.zig").Type, .fmt(.{"cwd"}));
     }
-    pub const find_file_meta: Meta = .{ .description = "Find file" };
+    pub const find_file_meta: Meta = .{ .description = "Open file (current directory)" };
 
     pub fn open_recent(self: *Self, ctx: Ctx) Result {
         return self.enter_overlay_mode(@import("mode/overlay/open_recent.zig").Type, ctx);
@@ -3265,13 +3263,13 @@ const cmds = struct {
     pub fn find_in_files(self: *Self, ctx: Ctx) Result {
         if (is_home_project()) {
             message("Choose a project folder before searching its contents", .{});
-            return open_file_mini(self, ctx);
+            return;
         }
         if (!@import("bin_path").can_execute(self.allocator, "rg")) {
             message("Project search requires ripgrep (rg)", .{});
             return;
         }
-        return enter_mini_mode(self, @import("mode/mini/find_in_files.zig"), ctx);
+        return self.enter_overlay_mode(@import("mode/overlay/science_content_picker.zig").Type, ctx);
     }
     pub const find_in_files_meta: Meta = .{ .description = "Find in files" };
 
@@ -3381,10 +3379,15 @@ const cmds = struct {
     }
     pub const open_file_meta: Meta = .{ .description = "Open file" };
 
-    pub fn open_file_mini(self: *Self, ctx: Ctx) Result {
+    pub fn open_file_mini(self: *Self, _: Ctx) Result {
+        return self.enter_overlay_mode_with_args(@import("mode/overlay/science_file_picker.zig").Type, .fmt(.{"home"}));
+    }
+    pub const open_file_mini_meta: Meta = .{ .description = "Open file (Home)" };
+
+    pub fn open_path(self: *Self, ctx: Ctx) Result {
         return enter_mini_mode(self, @import("mode/mini/open_file.zig"), ctx);
     }
-    pub const open_file_mini_meta: Meta = .{ .description = "Open file or folder by path" };
+    pub const open_path_meta: Meta = .{ .description = "Open exact path or change folder" };
 
     pub fn navigate_file_link(_: *Self, ctx: Ctx) Result {
         var link_text: []const u8 = undefined;

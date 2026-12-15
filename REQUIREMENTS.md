@@ -131,3 +131,9 @@ Read-only Git commands follow the active file repository, not the editor launch 
 - Git chooser: arrows, Enter, Escape. Selecting a commit from oneline history opens details. Git operations that modify a repository belong in the terminal.
 - Markdown spelling excludes link labels and destinations; ordinary prose remains checked. Start-screen profile labels are distinct.
 - This is a Linux evaluation build, not a complete VS Code replacement. The full Ctrl+H replacement dialog is not implemented. Windows/macOS native builds and interactive acceptance remain open.
+
+## 0.0.20 picker requirements
+
+Use one split file selector with two scopes (current project directory recursively and HOME recursively). Scope selection must not silently change the terminal/project directory. Rank contiguous filename/path fragments above fuzzy fallback; the latter is allowed only in filename selection. Display a read-only bounded preview, Enter opens a real existing file, Escape closes. Avoid scanning hidden directories, common caches, virtual environments, symlinks and unbounded paths. Explicit path opening remains available for other files.
+
+Content search uses the same split layout, not the bottom-line file opener. Current project scope only; from HOME require selecting a project first. Enter opens the existing match at its line; never create a file from a content query. Keep existing literal/regex/case/filter controls. Named new-file buffers infer language from suffix and write only on Save. Shared behavior across profiles, profile-specific shortcuts, no competing automatic windows covering previews.

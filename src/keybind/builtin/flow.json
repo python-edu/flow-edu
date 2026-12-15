@@ -155,7 +155,6 @@
             [["ctrl+k D", "Insert current date with seconds (iso-8601)"], ["shell_execute_insert", "date", "--iso-8601=seconds"]],
             ["ctrl+p", "find_file"],
             ["ctrl+shift+g", "science_git_menu"],
-            ["ctrl+e", "find_file"],
             ["ctrl+o", "open_file_mini"]
         ]
     },
@@ -406,12 +405,11 @@
         "on_match_failure": "ignore",
         "press": [
             ["alt+f9", "home_next_widget_style"],
-            ["ctrl+e", "find_file"],
-            ["f", "find_file"],
-            ["e", "find_file"],
+            ["ctrl+p", "find_file"],
+            ["ctrl+n", "create_new_file"],
             ["ctrl+shift+n", "create_new_file"],
             ["n", "create_new_file"],
-            ["o", "open_file"],
+
             ["ctrl+r", "open_recent_project"],
             ["r", "open_recent_project"],
             ["ctrl+shift+p", "open_command_palette"],
@@ -430,7 +428,6 @@
             ["end", "home_menu_bottom"],
             ["enter", "home_menu_activate"],
             ["ctrl+t", "open_terminal"],
-            ["ctrl+p", "find_file"],
             ["ctrl+shift+g", "science_git_menu"],
             ["f1", "open_command_palette"],
             ["ctrl+o", "open_file_mini"]
@@ -477,6 +474,8 @@
     "overlay/palette": {
         "inherit": "mini_editor",
         "press": [
+            ["f1", "toggle_keybind_hints"],
+            ["ctrl+shift+g", "science_git_menu"],
             ["alt+f9", "overlay_next_widget_style"],
             ["ctrl+w", "close_file"],
             ["ctrl+p", "palette_menu_up"],
@@ -519,6 +518,20 @@
         "release": [
             ["left_control", "palette_menu_activate_quick"],
             ["right_control", "palette_menu_activate_quick"]
+        ]
+    },
+    "overlay/science_file": {
+        "inherit": "overlay/palette",
+        "press": [
+            ["alt+s", "palette_menu_action", "scope"]
+        ]
+    },
+    "overlay/science_content": {
+        "inherit": "overlay/palette",
+        "press": [
+            ["alt+r", "palette_menu_action", "regex"],
+            ["alt+c", "palette_menu_action", "case"],
+            ["alt+h", "palette_menu_action", "filter"]
         ]
     },
     "overlay/vcs_status": {

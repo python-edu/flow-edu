@@ -32,14 +32,12 @@ const style = struct {
 
     menu_commands: []const u8 = splice(
         \\find_file
-        \\find_in_files
-        \\create_new_file
         \\open_file_mini
+        \\create_new_file
         \\open_file_tree
-        \\open_recent_project
+        \\find_in_files
         \\open_command_palette
         \\open_terminal
-        \\run_task
         \\toggle_input_mode
         \\open_main_menu
         \\quit
@@ -153,8 +151,7 @@ pub fn create(allocator: std.mem.Allocator, parent: Widget) !Widget {
             continue;
         };
         self.list_box_count += 1;
-        var hints = std.mem.splitScalar(u8, keybind_mode.keybind_hints.get(command_name) orelse "", ',');
-        const hint = hints.first();
+        const hint = @import("science_keyhint.zig").preferred(keybind_mode.keybind_hints.get(command_name) orelse "", command_name, keybind.get_namespace());
         self.max_desc_len = @max(self.max_desc_len, description.len + hint.len + 5);
         self.list_box_desc_max = @max(self.list_box_desc_max, description.len);
         try self.add_menu_command(command_name, description, hint);
@@ -196,7 +193,7 @@ pub fn unfocus(self: *Self) void {
 
 fn add_menu_command(self: *Self, command_name: []const u8, description: []const u8, hint: []const u8) !void {
     const label_len = description.len + hint.len;
-    var buf: [64]u8 = undefined;
+    var buf: [256]u8 = undefined;
     {
         var fis: std.Io.Writer = .fixed(&buf);
         const leader = if (hint.len > 0) "." else " ";

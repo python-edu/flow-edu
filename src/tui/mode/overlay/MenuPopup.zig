@@ -286,7 +286,7 @@ fn get_hint(hints: ?*const tui.KeybindHints, cmd: *const Menu.Command) []const u
     }
     if (cmd.has_args()) return "";
     const hint = (hints orelse return "").get(cmd.command) orelse return "";
-    return hint[0 .. std.mem.indexOf(u8, hint, ", ") orelse hint.len];
+    return @import("../../science_keyhint.zig").preferred(hint, cmd.command, keybind.get_namespace());
 }
 
 const Level = struct {

@@ -22,7 +22,7 @@ def external_repo():
         head=git('rev-parse','HEAD'); index=(external/'.git/index').read_bytes()
         f=Frame(); f.feed(s.start())
         git_action(s, f, 0)
-        assert 'M test.txt' in screen(f), screen(f)
+        assert 'modified:   test.txt' in screen(f), screen(f)
         keys(s,[b'\x1b'],f); git_action(s, f, 1)
         assert 'External repo commit' in screen(f),screen(f)
         keys(s,[b'\r'],f)

@@ -5,3 +5,7 @@ Optional separate workflow, no editor changes. Extract `github-actions.tar.gz` a
 Four targets: Linux x86-64 (tar.gz), Windows x86-64 (zip), macOS Apple Silicon and Intel (tar.gz each). Each job checks its executable version and CLI; Linux also runs the current automated unit and PTY suite. By default the workflow builds, checks and packages without uploading binary artifacts to the public repository. Once the redistribution review is complete, enable the boolean `upload_packages` input when dispatching the workflow (CLI: `gh workflow run build.yml --ref science -f upload_packages=true`). Download job artifacts and test native interactive use before publishing a release. Retention: seven days when uploaded. No code signing or notarization configured. The workflow has been reviewed and the Linux packaging path locally exercised, but the hosted workflow and Windows/macOS builds have not run. Pinned lazy OS dependencies (including xcode-frameworks on macOS) need to be fetched by the runners. Failures must be resolved from actual job logs, not by changing dependency hashes blindly. License collection is not a completed redistribution audit.
 
 0.0.19 adds shared-profile PTY tests and a controlled PTY test runner. The remote native workflow remains unexecuted.
+
+## 0.0.20
+
+The Linux verification helper includes the four new unit modules and `science_020_picker_pty.py`. No workflow run on GitHub has been executed in this checkpoint. Public redistribution remains blocked on licensing/provenance and native platform evaluation.
