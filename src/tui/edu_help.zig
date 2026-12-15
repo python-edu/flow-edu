@@ -13,7 +13,8 @@ pub fn for_profile(profile: []const u8) Help {
     \\:n           New file
     \\:w           Save file
     \\:bc          Close buffer
-    \\:q           Quit
+    \\:q / :wq     Close file/split (wq saves)
+    \\:qa / :wqa   Quit all (wqa saves all)
     \\u            Undo
     \\/            Search open files (selection: local scope)
     \\n / N        Next / previous match in current file
@@ -86,6 +87,8 @@ pub fn for_profile(profile: []const u8) Help {
     \\Ctrl+s          Save file
     \\Ctrl+w          Close file
     \\Ctrl+q          Quit
+    \\Tab / Shift+Tab Next / previous completion
+    \\Enter           Accept completion
     \\Ctrl+z / Ctrl+y Undo / redo
     \\Ctrl+f          Find in current file
     \\Ctrl+k e        Switch buffers

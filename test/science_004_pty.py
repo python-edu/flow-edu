@@ -150,7 +150,7 @@ def basic():
 def flow_mode():
     with Editor(b'calculate\n\n', mode='flow') as e:
         assert b'completion' in e.type('ca')
-        e.send(b'\t')
+        e.send(b'\t'); e.send(b'\r')
         e.expect(b'calculate\ncalculate\n')
 
 

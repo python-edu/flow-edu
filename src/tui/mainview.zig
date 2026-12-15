@@ -879,19 +879,99 @@ const cmds = struct {
 
     pub fn edu_quit_view(self: *Self, ctx: Ctx) Result {
         if (std.mem.eql(u8, tui.config().input_mode, "helix2") and self.get_view_count() > 1) {
-            // Removing a view retires its editor; the buffer (including any
-            // unsaved changes) remains in the buffer manager.
-            self.remove_view(self.active_view);
+            const buffer = self.get_active_buffer() orelse {
+                self.remove_view(self.active_view);
+                return;
+            };
+            // A shared buffer belongs to the remaining view, not to this split.
+            if (edu_buffer_in_other_view(self, buffer)) {
+                self.remove_view(self.active_view);
+                return;
+            }
+            if (buffer.is_dirty() or buffer.file_state == .deleted_on_disk) {
+                var save_buf: [128]u8 = undefined;
+                var discard_buf: [128]u8 = undefined;
+                var message: [std.fs.max_path_bytes + 64]u8 = undefined;
+                return tui.open_confirm(.{
+                    .message = std.fmt.bufPrint(&message, "Unsaved changes: {s}", .{buffer.get_file_path()}) catch "Unsaved changes",
+                    .choices = &.{
+                        .{ .label = "Save and close", .action = .{ .bytes = cbor.fmt(&save_buf, .{ "cmd", "edu_save_quit_view" }) } },
+                        .{ .label = "Close without saving", .action = .{ .bytes = cbor.fmt(&discard_buf, .{ "cmd", "edu_quit_view_force" }) }, .severity = .err },
+                    },
+                });
+            }
+            edu_close_split_buffer(self, buffer, false);
             return;
         }
         return edu_quit_explicit(self, ctx);
     }
     pub const edu_quit_view_meta: Meta = .{};
 
+    pub fn edu_save_quit_view(self: *Self, _: Ctx) Result {
+        // A deleted empty file may not be marked dirty. Save it explicitly
+        // rather than letting save_file skip it as an unchanged document.
+        if (self.get_active_buffer()) |buffer| {
+            if (buffer.file_state == .deleted_on_disk) {
+                var then_buf: [64]u8 = undefined;
+                self.buffer_manager.save(buffer, .{ .then = .{ .bytes = cbor.fmt(&then_buf, .{ "cmd", "edu_quit_view" }) } }) catch |e|
+                    return tp.exit_error(e, @errorReturnTrace());
+                return;
+            }
+        }
+        return command.executeName("save_file", .fmt(.{ "then", .{ "edu_quit_view", .{} } }));
+    }
+    pub const edu_save_quit_view_meta: Meta = .{};
+
+    fn edu_buffer_in_other_view(self: *Self, buffer: *Buffer) bool {
+        for (0..self.get_view_count()) |view| {
+            if (view == self.active_view) continue;
+            if (self.get_editor_for_view(view)) |editor| {
+                if (editor.buffer == buffer) return true;
+            }
+        }
+        return false;
+    }
+
+    fn edu_close_split_buffer(self: *Self, buffer: *Buffer, force: bool) void {
+        if (force) {
+            // Do not autosave when the retiring editor loses focus. Drop the
+            // buffer entirely so it cannot survive as a hidden dirty buffer.
+            buffer.disable_auto_save();
+            self.buffer_manager.discard_buffer(buffer);
+        }
+        self.remove_view(self.active_view);
+        buffer_lsp.close(buffer);
+        if (force) {
+            if (buffer.file_state == .deleted_on_disk) project_manager.file_deleted(buffer.get_file_path()) catch {};
+            self.buffer_manager.delete_buffer(buffer);
+        } else self.buffer_manager.close_buffer(buffer);
+        tui.need_render(@src());
+    }
+
     pub fn edu_quit_view_force(self: *Self, ctx: Ctx) Result {
-        if (std.mem.eql(u8, tui.config().input_mode, "helix2") and self.get_view_count() > 1) {
-            self.remove_view(self.active_view);
-            return;
+        if (std.mem.eql(u8, tui.config().input_mode, "helix2")) {
+            if (self.get_view_count() > 1) {
+                if (self.get_active_buffer()) |buffer| {
+                    if (!edu_buffer_in_other_view(self, buffer)) {
+                        edu_close_split_buffer(self, buffer, true);
+                        return;
+                    }
+                }
+                self.remove_view(self.active_view);
+                return;
+            }
+            // Unlike :qa!, :q! must not silently discard another dirty buffer.
+            if (self.get_active_buffer()) |buffer| {
+                const buffers = try self.buffer_manager.list_unordered(self.allocator);
+                defer self.allocator.free(buffers);
+                for (buffers) |other| {
+                    if (other == buffer or !other.is_dirty()) continue;
+                    buffer.disable_auto_save();
+                    self.buffer_manager.discard_buffer(buffer);
+                    try self.discard_buffer(buffer);
+                    return edu_quit_explicit(self, ctx);
+                }
+            } else if (self.buffer_manager.is_dirty()) return edu_quit_explicit(self, ctx);
         }
         return quit_without_saving(self, ctx);
     }

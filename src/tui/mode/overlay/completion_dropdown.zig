@@ -433,10 +433,12 @@ pub fn complete(self: *Type, _: ?*Type.ButtonType) !void {
     const mode = tui.config().input_mode;
     if (std.mem.startsWith(u8, mode, "science") or std.mem.startsWith(u8, mode, "helix") or std.mem.startsWith(u8, mode, "vim"))
         return command.executeName("palette_menu_down", .empty());
-    if (std.mem.eql(u8, mode, "flow") and (self.total_items == 0 or self.selected_button() == null)) {
+    if (std.mem.eql(u8, mode, "flow") and self.total_items == 0) {
         try cmds.completion_overlay_cancel(self, .empty());
         return command.executeName("indent_at", .empty());
     }
+    if (std.mem.eql(u8, mode, "flow"))
+        return command.executeName("palette_menu_down", .empty());
     self.activate_selected();
 }
 

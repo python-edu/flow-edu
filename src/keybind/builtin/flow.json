@@ -588,7 +588,9 @@
             ["ctrl+up", "palette_menu_up"],
             ["ctrl+down", "palette_menu_down"],
             ["ctrl+enter", "palette_menu_activate"],
-            ["tab", "palette_menu_complete"]
+            ["enter", "completion_accept_or_newline"],
+            ["tab", "palette_menu_complete"],
+            ["shift+tab", "palette_menu_up"]
         ]
     },
     "overlay/dropdown": {

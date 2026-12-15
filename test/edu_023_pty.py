@@ -1,6 +1,7 @@
 """Flow Edu 0.0.23: modal help, split headers, explicit quit and Flow Tab."""
 import pexpect
 import time
+import traceback
 from helix2_015_pty import Sandbox, Frame, screen, CONFIG, keys
 from science_005_pty import BINARY
 from science_004_pty import Editor
@@ -50,16 +51,32 @@ def enter_quit(s, command):
     f = Frame()
     keys(s, [b':', command], f)
     s.proc.send(b'\r')
+    wait_for_terminal_exit(s.proc, f, command)
+
+
+def wait_for_terminal_exit(proc, frame, command):
+    # pexpect provides a PTY, not a terminal emulator. During shutdown Flow
+    # requests Device Status Report (CSI 5 n); a real terminal replies CSI 0 n.
+    # Reply to actual queries, but still require EOF and a successful exit.
+    deadline = time.monotonic() + 12
     try:
-        s.proc.expect(pexpect.EOF, timeout=12)
+        while True:
+            match = proc.expect_exact([b'\x1b[5n', pexpect.EOF],
+                                      timeout=max(0, deadline - time.monotonic()))
+            frame.feed(proc.before)
+            if match == 1:
+                break
+            if time.monotonic() >= deadline:
+                raise pexpect.TIMEOUT('terminal exit deadline')
+            proc.send(b'\x1b[0n')
     except pexpect.TIMEOUT as error:
-        f.feed(s.proc.before)
-        raise AssertionError((command, screen(f), s.proc.before[-1000:])) from error
+        frame.feed(proc.before)
+        raise AssertionError((command, screen(frame), proc.before[-1000:])) from error
     deadline = time.monotonic() + 3
-    while s.proc.isalive() and time.monotonic() < deadline:
+    while proc.isalive() and time.monotonic() < deadline:
         time.sleep(.05)
-    assert not s.proc.isalive(), command
-    assert s.proc.exitstatus == 0, (command, s.proc.exitstatus, s.proc.signalstatus)
+    assert not proc.isalive(), command
+    assert proc.exitstatus == 0, (command, proc.exitstatus, proc.signalstatus)
 
 
 def quit_commands():
@@ -86,7 +103,7 @@ def quit_commands():
 
 def split_quit():
     for flag in ('--vsplit', '--hsplit'):
-        for command in (b'q', b'wq', b'q!'):
+        for scenario in ('clean', 'save', 'force', 'confirm-save', 'confirm-discard'):
             with Sandbox() as s:
                 s.toml.write_text(CONFIG)
                 paths = [s.root/'pane-one.txt', s.root/'pane-two.txt']
@@ -96,15 +113,37 @@ def split_quit():
                                        cwd=s.tmp.name, env=s.env, dimensions=(40,140), encoding=None)
                 f = Frame(); f.feed(s.drain(2.5))
                 assert 'LeftMarker' in screen(f) and 'RightMarker' in screen(f), screen(f)
-                if command == b'wq':
+                if scenario != 'clean':
                     keys(s, [b'i', b'X', b'\x1b'], f)
+                command = b'wq' if scenario == 'save' else b'q!' if scenario == 'force' else b'q'
                 keys(s, [b':', command, b'\r'], f)
                 f.feed(s.drain(1.2))
-                assert s.proc.isalive(), (flag, command)
+                if scenario.startswith('confirm-'):
+                    body = screen(f)
+                    assert 'Unsaved changes:' in body and 'pane-one.txt' in body, body
+                    assert 'Save and close' in body and 'Close without saving' in body, body
+                    assert paths[0].read_text() == 'LeftMarker\n'
+                    # Cancel must preserve both views and the unsaved edit.
+                    keys(s, [b'\x1b'], f)
+                    body = screen(f)
+                    assert 'XLeftMarker' in body and 'RightMarker' in body, body
+                    assert 'pane-one.txt' in body.splitlines()[0], body
+                    keys(s, [b':', b'q', b'\r'], f)
+                    assert 'Unsaved changes:' in screen(f), screen(f)
+                    # Cancel is selected initially. Move to discard or save.
+                    keys(s, [b'\x1b[A'] * (2 if scenario == 'confirm-save' else 1) + [b'\r'], f)
+                    f.feed(s.drain(1.2))
+                assert s.proc.isalive(), (flag, scenario)
                 body = screen(f)
-                assert 'RightMarker' in body and 'LeftMarker' not in body, (flag, command, body)
-                assert paths[0].read_text() == ('XLeftMarker\n' if command == b'wq' else 'LeftMarker\n')
+                assert 'RightMarker' in body and 'LeftMarker' not in body, (flag, scenario, body)
+                # Closing a view alone is insufficient: the file must also
+                # disappear from the visible buffer tabs.
+                tabs = body.splitlines()[0]
+                assert 'pane-one.txt' not in tabs and 'pane-two.txt' in tabs, (flag, scenario, tabs)
+                expected = 'XLeftMarker\n' if scenario in ('save', 'confirm-save') else 'LeftMarker\n'
+                assert paths[0].read_text() == expected, (scenario, paths[0].read_text())
                 assert paths[1].read_text() == 'RightMarker\n'
+                # No hidden dirty buffer should trigger a global warning now.
                 enter_quit(s, b'q')
         for command in (b'qa', b'wqa', b'qa!'):
             with Sandbox() as s:
@@ -137,22 +176,37 @@ def flow_tab():
         assert lines[0] == b'abc_word', actual
         assert lines[1].startswith(b'print("f') and lines[1].endswith(b'ZX")'), actual
         assert lines[1][8:-4] in (b' ', b'  ', b'   ', b'    ', b'\t'), actual
-    with Editor(b'calculate\n\n', mode='flow') as e:
+    text = b'calculate calculate_mean calculation\n\n'
+    with Editor(text, mode='flow') as e:
         assert b'completion' in e.type('ca')
-        e.send(b'\t')
-        e.expect(b'calculate\ncalculate\n')
-    # Explicit Tab invokes local completion even with auto trigger disabled.
-    # The second Tab accepts the displayed candidate; no LSP is installed.
-    for other, text in ((None, b'calculate\n\n'), (b'calculate\n', b'other\n\n')):
-        with Editor(text, mode='flow', other=other, config='completion_trigger "manual"\n') as e:
-            e.type('ca')
-            output = e.send(b'\t', .7)
-            assert b'completion' in output, output
-            e.send(b'\t')
-            e.expect(text.splitlines()[0] + b'\ncalculate\n')
-    print('Flow Tab inside text, explicit word lookup and completion acceptance: PASS', flush=True)
+        e.send(b'\t'); e.send(b'\r')
+        e.expect(b'calculate calculate_mean calculation\ncalculate_mean\n')
+    with Editor(text, mode='flow', config='completion_trigger "manual"\n') as e:
+        e.type('c')
+        assert b'completion' in e.send(b'\t', .7)
+        e.send(b'\t'); e.send(b'\x1b[Z'); e.send(b'\r')
+        e.expect(b'calculate calculate_mean calculation\ncalculate\n')
+    with Editor(text, mode='flow', config='completion_trigger "manual"\n') as e:
+        e.type('c')
+        assert b'completion' in e.send(b'\t', .7)
+        e.send(b'\t'); e.send(b'\x1b')
+        e.expect(b'calculate calculate_mean calculation\nc\n')
+    with Editor(b'other\n\n', mode='flow', other=b'calculate\n',
+                config='completion_trigger "manual"\n') as e:
+        e.type('c')
+        assert b'completion' in e.send(b'\t', .7)
+        e.send(b'\r')
+        e.expect(b'other\ncalculate\n')
+    print('Flow Tab inside text, explicit word lookup, cycling, cancel and Enter: PASS', flush=True)
 
 
 if __name__ == '__main__':
+    failed = []
     for test in (help_dialog, split_headers, quit_commands, split_quit, flow_tab):
-        test()
+        try:
+            test()
+        except Exception:
+            failed.append(test.__name__)
+            traceback.print_exc()
+    if failed:
+        raise SystemExit('Failed focused editor tests: ' + ', '.join(failed))

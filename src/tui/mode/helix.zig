@@ -44,7 +44,7 @@ const cmds_ = struct {
     pub fn q(_: *void, ctx: Ctx) Result {
         try cmd("edu_quit_view", ctx);
     }
-    pub const q_meta: Meta = .{ .description = "q (quit)" };
+    pub const q_meta: Meta = .{ .description = "q (close current split/file or quit)" };
 
     pub fn qa(_: *void, ctx: Ctx) Result {
         try cmd("edu_quit_explicit", ctx);
@@ -54,17 +54,17 @@ const cmds_ = struct {
     pub fn @"q!"(_: *void, ctx: Ctx) Result {
         try cmd("edu_quit_view_force", ctx);
     }
-    pub const @"q!_meta": Meta = .{ .description = "q! (quit without saving)" };
+    pub const @"q!_meta": Meta = .{ .description = "q! (close current split/file without saving)" };
 
     pub fn @"qa!"(_: *void, ctx: Ctx) Result {
         try cmd("quit_without_saving", ctx);
     }
-    pub const @"qa!_meta": Meta = .{ .description = "qa! (quit without saving)" };
+    pub const @"qa!_meta": Meta = .{ .description = "qa! (quit all without saving)" };
 
     pub fn wq(_: *void, _: Ctx) Result {
         try cmd("save_file", .fmt(.{ "then", .{ "edu_quit_view", .{} } }));
     }
-    pub const wq_meta: Meta = .{ .description = "wq (write/save file and quit)" };
+    pub const wq_meta: Meta = .{ .description = "wq (save current file and close split or quit)" };
 
     pub fn @"x!"(_: *void, _: Ctx) Result {
         try cmd("force_save_file", .fmt(.{ "then", .{ "edu_quit_view_force", .{} } }));
