@@ -921,6 +921,7 @@ fn request_paste_query(self: *Self, query: PasteQuery) void {
 
 const win32 = struct {
     const windows = std.os.windows;
+    extern "kernel32" fn CancelSynchronousIo(hThread: windows.HANDLE) callconv(.winapi) windows.BOOL;
     pub extern "user32" fn OpenClipboard(hWndNewOwner: ?windows.HWND) callconv(.winapi) windows.BOOL;
     pub extern "user32" fn CloseClipboard() callconv(.winapi) windows.BOOL;
     pub extern "user32" fn SetClipboardData(uFormat: windows.UINT, hMem: windows.HANDLE) callconv(.winapi) ?windows.HANDLE;
@@ -1103,7 +1104,8 @@ const Loop = struct {
     pid: tp.pid,
 
     thread: ?std.Thread = null,
-    should_quit: bool = false,
+    should_quit: std.atomic.Value(bool) = .init(false),
+    done: std.Io.Event = .unset,
 
     const tp = @import("thespian");
 
@@ -1122,19 +1124,30 @@ const Loop = struct {
     /// spawns the input thread to read input from the tty
     pub fn start(self: *Loop) std.Thread.SpawnError!void {
         if (self.thread) |_| return;
+        self.done.reset();
         self.thread = try std.Thread.spawn(.{}, Loop.ttyRun, .{self});
     }
 
     /// stops reading from the tty.
     pub fn stop(self: *Loop) void {
-        self.should_quit = true;
-        // trigger a read
-        self.vaxis.deviceStatusReport(self.tty.writer()) catch {};
-
         if (self.thread) |thread| {
+            self.should_quit.store(true, .release);
+            if (builtin.os.tag == .windows) {
+                // Console input can block indefinitely. Cancel the read directly,
+                // retrying to cover a read starting concurrently with shutdown.
+                const io = root.get_io();
+                while (true) {
+                    _ = win32.CancelSynchronousIo(thread.getHandle());
+                    self.done.waitTimeout(io, .{ .duration = .{ .raw = .fromMilliseconds(10), .clock = .awake } }) catch continue;
+                    break;
+                }
+            } else {
+                // Trigger a read on Unix terminals as before.
+                self.vaxis.deviceStatusReport(self.tty.writer()) catch {};
+            }
             thread.join();
             self.thread = null;
-            self.should_quit = false;
+            self.should_quit.store(false, .release);
         }
     }
 
@@ -1160,12 +1173,17 @@ const Loop = struct {
     }
 
     fn ttyRun(self: *Loop) !void {
+        defer self.done.set(root.get_io());
         switch (builtin.os.tag) {
             .windows => {
                 var parser: vaxis.Parser = .{};
                 const a = self.vaxis.opts.system_clipboard_allocator orelse @panic("no tty allocator");
-                while (!self.should_quit) {
-                    self.postEvent(try self.tty.nextEvent(&parser, a));
+                while (!self.should_quit.load(.acquire)) {
+                    const event = self.tty.nextEvent(&parser, a) catch |err| {
+                        if (self.should_quit.load(.acquire)) return;
+                        return err;
+                    };
+                    self.postEvent(event);
                 }
             },
             else => {
@@ -1181,7 +1199,7 @@ const Loop = struct {
                 // the end of a read is the start of a sequence split across reads.
                 var kitty_keyboard = false;
 
-                while (!self.should_quit) {
+                while (!self.should_quit.load(.acquire)) {
                     if (n >= buf.len) {
                         const buf_grow = try a.alloc(u8, buf.len * 2);
                         @memcpy(buf_grow[0..buf.len], buf);
