@@ -91,10 +91,11 @@ fn select(list_box: **Type.ListBoxType, button: *Type.ButtonType, _: Type.Pos) v
     if (!(cbor.matchString(&iter, &description_) catch false)) return;
     if (!(cbor.matchString(&iter, &name_) catch false)) return;
     const settings = @import("settings_palette.zig");
-    switch (tui.get_color_scheme()) {
+    const result = switch (tui.get_color_scheme()) {
         .dark => settings.save("theme", name_),
         .light => settings.save("light_theme", name_),
-    } catch |e| {
+    };
+    result catch |e| {
         palette.logger.err("theme_palette", e);
         return;
     };
