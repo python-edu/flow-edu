@@ -24,8 +24,8 @@ const build_options = @import("build_options");
 const log = @import("log");
 const RcClient = @import("RcClient");
 
-pub const version = "v0.0.25-edu-dev";
-pub const version_info = "Flow Edu 0.0.25 (development)\nUpstream baseline: 13fa7aff\n\nUpstream build metadata:\n" ++ @embedFile("version_info") ++ "\n";
+pub const version = "v0.0.26-edu-dev";
+pub const version_info = "Flow Edu 0.0.26 (development)\nUpstream baseline: 13fa7aff\n\nUpstream build metadata:\n" ++ @embedFile("version_info") ++ "\n";
 pub const version_number: []const u8 = if (version.len > 0 and version[0] == 'v') version[1..] else version;
 
 pub const max_diff_lines: usize = 250000;
@@ -1053,6 +1053,44 @@ fn load_science_toml(a: std.mem.Allocator, conf: *ScienceConfig, mask: ?*science
     };
     record_loaded_file(path);
     return .loaded;
+}
+
+/// Persist an explicitly selected setting in the user-editable TOML file.
+pub fn set_science_setting(key: []const u8, value: []const u8, allocator: std.mem.Allocator) !void {
+    config_mutex.lockUncancelable(global_init.io);
+    defer config_mutex.unlock(global_init.io);
+    var path_buf: [std.posix.PATH_MAX]u8 = undefined;
+    const path = try get_science_config_path(&path_buf);
+    const io = global_init.io;
+    var arena = std.heap.ArenaAllocator.init(allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const text: []const u8 = blk: {
+        const file = std.Io.Dir.openFileAbsolute(io, path, .{ .mode = .read_only }) catch |e| switch (e) {
+            error.FileNotFound => break :blk "# Flow Edu user settings\n",
+            else => return e,
+        };
+        defer file.close(io);
+        const stat = try file.stat(io);
+        if (stat.size > 1024 * 1024) return error.ConfigTooLarge;
+        const bytes = try a.alloc(u8, @intCast(stat.size));
+        const len = try file.readPositionalAll(io, bytes, 0);
+        break :blk bytes[0..len];
+    };
+    var conf: ScienceConfig = .{};
+    var line: usize = 0;
+    try science_toml.parse(ScienceConfig, a, &conf, text, &line);
+    var out: std.Io.Writer.Allocating = .init(a);
+    defer out.deinit();
+    try science_toml.replace_assignment(&out.writer, text, key, value);
+    try science_toml.parse(ScienceConfig, a, &conf, out.written(), &line);
+    var atomic = try create_config_file_atomic(path);
+    defer atomic.deinit(io);
+    var buf: [4096]u8 = undefined;
+    var writer = atomic.file.writer(io, &buf);
+    try writer.interface.writeAll(out.written());
+    try writer.flush();
+    try atomic.replace(io);
 }
 
 pub fn write_science_defaults(w: *std.Io.Writer) !void {

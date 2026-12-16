@@ -3191,7 +3191,7 @@ const cmds = struct {
     pub fn change_theme(self: *Self, ctx: Ctx) Result {
         return self.enter_overlay_mode(@import("mode/overlay/theme_palette.zig").Type, ctx);
     }
-    pub const change_theme_meta: Meta = .{ .description = "Change color theme" };
+    pub const change_theme_meta: Meta = .{ .description = "Set color theme" };
 
     pub fn change_fontface(self: *Self, _: Ctx) Result {
         if (comptime @hasDecl(renderer, "get_fontfaces"))
@@ -3413,6 +3413,11 @@ const cmds = struct {
         return open_url_with_handler(self, url);
     }
     pub const open_url_meta: Meta = .{ .arguments = &.{.string} };
+
+    pub fn open_flow_edu_releases(self: *Self, _: Ctx) Result {
+        return open_url_with_handler(self, "https://github.com/python-edu/flow-edu/releases");
+    }
+    pub const open_flow_edu_releases_meta: Meta = .{ .description = "update: Open Flow Edu releases" };
 
     pub fn open_url_at_cursor(self: *Self, _: Ctx) Result {
         const editor = get_active_editor() orelse return self.logger.print("no url at cursor", .{});

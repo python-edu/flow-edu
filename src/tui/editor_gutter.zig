@@ -170,6 +170,8 @@ fn update_width(self: *Self) void {
 }
 
 pub fn layout(self: *Self) Widget.Layout {
+    self.line_number_mode = tui.config().gutter_line_numbers_mode;
+    self.update_width();
     return .{ .static = self.get_width() };
 }
 
@@ -198,6 +200,8 @@ fn view_rows(self: *const Self) u32 {
 }
 
 pub fn render(self: *Self, theme: *const Widget.Theme) bool {
+    self.line_number_mode = tui.config().gutter_line_numbers_mode;
+    self.line_number_style = tui.config().gutter_line_numbers_style;
     const frame = tracy.initZone(@src(), .{ .name = "gutter render" });
     defer frame.deinit();
     const widget_plane = self.plane;

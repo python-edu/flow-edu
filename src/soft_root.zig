@@ -41,6 +41,7 @@ pub const root = struct {
     pub const get_config_file_name = if (@hasDecl(hard_root, "get_config_file_name")) hard_root.get_config_file_name else dummy.get_config_file_name;
     pub const get_science_config_path = if (@hasDecl(hard_root, "get_science_config_path")) hard_root.get_science_config_path else dummy.get_science_config_path;
     pub const ensure_science_config = if (@hasDecl(hard_root, "ensure_science_config")) hard_root.ensure_science_config else dummy.get_science_config_path;
+    pub const set_science_setting = if (@hasDecl(hard_root, "set_science_setting")) hard_root.set_science_setting else dummy.set_science_setting;
     pub const write_science_defaults = if (@hasDecl(hard_root, "write_science_defaults")) hard_root.write_science_defaults else dummy.write_science_defaults;
     pub const write_science_health = if (@hasDecl(hard_root, "write_science_health")) hard_root.write_science_health else dummy.write_science_health;
     pub const get_restore_file_name = if (@hasDecl(hard_root, "get_restore_file_name")) hard_root.get_restore_file_name else dummy.get_restore_file_name;
@@ -191,6 +192,9 @@ const dummy = struct {
     }
     pub fn write_config(_: anytype, _: std.mem.Allocator) (ConfigDirError || ConfigWriteError)!void {
         @panic("dummy write_config call");
+    }
+    pub fn set_science_setting(_: []const u8, _: []const u8, _: std.mem.Allocator) !void {
+        @panic("dummy set_science_setting call");
     }
     pub fn exists_config(_: type) bool {
         @panic("dummy exists_config call");

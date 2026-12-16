@@ -1,7 +1,6 @@
 const std = @import("std");
 const cbor = @import("cbor");
 const tp = @import("thespian");
-const command = @import("command");
 
 const Widget = @import("../../Widget.zig");
 const tui = @import("../../tui.zig");
@@ -11,8 +10,7 @@ pub const Type = @import("palette.zig").Create(@This());
 pub const label = "Search themes";
 pub const name = " theme";
 pub const description = "theme";
-pub const modal_dim = false;
-pub const placement = .top_right;
+pub const placement = .center;
 
 pub const Entry = struct {
     label: []const u8,
@@ -92,25 +90,13 @@ fn select(list_box: **Type.ListBoxType, button: *Type.ButtonType, _: Type.Pos) v
     var iter = button.opts.label;
     if (!(cbor.matchString(&iter, &description_) catch false)) return;
     if (!(cbor.matchString(&iter, &name_) catch false)) return;
-    if (get_previous_theme(palette)) |prev| if (std.mem.eql(u8, prev, name_))
+    const settings = @import("settings_palette.zig");
+    switch (tui.get_color_scheme()) {
+        .dark => settings.save("theme", name_),
+        .light => settings.save("light_theme", name_),
+    } catch |e| {
+        palette.logger.err("theme_palette", e);
         return;
-    tp.self_pid().send(.{ "cmd", "set_theme", .{name_} }) catch |e| palette.logger.err("theme_palette", e);
-    tp.self_pid().send(.{ "cmd", "exit_overlay_mode" }) catch |e| palette.logger.err("theme_palette", e);
-}
-
-pub fn updated(palette: *Type, button_: ?*Type.ButtonType) !void {
-    const button = button_ orelse return cancel(palette, .empty());
-    var description_: []const u8 = undefined;
-    var name_: []const u8 = undefined;
-    var iter = button.opts.label;
-    if (!(cbor.matchString(&iter, &description_) catch false)) return;
-    if (!(cbor.matchString(&iter, &name_) catch false)) return;
-    tp.self_pid().send(.{ "cmd", "set_theme", .{name_} }) catch |e| palette.logger.err("theme_palette updated", e);
-}
-
-pub fn cancel(palette: *Type, _: command.Context) !void {
-    if (get_previous_theme(palette)) |name_| if (!std.mem.eql(u8, name_, tui.theme().name)) {
-        tp.self_pid().send(.{ "cmd", "set_theme", .{name_} }) catch |e| palette.logger.err("theme_palette cancel", e);
-        clear_previous_theme(palette);
     };
+    tp.self_pid().send(.{ "cmd", "exit_overlay_mode" }) catch |e| palette.logger.err("theme_palette", e);
 }

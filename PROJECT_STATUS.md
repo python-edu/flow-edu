@@ -1,6 +1,6 @@
 # Flow Edu — project status
 
-Checkpoint: 2026-12-15, 0.0.22 source candidate; focused editor tests and new hosted build pending. Start the next conversation here, then read REQUIREMENTS.md, HELIX2.md, BUILD.md and TESTING.md. Do not restart from upstream or implement already completed features again.
+Checkpoint: 2026-12-16, 0.0.26 source candidate; compilation and regression tests pending. Start the next conversation here, then read REQUIREMENTS.md, HELIX2.md, BUILD.md and TESTING.md. Do not restart from upstream or implement already completed features again.
 
 ## Sources and installations
 
@@ -74,3 +74,10 @@ GitHub Linux run 49579343415 successfully built and packaged 0.0.21 and passed p
 ## 0.0.23 candidate
 
 The 0.0.22 Linux and Windows evaluation packages were generated on GitHub (run 49605185133); Linux focused tests passed, Windows regression invocation rejected the editor-only scope, and the workflow scope and artifact naming were subsequently corrected. User feedback: duplicate split headers, modal F6 help, redundant quit confirmation, and Flow Tab without LSP on Windows. The 0.0.23 source changes address these issues and enable macOS builds. Native compile and integration validation remain pending. User-local installation scripts are a separate next task.
+
+## 0.0.26 candidate (2026-12-16)
+
+- Installed 0.0.25 (`bdf59408`) was confirmed on Linux and Windows; Windows quit waits for a further key event. A shutdown fix is included in the candidate but has not been runtime-tested.
+- Explicit settings pickers, TOML writes, theme selection and per-setting default restoration are pending compilation and manual validation. F4 retains its existing behavior. Configuration-only shortcuts are reduced; editing and navigation shortcuts remain.
+- `update: Open Flow Edu releases` opens the release page through the existing URL handler. It does not check versions or install anything. Automatic checks and verified, consent-based installation remain open; implement after the release asset layout and installation/update contract are established.
+- Distribution target: two files per platform (executable and installer); user-level installation, `flow` and `fe`, `EDITOR=fe`, preserved configuration. License compliance and macOS installer execution remain open. No public release is asserted.

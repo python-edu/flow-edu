@@ -57,9 +57,14 @@ pub fn parse_mask(comptime T: type, a: std.mem.Allocator, target: *T, text: []co
         inline for (@typeInfo(T).@"struct".field_names, @typeInfo(T).@"struct".field_types, 0..) |name, FT, idx| {
             if (std.mem.eql(u8, key, name)) {
                 known = true;
-                const parsed = std.json.parseFromSliceLeaky(FT, a, value, .{ .allocate = .alloc_always }) catch return error.InvalidValue;
-                if (comptime @typeInfo(FT) == .optional) if (parsed == null) return error.InvalidValue;
-                @field(next, name) = parsed;
+                const automatic = if (comptime std.mem.eql(u8, name, "gutter_line_numbers_mode")) std.mem.eql(u8, value, "\"automatic\"") else false;
+                if (automatic) {
+                    if (comptime std.mem.eql(u8, name, "gutter_line_numbers_mode")) @field(next, name) = null;
+                } else {
+                    const parsed = std.json.parseFromSliceLeaky(FT, a, value, .{ .allocate = .alloc_always }) catch return error.InvalidValue;
+                    if (comptime @typeInfo(FT) == .optional) if (parsed == null) return error.InvalidValue;
+                    @field(next, name) = parsed;
+                }
                 touched[idx] = true;
             }
         }
@@ -114,4 +119,44 @@ test "invalid override is atomic" {
     try std.testing.expectError(error.DuplicateKey, parse(Example, arena.allocator(), &c, "size = 9\nsize = 10", &line));
     try std.testing.expectError(error.InvalidValue, parse(Example, arena.allocator(), &c, "optional = null", &line));
     try std.testing.expectError(error.InvalidValue, parse(Example, arena.allocator(), &c, "size = \"bad\"", &line));
+}
+
+/// Replace one assignment without rewriting unrelated settings or comments.
+pub fn replace_assignment(w: *std.Io.Writer, text: []const u8, key: []const u8, value: []const u8) !void {
+    const body = if (std.mem.endsWith(u8, text, "\n")) text[0 .. text.len - 1] else text;
+    var lines = std.mem.splitScalar(u8, body, '\n');
+    var found = false;
+    while (lines.next()) |raw| {
+        if (text.len == 0) break;
+        const line = trim(uncomment(raw));
+        if (std.mem.indexOfScalar(u8, line, '=')) |eq| {
+            if (std.mem.eql(u8, trim(line[0..eq]), key)) {
+                try w.print("{s} = {s}", .{ key, value });
+                const code = uncomment(raw);
+                if (code.len < raw.len) try w.print(" {s}", .{raw[code.len..]});
+                try w.writeByte('\n');
+                found = true;
+                continue;
+            }
+        }
+        try w.print("{s}\n", .{raw});
+    }
+    if (!found) try w.print("{s} = {s}\n", .{ key, value });
+}
+
+test "replace one assignment preserves other settings" {
+    var out: std.Io.Writer.Allocating = .init(std.testing.allocator);
+    defer out.deinit();
+    try replace_assignment(&out.writer, "# header\nsize = 2 # keep\nactive = false\n", "size", "4");
+    try std.testing.expectEqualStrings("# header\nsize = 4 # keep\nactive = false\n", out.written());
+}
+
+test "automatic line number mode is a TOML string" {
+    const Config = struct { gutter_line_numbers_mode: ?enum { absolute, relative } = .relative };
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    var conf: Config = .{};
+    var line: usize = 0;
+    try parse(Config, arena.allocator(), &conf, "gutter_line_numbers_mode = \"automatic\"", &line);
+    try std.testing.expect(conf.gutter_line_numbers_mode == null);
 }

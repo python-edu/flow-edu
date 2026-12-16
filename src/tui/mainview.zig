@@ -1538,12 +1538,12 @@ const cmds = struct {
         const file_name = try root.ensure_science_config(&file_name_buffer);
         try tp.self_pid().send(.{ "cmd", "navigate", .{ .file = file_name } });
     }
-    pub const open_config_meta: Meta = .{ .description = "config: Edit TOML user configuration" };
+    pub const open_config_meta: Meta = .{ .description = "config: Open configuration (TOML)" };
 
     pub fn config_reload(_: *Self, _: Ctx) Result {
         tui.reload_user_config();
     }
-    pub const config_reload_meta: Meta = .{ .description = "config-reload: Reload user configuration" };
+    pub const config_reload_meta: Meta = .{ .description = "config-reload: Reload configuration" };
 
     pub fn default_config(self: *Self, ctx: Ctx) Result {
         var content: std.Io.Writer.Allocating = .init(self.allocator);
@@ -3122,33 +3122,128 @@ const cmds = struct {
     }
     pub const focus_prev_split_meta: Meta = .{ .description = "Focus previous split view" };
 
+    pub fn set_line_number_mode(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").Picker("gutter_line_numbers_mode", "Line number mode"), ctx);
+    }
+    pub const set_line_number_mode_meta: Meta = .{ .description = "Set line number mode" };
+
+    pub fn set_line_number_style(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").Picker("gutter_line_numbers_style", "Line number style"), ctx);
+    }
+    pub const set_line_number_style_meta: Meta = .{ .description = "Set line number style" };
+
+    pub fn set_line_number_width(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").Picker("gutter_width_mode", "Line number width"), ctx);
+    }
+    pub const set_line_number_width_meta: Meta = .{ .description = "Set line number width" };
+
+    pub fn set_current_line_highlight(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").Picker("highlight_current_line", "Current line highlight"), ctx);
+    }
+    pub const set_current_line_highlight_meta: Meta = .{ .description = "Set current line highlight" };
+
+    pub fn set_gutter_highlight(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").Picker("highlight_current_line_gutter", "Gutter highlight"), ctx);
+    }
+    pub const set_gutter_highlight_meta: Meta = .{ .description = "Set gutter highlight" };
+
+    pub fn set_ruler_visibility(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").Picker("highlight_columns_enabled", "Ruler visibility"), ctx);
+    }
+    pub const set_ruler_visibility_meta: Meta = .{ .description = "Set ruler visibility" };
+
+    pub fn set_rulers_by_language(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").Picker("highlight_columns_by_language", "Rulers by language"), ctx);
+    }
+    pub const set_rulers_by_language_meta: Meta = .{ .description = "Set rulers by language" };
+
+    pub fn set_whitespace_mode(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").Picker("whitespace_mode", "Whitespace mode"), ctx);
+    }
+    pub const set_whitespace_mode_meta: Meta = .{ .description = "Set whitespace mode" };
+
+    pub fn set_cursor_shape(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").Picker("default_cursor", "Cursor shape"), ctx);
+    }
+    pub const set_cursor_shape_meta: Meta = .{ .description = "Set cursor shape" };
+
+    pub fn set_mode_cursor(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").Picker("modes_can_change_cursor", "Mode-specific cursor"), ctx);
+    }
+    pub const set_mode_cursor_meta: Meta = .{ .description = "Set mode-specific cursor" };
+
+    pub fn set_completion_trigger(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").Picker("completion_trigger", "Completion trigger"), ctx);
+    }
+    pub const set_completion_trigger_meta: Meta = .{ .description = "Set completion trigger" };
+
+    pub fn set_completion_style(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").Picker("completion_style", "Completion style"), ctx);
+    }
+    pub const set_completion_style_meta: Meta = .{ .description = "Set completion style" };
+
+    pub fn set_completion_insert_mode(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").Picker("completion_insert_mode", "Completion insert mode"), ctx);
+    }
+    pub const set_completion_insert_mode_meta: Meta = .{ .description = "Set completion insert mode" };
+
+    pub fn set_completion_info_mode(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").Picker("completion_info_mode", "Completion info mode"), ctx);
+    }
+    pub const set_completion_info_mode_meta: Meta = .{ .description = "Set completion info mode" };
+
+    pub fn set_spellcheck(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").Picker("spellcheck_enable", "Spellcheck"), ctx);
+    }
+    pub const set_spellcheck_meta: Meta = .{ .description = "Set spellcheck" };
+
+    pub fn set_csv_table_view(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").Picker("csv_table_view", "CSV table view"), ctx);
+    }
+    pub const set_csv_table_view_meta: Meta = .{ .description = "Set csv table view" };
+
+    pub fn set_default_indent_mode(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").Picker("indent_mode", "Default indent mode"), ctx);
+    }
+    pub const set_default_indent_mode_meta: Meta = .{ .description = "Set default indent mode" };
+
+    pub fn set_completion_min_chars(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").NumberPicker("completion_min_chars", "Completion minimum characters", &.{ "1", "2", "3", "4", "5", "6" }), ctx);
+    }
+    pub const set_completion_min_chars_meta: Meta = .{ .description = "Set completion minimum characters" };
+
+    pub fn set_default_indent_size(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").NumberPicker("indent_size", "Default indent size", &.{ "2", "3", "4", "8" }), ctx);
+    }
+    pub const set_default_indent_size_meta: Meta = .{ .description = "Set default indent size" };
+
+    pub fn set_default_tab_width(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").NumberPicker("tab_width", "Default tab width", &.{ "2", "3", "4", "8" }), ctx);
+    }
+    pub const set_default_tab_width_meta: Meta = .{ .description = "Set default tab width" };
+
+    pub fn set_reflow_width(_: *Self, ctx: Ctx) Result {
+        return tui.open_overlay(@import("mode/overlay/settings_palette.zig").NumberPicker("reflow_width", "Text reflow width", &.{ "60", "72", "76", "79", "80", "100", "120" }), ctx);
+    }
+    pub const set_reflow_width_meta: Meta = .{ .description = "Set text reflow width" };
+
     pub fn gutter_mode_next(_: *Self, _: Ctx) Result {
-        const config = tui.config_mut();
-        const mode: ?@import("config").LineNumberMode = if (config.gutter_line_numbers_mode) |mode| switch (mode) {
+        const mode: ?@import("config").LineNumberMode = if (tui.config().gutter_line_numbers_mode) |mode| switch (mode) {
             .none => null,
             else => @fromBackingInt(@intCast(@backingInt(mode) + 1)),
         } else .absolute;
-
-        config.gutter_line_numbers_mode = mode;
-        try tui.save_config();
-        try tp.self_pid().send(.{ "line_number_mode", mode });
-        if (mode) |m|
-            std.log.info("line number mode {t}", .{m})
-        else
-            std.log.info("input mode determines line number mode", .{});
+        return @import("mode/overlay/settings_palette.zig").save("gutter_line_numbers_mode", if (mode) |m| @tagName(m) else "automatic");
     }
     pub const gutter_mode_next_meta: Meta = .{ .description = "Next line number mode" };
 
     pub fn gutter_style_next(_: *Self, _: Ctx) Result {
-        const config = tui.config_mut();
-        config.gutter_line_numbers_style = switch (config.gutter_line_numbers_style) {
-            .ascii => .digital,
+        const style = switch (tui.config().gutter_line_numbers_style) {
+            .ascii => @as(@import("config").DigitStyle, .digital),
             .digital => .subscript,
             .subscript => .superscript,
             .superscript => .ascii,
         };
-        try tui.save_config();
-        try tp.self_pid().send(.{ "line_number_style", config.gutter_line_numbers_style });
+        return @import("mode/overlay/settings_palette.zig").save("gutter_line_numbers_style", @tagName(style));
     }
     pub const gutter_style_next_meta: Meta = .{ .description = "Next line number style" };
 
