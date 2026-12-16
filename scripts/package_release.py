@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Repackage four CI artifacts into two-file local evaluation installers."""
+"""Repackage four CI artifacts into local evaluation installers."""
 import argparse
 import hashlib
 import io
@@ -57,11 +57,13 @@ def package(input_dir, output_dir):
             script += '\n# ' + key + '\n'
             script += ''.join('# ' + line + '\n' for line in files[key].decode('utf-8', errors='strict').splitlines())
         script = script.encode('utf-8-sig' if windows else 'utf-8')
-        plans.append((version, commit, platform, extension, binary, data, installer, script))
+        uninstaller = 'UNINSTALL.ps1' if windows else 'UNINSTALL.sh'
+        uninstall_data = (ROOT / 'installers' / uninstaller).read_text().encode('utf-8-sig' if windows else 'utf-8')
+        plans.append((version, commit, platform, extension, binary, data, installer, script, uninstaller, uninstall_data))
     if len({(p[0], p[1]) for p in plans}) != 1:
         raise ValueError('Input artifacts must have identical version and commit')
     output_dir.mkdir(parents=True, exist_ok=True)
-    for version, commit, platform, extension, binary, data, installer, script in plans:
+    for version, commit, platform, extension, binary, data, installer, script, uninstaller, uninstall_data in plans:
         path = output_dir / f'flow-edu-{version}-{platform}-local{extension}'
         if path.exists():
             raise FileExistsError(path)
@@ -69,14 +71,15 @@ def package(input_dir, output_dir):
             with zipfile.ZipFile(path, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=1) as archive:
                 archive.writestr(binary, data)
                 archive.writestr(installer, script)
+                archive.writestr(uninstaller, uninstall_data)
         else:
             with tarfile.open(path, 'x:gz', compresslevel=1) as archive:
-                for name, content in ((binary, data), (installer, script)):
+                for name, content in ((binary, data), (installer, script), (uninstaller, uninstall_data)):
                     member = tarfile.TarInfo(name)
                     member.size = len(content)
                     member.mode = 0o755
                     archive.addfile(member, io.BytesIO(content))
-        if read_archive(path) != {binary: data, installer: script}:
+        if read_archive(path) != {binary: data, installer: script, uninstaller: uninstall_data}:
             raise ValueError(f'Output verification failed: {path}')
         print(f'{path.name}: {version} {commit} ({digest(data)})')
 

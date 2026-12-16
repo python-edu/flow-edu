@@ -42,7 +42,13 @@ done
 # Keep the environment block idempotent and avoid modifying system settings.
 configure() {
     file=$1
-    if [ -f "$file" ] && grep -Fqx '# Flow Edu environment' "$file"; then return; fi
+    if [ -f "$file" ] && grep -Fqx '# Flow Edu environment' "$file"; then
+        # A previous uninstall may have retained the shared PATH block.
+        if ! grep -Fqx 'export EDITOR=fe' "$file"; then
+            printf '\n%s\n' '# Flow Edu editor' 'export EDITOR=fe' >> "$file"
+        fi
+        return
+    fi
     printf '\n%s\n' '# Flow Edu environment' 'case ":$PATH:" in' '    *":$HOME/.local/bin:"*) ;;' '    *) export PATH="$HOME/.local/bin:$PATH" ;;' 'esac' 'export EDITOR=fe' >> "$file"
 }
 case "${SHELL##*/}" in
